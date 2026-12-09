@@ -14,3 +14,7 @@ export const ALLOWED_TRANSITIONS: Record<OrderStatus, readonly OrderStatus[]> = 
   [OrderStatus.Expired]: [],
   [OrderStatus.Refunded]: [],
 };
+
+export function canTransition(from: OrderStatus, to: OrderStatus): boolean {
+  return ALLOWED_TRANSITIONS[from].includes(to);
+}

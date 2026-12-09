@@ -1,8 +1,10 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
+import { ErrorCode } from '@orders/shared';
 import { Repository } from 'typeorm';
 
 import { Product } from '#common/entities/product.entity.js';
+import { DomainError } from '#common/errors/domain-error.js';
 
 import type { ProductPage } from './products.dto.js';
 
@@ -17,14 +19,16 @@ export class ProductsService {
       skip: (page - 1) * limit,
       take: limit,
     });
+
     return { items, total, page, limit };
   }
 
   async get(id: string): Promise<Product> {
     const product = await this.products.findOneBy({ id });
     if (!product) {
-      throw new NotFoundException(`Product ${id} not found`);
+      throw new DomainError(ErrorCode.ProductNotFound, `Product ${id} not found`);
     }
+
     return product;
   }
 }

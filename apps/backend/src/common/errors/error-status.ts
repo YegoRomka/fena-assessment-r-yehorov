@@ -1,0 +1,18 @@
+import { HttpStatus } from '@nestjs/common';
+import { ErrorCode } from '@orders/shared';
+
+export const ERROR_STATUS: Record<ErrorCode, HttpStatus> = {
+  [ErrorCode.ValidationFailed]: HttpStatus.BAD_REQUEST,
+  [ErrorCode.CustomerEmailRequired]: HttpStatus.BAD_REQUEST,
+  [ErrorCode.CustomerNotFound]: HttpStatus.NOT_FOUND,
+  [ErrorCode.ProductNotFound]: HttpStatus.NOT_FOUND,
+  [ErrorCode.ProductPriceUnavailable]: HttpStatus.UNPROCESSABLE_ENTITY,
+  [ErrorCode.InsufficientStock]: HttpStatus.CONFLICT,
+  [ErrorCode.CouponNotFound]: HttpStatus.NOT_FOUND,
+  [ErrorCode.CouponAlreadyUsed]: HttpStatus.CONFLICT,
+  [ErrorCode.OrderNotFound]: HttpStatus.NOT_FOUND,
+  [ErrorCode.OrderNotEditable]: HttpStatus.CONFLICT,
+  [ErrorCode.InvalidStatusTransition]: HttpStatus.CONFLICT,
+  [ErrorCode.NotFound]: HttpStatus.NOT_FOUND,
+  [ErrorCode.InternalError]: HttpStatus.INTERNAL_SERVER_ERROR,
+};

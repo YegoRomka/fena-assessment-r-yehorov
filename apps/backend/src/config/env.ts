@@ -15,5 +15,6 @@ export function requireEnv(name: string): string {
   if (!value) {
     throw new Error(`Environment variable ${name} is not set`);
   }
+
   return value;
 }

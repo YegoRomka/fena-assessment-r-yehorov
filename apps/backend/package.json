@@ -4,7 +4,9 @@
   "type": "module",
   "scripts": {
     "dev": "nest start --watch",
+    "dev:worker": "nest start --watch --entryFile src/worker",
     "start": "node dist/src/main.js",
+    "start:worker": "node dist/src/worker.js",
     "build": "nest build",
     "db:migrate": "nest build && typeorm migration:run -d dist/src/db/cli-data-source.js",
     "db:revert": "nest build && typeorm migration:revert -d dist/src/db/cli-data-source.js",

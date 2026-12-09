@@ -10,6 +10,7 @@ Positive and negative flows of the Orders module, at all levels (UI, API, databa
 | A2 | EUR customer sees the catalogue | C002 | Products with an EUR price; P004 (GBP only) and P006 hidden |
 | A3 | Prices are in the customer's currency | C003 (GB/EUR) | EUR prices, although the country is GB |
 | A4 | Out-of-stock product, selling not allowed | P008 | Shown as out of stock (UI) |
+| A5 | Available coupons | C001 | Only coupons of this customer that are not used; USEDCOUP15 and other customers' coupons not listed |
 
 ## B. Order creation — positive
 
@@ -53,7 +54,7 @@ Every rejection leaves no trace: no order, stock and coupons unchanged.
 | C12 | Used coupon | C001, USEDCOUP15 | Rejected |
 | C13 | Race for one coupon | two orders C001 + ALLITEMS10 at once | One succeeds, the other rejected |
 | C14 | Same product twice in one request | P001 ×1, P001 ×2 | Rejected as an invalid request (API validation) |
-| C15 | Currency or country in the request body | any | Ignored; customer record wins |
+| C15 | Currency or country in the request body | any | Rejected as an invalid request (unknown fields are not allowed); the customer record is the only source |
 
 ## D. Payment — positive
 
@@ -142,6 +143,25 @@ Every rejection leaves no trace: no order, stock and coupons unchanged.
 | J1 | List of a customer's orders | All orders of the customer, any status |
 | J2 | Details after catalogue changes | Price, name, category or coupon changed later; the order shows the snapshot |
 | J3 | Completed and abandoned counts | Computed from orders; abandoned = expired or canceled |
+| J4 | Order of the list | New orders first, then all others; newest first within each group |
+| J5 | Order of another customer | Not found, same as an unknown order |
+
+## K. Order changes
+
+Every rejection leaves no trace: items, stock and coupons unchanged.
+
+| # | Case | Data | Expected |
+|---|---|---|---|
+| K1 | Replace items of a new order | P001 ×1 → P001 ×3 + P003 ×2 | Items replaced; stock P001 −2 more, P003 −2; removed products returned to stock |
+| K2 | Snapshot after replacing items | price changed after creation | New items take current name, category and price; VAT rate, currency and country stay from the order |
+| K3 | Replace items, not enough stock | P008 ×1 | Rejected |
+| K4 | Apply a coupon | ALLITEMS10 | Coupon used; discount recomputed |
+| K5 | Replace the coupon | FURNITUR20 → ALLITEMS10 | New coupon used; previous coupon returned |
+| K6 | Apply the coupon already on the order | same code | No change |
+| K7 | Remove the coupon | DELETE | Coupon returned; no discount; repeated removal changes nothing |
+| K8 | Change an order that is not new | canceled, paid, expired | Rejected |
+| K9 | Expiry time after a change | any change | Still 10 minutes from creation |
+| K10 | Change and cancel at the same moment | | One waits for the other; stock and coupons consistent |
 
 ## Open questions
 

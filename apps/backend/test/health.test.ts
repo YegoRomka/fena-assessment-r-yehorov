@@ -19,7 +19,9 @@ describe('health API', () => {
     app = await NestFactory.create(HealthModule, { logger: false });
     configureApp(app);
     await app.listen(0);
+
     const address = (app.getHttpServer() as Server).address() as AddressInfo;
+
     baseUrl = `http://localhost:${address.port}/api`;
   });
 
@@ -29,6 +31,7 @@ describe('health API', () => {
 
   it('reports that the service is up', async () => {
     const response = await fetch(`${baseUrl}/health`);
+
     assert.equal(response.status, 200);
     assert.deepEqual(await response.json(), { status: 'ok' });
   });

@@ -36,6 +36,11 @@ They describe business rules and requirements, not implementation. Names, number
 - The snapshot does not include customer contact data. Messages and statements go to the customer's current email. Risk: the flow for a deleted customer (their orders, refunds of paid orders) is not designed yet.
 - An unpaid order expires 10 minutes after creation, measured by database time. Acceptable delay of the expiry: up to 30 seconds.
 - An expired order cannot become paid. On expiry, the open payment is canceled at the provider. A payment that still succeeds after expiry is refunded automatically and the customer is notified.
+- A new order can be changed until it is paid, canceled or expired: its items are replaced as a whole, and its coupon can be applied, replaced or removed. A replaced or removed coupon is returned to the customer.
+- Changed items take the current name, category and price of the products. VAT rate, currency and delivery country stay as they were at creation.
+- A change does not extend the expiry time: it is still counted from creation.
+- No message is sent on a change, because the status does not change.
+- An order has at most 100 lines and at most 10,000 units per line. These limits are our own; they protect against overflow and abuse.
 - Partial refunds are not implemented.
 - Risk, accepted: a repeated create request (double click, retry after a timeout) creates a duplicate order. It holds its stock until it expires after 10 minutes and counts as abandoned. Money cannot be charged twice (ADR 0007).
 - Risk, not handled yet: the amount in a payment webhook differs from the amount we sent.
@@ -60,7 +65,9 @@ They describe business rules and requirements, not implementation. Names, number
 - A message is sent on every order status change, not only after payment.
 - Delivery is at least once; duplicates are acceptable.
 - Messages are sent asynchronously and do not affect payment or order status.
-- Temporary delivery failures are retried by the messages module a limited number of times (for example 3, with increasing delay), then the message is marked as failed.
+- Temporary delivery failures are retried by the messages module: 3 attempts in total, the next one after 1 minute, then after 2 minutes. After the last attempt, or at once on a permanent failure, the message is marked as failed.
+- The worker checks the queue once a minute and takes up to 100 due messages per check. Several worker replicas take different messages.
+- Risk, not handled yet: one worker sends at most 100 messages a minute. In production messages can arrive faster, and the queue then grows without anyone noticing. Needed: an alert when the queue lags (for example the age of the oldest due message), and a way to catch up (more replicas, or taking the next batch at once while batches come back full).
 - A statement can be requested in any order status. It is a fallback when a message could not be delivered; message failures do not block the order flow.
 - Email sending is simulated.
 
@@ -68,6 +75,11 @@ They describe business rules and requirements, not implementation. Names, number
 
 - Authentication is not implemented (out of scope).
 - Orders are identified by email. This is a known limitation and is not acceptable in production.
+- The email is passed in the `X-Customer-Email` header and compared case-insensitively. An order of another customer is reported as not found.
+
+## API errors
+
+- Every error has the same shape: a stable code, a message and optional details. The codes are shared with the frontend (`packages/shared`), which shows its own text per code.
 
 ## Data model
 

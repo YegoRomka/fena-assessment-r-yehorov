@@ -1,0 +1,169 @@
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { OrderStatus } from '@orders/shared';
+import { Type } from 'class-transformer';
+import {
+  ArrayMaxSize,
+  ArrayMinSize,
+  ArrayUnique,
+  IsArray,
+  IsInt,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  Max,
+  MaxLength,
+  Min,
+  ValidateNested,
+} from 'class-validator';
+
+import { DELIVERY_COUNTRIES } from '#common/constants/delivery-countries.js';
+import { ORDER_CURRENCIES } from '#common/constants/order-currencies.js';
+import { PRODUCT_CATEGORIES } from '#common/constants/product-categories.js';
+import type { DeliveryCountry } from '#common/types/delivery-country.js';
+import type { OrderCurrency } from '#common/types/order-currency.js';
+import type { ProductCategory } from '#common/types/product-category.js';
+
+export const MAX_ORDER_LINES = 100;
+export const MAX_LINE_QUANTITY = 10_000;
+const COUPON_CODE_LENGTH = 10;
+
+export class OrderLineInput {
+  @ApiProperty({ example: 'P001' })
+  @IsString()
+  @IsNotEmpty()
+  productId!: string;
+
+  @ApiProperty({ minimum: 1, maximum: MAX_LINE_QUANTITY, example: 1 })
+  @IsInt()
+  @Min(1)
+  @Max(MAX_LINE_QUANTITY)
+  quantity!: number;
+}
+
+export class OrderItemsBody {
+  @ApiProperty({ type: () => [OrderLineInput], minItems: 1, maxItems: MAX_ORDER_LINES })
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(MAX_ORDER_LINES)
+  @ArrayUnique((line: OrderLineInput) => line.productId, { message: 'items must not repeat a product' })
+  @ValidateNested({ each: true })
+  @Type(() => OrderLineInput)
+  items!: OrderLineInput[];
+}
+
+export class CreateOrderBody extends OrderItemsBody {
+  @ApiPropertyOptional({ example: 'ALLITEMS10', maxLength: COUPON_CODE_LENGTH })
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(COUPON_CODE_LENGTH)
+  couponCode?: string;
+}
+
+export class SetCouponBody {
+  @ApiProperty({ example: 'ALLITEMS10', maxLength: COUPON_CODE_LENGTH })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(COUPON_CODE_LENGTH)
+  code!: string;
+}
+
+export class OrderLineView {
+  @ApiProperty({ example: 'P001' })
+  productId!: string;
+
+  @ApiProperty({ description: 'Product name at the time of ordering' })
+  name!: string;
+
+  @ApiProperty({ enum: PRODUCT_CATEGORIES })
+  category!: ProductCategory;
+
+  @ApiProperty({ example: 2 })
+  quantity!: number;
+
+  @ApiProperty({ description: 'Unit price, excluding VAT', example: 45000 })
+  unitPriceMinor!: number;
+
+  @ApiProperty({ description: 'Unit price times quantity', example: 90000 })
+  subtotalMinor!: number;
+
+  @ApiProperty({ description: 'Coupon discount on this line', example: 9000 })
+  discountMinor!: number;
+}
+
+export class OrderCouponView {
+  @ApiProperty({ example: 'ALLITEMS10' })
+  code!: string;
+
+  @ApiProperty({ example: 10 })
+  discountPercentage!: number;
+
+  @ApiProperty({ enum: PRODUCT_CATEGORIES, nullable: true, description: 'NULL means all products' })
+  category!: ProductCategory | null;
+}
+
+export class OrderTotals {
+  @ApiProperty({ description: 'Sum of line subtotals, excluding VAT' })
+  subtotalMinor!: number;
+
+  @ApiProperty({ description: 'Sum of line discounts' })
+  discountMinor!: number;
+
+  @ApiProperty({ description: 'Subtotal after discount, excluding VAT' })
+  afterDiscountMinor!: number;
+
+  @ApiProperty({ description: 'VAT on the amount after discount' })
+  vatMinor!: number;
+
+  @ApiProperty({ description: 'Amount to pay, including VAT' })
+  totalMinor!: number;
+}
+
+export class OrderSummary {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+
+  @ApiProperty({ enum: OrderStatus, enumName: 'OrderStatus' })
+  status!: OrderStatus;
+
+  @ApiProperty({ enum: ORDER_CURRENCIES })
+  currency!: OrderCurrency;
+
+  @ApiProperty({ description: 'Amount to pay, including VAT' })
+  totalMinor!: number;
+
+  @ApiProperty()
+  createdAt!: Date;
+}
+
+export class OrderDetails {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+
+  @ApiProperty({ enum: OrderStatus, enumName: 'OrderStatus' })
+  status!: OrderStatus;
+
+  @ApiProperty({ enum: ORDER_CURRENCIES })
+  currency!: OrderCurrency;
+
+  @ApiProperty({ enum: DELIVERY_COUNTRIES })
+  deliveryCountry!: DeliveryCountry;
+
+  @ApiProperty({ example: 20 })
+  vatRatePercentage!: number;
+
+  @ApiProperty({ type: () => OrderCouponView, nullable: true })
+  coupon!: OrderCouponView | null;
+
+  @ApiProperty({ type: () => [OrderLineView] })
+  items!: OrderLineView[];
+
+  @ApiProperty({ type: () => OrderTotals })
+  totals!: OrderTotals;
+
+  @ApiProperty()
+  createdAt!: Date;
+
+  @ApiProperty()
+  updatedAt!: Date;
+}

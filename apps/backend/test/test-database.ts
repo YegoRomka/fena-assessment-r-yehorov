@@ -6,15 +6,20 @@ import { seedReferenceData } from '#db/seed.js';
 
 export async function prepareTestDatabase(): Promise<string> {
   loadEnv();
+
   const url = new URL(process.env.TEST_DATABASE_URL ?? requireEnv('DATABASE_URL'));
   if (!process.env.TEST_DATABASE_URL) {
     url.pathname = `${url.pathname}_test`;
   }
+
   const databaseName = url.pathname.slice(1);
 
   const adminUrl = new URL(url);
+
   adminUrl.pathname = '/postgres';
+
   const admin = new DataSource({ type: 'postgres', url: adminUrl.toString() });
+
   await admin.initialize();
   try {
     await admin.query(`DROP DATABASE IF EXISTS "${databaseName}" WITH (FORCE)`);
@@ -24,6 +29,7 @@ export async function prepareTestDatabase(): Promise<string> {
   }
 
   const dataSource = new DataSource(dataSourceOptions(url.toString()));
+
   await dataSource.initialize();
   try {
     await dataSource.runMigrations();

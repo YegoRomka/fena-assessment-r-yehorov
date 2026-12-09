@@ -8,7 +8,9 @@ export function findRepoRoot(start = process.cwd()): string {
     if (parent === dir) {
       throw new Error(`Repository root not found from ${start}`);
     }
+
     dir = parent;
   }
+
   return dir;
 }

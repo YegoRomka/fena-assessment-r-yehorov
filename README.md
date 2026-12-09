@@ -7,10 +7,9 @@ Work in progress. The full README (setup, decisions, assumptions, limitations, p
 
 ## Structure
 
-- `apps/backend` — HTTP API (NestJS)
-- `apps/worker` — order expiry, messages sending, payment reconciliation; separate process
+- `apps/backend` — HTTP API (NestJS) and the worker (`src/worker.ts`): background jobs in a separate process, from the same code
 - `apps/frontend` — frontend (React)
-- `packages/shared` — order statuses and allowed transitions
+- `packages/shared` — order statuses and allowed transitions, API error codes
 - `apps/backend/src/db/migrations` — TypeORM migrations (schema)
 - `apps/backend/src/common` — TypeORM entities, enums, types and constants
 - `apps/backend/src/modules` — Nest modules
@@ -48,7 +47,14 @@ Run the API and the frontend in separate terminals:
 ```
 pnpm dev:api   # API on http://localhost:3000/api (health check: /api/health), Swagger UI on http://localhost:3000/api/docs
 pnpm dev:web   # frontend on http://localhost:5173, proxies /api to the API
+pnpm dev:worker   # worker: sends queued messages (mock: HTML files in var/mail)
 ```
+
+The worker reads two optional variables: `MAIL_OUTBOX_DIR` (default `var/mail` in the repository root) and `MOCK_MAIL_FAILURE` (`none`, `temporary`, `permanent` or `random`; default `none`) to demonstrate retries and failed messages. `dev:api` and `dev:worker` compile to the same `dist`; starting one of them rebuilds it for both.
+
+The customer is identified by the `X-Customer-Email` header (no authentication). Errors have the shape `{ code, message, details? }`; the codes are in `packages/shared`.
+
+Logs go to the console. `LOG_FORMAT=json` switches them to JSON lines. Another destination (a file, a log service) is a different `LoggerService` in `apps/backend/src/config/logger.ts`.
 
 Other commands:
 

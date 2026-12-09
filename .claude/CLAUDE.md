@@ -13,10 +13,10 @@ Orders module for an e-commerce assessment (UK and Ireland market). Full brief: 
 
 ## Layout
 
-- `apps/backend` — HTTP API
-- `apps/worker` — order expiry, messages sending, payment reconciliation; separate process
+- `apps/backend` — HTTP API (`src/main.ts`) and worker (`src/worker.ts`, separate process: order expiry, messages sending, payment reconciliation). Each job lives in the module it belongs to; `src/modules/worker.module.ts` wires the jobs
 - `apps/frontend` — frontend
-- `packages/shared` — order statuses and allowed transitions; the only source of truth for them
+- `packages/shared` — order statuses and allowed transitions, API error codes; the only source of truth for them
+- API errors: throw `DomainError` with a code from `ErrorCode` in `packages/shared`; the global filter maps codes to HTTP statuses (`apps/backend/src/common/errors/error-status.ts`)
 - `apps/backend/src/db/migrations` — schema (TypeORM migrations, raw SQL);
 - `apps/backend/src/common/entities` — TypeORM entities;
 - `apps/backend/src/common/enums`, `apps/backend/src/common/types`, `apps/backend/src/common/constants` — enums, types and constants;

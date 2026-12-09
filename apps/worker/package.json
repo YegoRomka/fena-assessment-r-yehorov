@@ -1,6 +1,7 @@
 {
-  "name": "@fena/worker",
+  "name": "@orders/worker",
   "private": true,
+  "type": "module",
   "scripts": {
     "start": "node dist/worker.js",
     "build": "tsc -p tsconfig.json",

@@ -1,8 +1,15 @@
 {
-  "name": "@fena/shared",
+  "name": "@orders/shared",
   "private": true,
-  "main": "src/index.ts",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
   "scripts": {
+    "build": "tsc -p tsconfig.json",
     "test": "echo \"tests not yet written\""
   }
 }

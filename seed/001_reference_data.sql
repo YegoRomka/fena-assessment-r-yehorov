@@ -33,8 +33,3 @@ INSERT INTO coupons (customer_id, code, expired, discount_percentage, category) 
   ('C002', 'ELECTRON25', false, 25,  'electronics'),
   ('C004', 'OTHERCAT30', false, 30,  'other'),       -- category "other"
   ('C004', 'FREEORD100', false, 100, NULL);          -- order total becomes zero
-
--- VAT rates in effect. Not verified against an official source.
-INSERT INTO vat_rates (country, rate_percentage, valid_from) VALUES
-  ('GB', 20, '2000-01-01T00:00:00Z'),
-  ('IE', 23, '2000-01-01T00:00:00Z');

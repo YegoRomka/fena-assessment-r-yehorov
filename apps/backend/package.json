@@ -1,9 +1,50 @@
 {
-  "name": "@fena/api",
+  "name": "@orders/api",
   "private": true,
+  "type": "module",
   "scripts": {
-    "start": "node dist/main.js",
-    "build": "tsc -p tsconfig.json",
-    "test": "echo \"tests not yet written\""
+    "dev": "nest start --watch",
+    "start": "node dist/src/main.js",
+    "build": "nest build",
+    "db:migrate": "nest build && typeorm migration:run -d dist/src/db/cli-data-source.js",
+    "db:revert": "nest build && typeorm migration:revert -d dist/src/db/cli-data-source.js",
+    "db:seed": "nest build && node dist/src/db/run-seed.js",
+    "test": "tsc -p tsconfig.json && node --test \"dist/test/**/*.test.js\""
+  },
+  "imports": {
+    "#common/*": {
+      "types": "./src/common/*",
+      "default": "./dist/src/common/*"
+    },
+    "#config/*": {
+      "types": "./src/config/*",
+      "default": "./dist/src/config/*"
+    },
+    "#db/*": {
+      "types": "./src/db/*",
+      "default": "./dist/src/db/*"
+    },
+    "#modules/*": {
+      "types": "./src/modules/*",
+      "default": "./dist/src/modules/*"
+    }
+  },
+  "dependencies": {
+    "@nestjs/common": "^12.6.3",
+    "@nestjs/core": "^12.6.3",
+    "@nestjs/platform-express": "^12.6.3",
+    "@nestjs/swagger": "^12.1.3",
+    "@nestjs/typeorm": "^12.0.3",
+    "@orders/shared": "workspace:*",
+    "class-transformer": "^0.5.1",
+    "class-validator": "^0.15.1",
+    "pg": "^8.23.1",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2",
+    "typeorm": "^1.1.4"
+  },
+  "devDependencies": {
+    "@nestjs/cli": "^12.0.15",
+    "@types/node": "^24.19.4"
   }
 }

@@ -6,7 +6,7 @@ Orders module for an e-commerce assessment (UK and Ireland market). Full brief: 
 
 ## Stack
 
-- Backend: Node.js 22, TypeScript (strict), NestJS, TypeORM, PostgreSQL 19
+- Backend: Node.js 24, TypeScript (strict), NestJS, TypeORM, PostgreSQL 19
 - Frontend: React (Vite), in `apps/frontend`
 - Workspace: pnpm monorepo (`apps/*`, `packages/*`)
 - Validation: class-validator on DTOs
@@ -17,15 +17,34 @@ Orders module for an e-commerce assessment (UK and Ireland market). Full brief: 
 - `apps/worker` — order expiry, messages sending, payment reconciliation; separate process
 - `apps/frontend` — frontend
 - `packages/shared` — order statuses and allowed transitions; the only source of truth for them
-- `db/migrations` — schema;
+- `apps/backend/src/db/migrations` — schema (TypeORM migrations, raw SQL);
+- `apps/backend/src/common/entities` — TypeORM entities;
+- `apps/backend/src/common/enums`, `apps/backend/src/common/types`, `apps/backend/src/common/constants` — enums, types and constants;
+- `apps/backend/src/modules/{module-name}/{content}.{ext}` — Nest modules; `app.module.ts` is in `src/modules`;
+- `db/migrations`, `db/analysis` — SQL drafts and analysis that preceded the migrations; not applied;
 - `seed` — initial data from the assessment;
 - `docs/assumptions.md` — working assumptions;
 - `docs/decisions` — accepted decisions (ADR). Decisions and assumptions state requirements; names, signatures, numbers and code in them are examples, not contracts, unless explicitly marked as decided.
 - `docs/ai-log.md` — AI usage log;
 
+## Backend imports
+
+- Between top-level folders of `apps/backend/src`, import through the aliases from `package.json#imports`: `#common/*`, `#config/*`, `#db/*`, `#modules/*`. Never use `../`.
+- Inside the same folder and its subfolders, use `./`.
+- An alias resolves to `src` for TypeScript (`types` condition) and to `dist/src` for Node (`default` condition).
+
+## Migrations
+
+- One migration per operation. Creating tables and filling lookup tables are separate migrations.
+- File name: `{timestamp}{xx}-{operation}-{name}.ts`. `timestamp` is `date +%s`. `xx` is the sequence number of migrations created together, starting at `00`. `operation` is `create`, `update`, `insert`, `delete` and so on. Example: `179683262103-insert-order-status-table.ts`.
+- Class name: `{Operation}{Name}{timestamp}0{xx}`, for example `InsertOrderStatusTable1796832621003`. TypeORM reads the last 13 digits of the class name as the timestamp.
+- Register every migration in `src/db/migrations/index.ts`.
+
 ## Commands
 
 - `pnpm db:up` — start PostgreSQL
+- `pnpm db:migrate`, `pnpm db:revert` — apply or revert migrations
+- `pnpm db:seed` — load seed data
 - `pnpm build` — build all packages
 - `pnpm test` — run all tests
 - Integration tests must run against real PostgreSQL, not an in-memory database

@@ -11,7 +11,10 @@ Work in progress. The full README (setup, decisions, assumptions, limitations, p
 - `apps/worker` — order expiry, messages sending, payment reconciliation; separate process
 - `apps/frontend` — frontend (React)
 - `packages/shared` — order statuses and allowed transitions
-- `db/migrations` — schema
+- `apps/backend/src/db/migrations` — TypeORM migrations (schema)
+- `apps/backend/src/common` — TypeORM entities, enums, types and constants
+- `apps/backend/src/modules` — Nest modules
+- `db/migrations`, `db/analysis` — SQL drafts and data analysis that preceded the migrations
 - `seed` — initial customers and products from the assessment
 
 ## Order Status
@@ -30,7 +33,26 @@ New -> Paid -> Refunded
 
 ## Running (draft)
 
+Requires Node.js 24 (`.nvmrc`) and pnpm.
+
 ```
-cp .env.example .env
+cp .env.example .env   # DATABASE_URL must match docker-compose.yml
+pnpm install
 pnpm db:up
+pnpm db:migrate        # apply TypeORM migrations
+pnpm db:seed           # load seed/001_reference_data.sql (once, on an empty database)
+```
+
+Run the API and the frontend in separate terminals:
+
+```
+pnpm dev:api   # API on http://localhost:3000/api (health check: /api/health), Swagger UI on http://localhost:3000/api/docs
+pnpm dev:web   # frontend on http://localhost:5173, proxies /api to the API
+```
+
+Other commands:
+
+```
+pnpm db:revert   # revert the last migration
+pnpm test        # tests; backend integration tests recreate the database <name>_test from DATABASE_URL (or use TEST_DATABASE_URL)
 ```

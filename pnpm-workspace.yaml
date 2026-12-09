@@ -3,3 +3,5 @@ packages:
   - 'packages/*'
 minimumReleaseAgeExclude:
   - eslint-config-prettier@10.2.0
+allowBuilds:
+  '@scarf/scarf': false

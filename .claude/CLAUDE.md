@@ -14,6 +14,7 @@ Orders module for an e-commerce assessment (UK and Ireland market). Full brief: 
 ## Layout
 
 - `apps/backend` — HTTP API (`src/main.ts`) and worker (`src/worker.ts`, separate process: order expiry, messages sending, payment reconciliation). Each job lives in the module it belongs to; `src/modules/worker.module.ts` wires the jobs
+- `apps/payment-provider` — mock of an external payment provider (plain `node:http`, in-memory, no shared code with the app)
 - `apps/frontend` — frontend
 - `packages/shared` — order statuses and allowed transitions, API error codes; the only source of truth for them
 - API errors: throw `DomainError` with a code from `ErrorCode` in `packages/shared`; the global filter maps codes to HTTP statuses (`apps/backend/src/common/errors/error-status.ts`)

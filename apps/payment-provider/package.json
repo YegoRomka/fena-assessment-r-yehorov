@@ -1,0 +1,11 @@
+{
+  "name": "@orders/payment-provider",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch src/main.ts",
+    "start": "node dist/main.js",
+    "build": "tsc -p tsconfig.json",
+    "test": "echo \"tests not yet written\""
+  }
+}

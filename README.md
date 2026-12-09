@@ -9,6 +9,7 @@ Work in progress. The full README (setup, decisions, assumptions, limitations, p
 
 - `apps/backend` — HTTP API (NestJS) and the worker (`src/worker.ts`): background jobs in a separate process, from the same code
 - `apps/frontend` — frontend (React)
+- `apps/payment-provider` — mock of an external payment provider, a separate process that does not share code or data with the application
 - `packages/shared` — order statuses and allowed transitions, API error codes
 - `apps/backend/src/db/migrations` — TypeORM migrations (schema)
 - `apps/backend/src/common` — TypeORM entities, enums, types and constants
@@ -48,9 +49,12 @@ Run the API and the frontend in separate terminals:
 pnpm dev:api   # API on http://localhost:3000/api (health check: /api/health), Swagger UI on http://localhost:3000/api/docs
 pnpm dev:web   # frontend on http://localhost:5173, proxies /api to the API
 pnpm dev:worker   # worker: sends queued messages (mock: HTML files in var/mail)
+pnpm dev:provider # mock payment provider on http://localhost:4000 (admin page: /admin)
 ```
 
 The worker reads two optional variables: `MAIL_OUTBOX_DIR` (default `var/mail` in the repository root) and `MOCK_MAIL_FAILURE` (`none`, `temporary`, `permanent` or `random`; default `none`) to demonstrate retries and failed messages. `dev:api` and `dev:worker` compile to the same `dist`; starting one of them rebuilds it for both.
+
+The mock payment provider keeps everything in memory; a restart clears it. It has a Stripe-like API (`/v1/payments`, `/v1/refunds`, `Authorization: Bearer`, `Idempotency-Key`), a checkout page where the customer pays, declines or cancels, and signed webhooks (`X-Mock-Signature: t=<unix time>,v1=<HMAC-SHA256 of "<t>.<body>">`), retried after 10 s, 30 s, 1 min, 5 min and 15 min until the answer is 2xx. The admin page shows payments, refunds and webhook deliveries, resends an event and switches failure modes: dropped webhooks, errors or a lost response on payment creation, failing cancel, failing refunds. Optional variables: `PAYMENT_PROVIDER_PORT` (4000), `PAYMENT_PROVIDER_PUBLIC_URL`, `PAYMENT_PROVIDER_API_KEY` (`sk_test_mock`), `PAYMENT_PROVIDER_WEBHOOK_URL` (`http://localhost:3000/api/payments/webhook`), `PAYMENT_PROVIDER_WEBHOOK_SECRET` (`whsec_mock`).
 
 The customer is identified by the `X-Customer-Email` header (no authentication). Errors have the shape `{ code, message, details? }`; the codes are in `packages/shared`.
 

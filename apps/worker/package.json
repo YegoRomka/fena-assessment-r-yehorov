@@ -1,0 +1,9 @@
+{
+  "name": "@fena/worker",
+  "private": true,
+  "scripts": {
+    "start": "node dist/worker.js",
+    "build": "tsc -p tsconfig.json",
+    "test": "echo \"tests not yet written\""
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "name": "@fena/api",
+  "private": true,
+  "scripts": {
+    "start": "node dist/main.js",
+    "build": "tsc -p tsconfig.json",
+    "test": "echo \"tests not yet written\""
+  }
+}

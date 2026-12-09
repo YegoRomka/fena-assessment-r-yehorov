@@ -1,0 +1,17 @@
+{
+    "chat.tools.terminal.autoApprove": {
+        "npx eslint": true
+    },
+    "editor.defaultFormatter": "esbenp.prettier-vscode",
+    "editor.formatOnSave": true,
+    "files.insertFinalNewline": true,
+    "editor.codeActionsOnSave": {
+        "source.fixAll.eslint": "explicit"
+    },
+    "prettier.requireConfig": true,
+    "eslint.useFlatConfig": true,
+    "js/ts.tsdk.path": "node_modules/typescript/lib",
+    "editor.tabSize": 2,
+    "editor.indentSize": "tabSize",
+    "editor.detectIndentation": true
+}

@@ -1,0 +1,79 @@
+# Assumptions
+
+All items below are working assumptions. Status: pending customer confirmation unless stated otherwise.
+
+They describe business rules and requirements, not implementation. Names, numbers and code given as examples are not contracts.
+
+## Prices and VAT
+
+- Prices are stored in minor units, excluding VAT (assessment section 6.2).
+- VAT is applied by delivery country: GB — 20%, IE — 23%. These rates have not yet been verified against an official source.
+- The VAT rate is an integer percentage. A fractional rate would need a data type change.
+- VAT rates are stored with the moment they take effect. A change in the law is added in advance as a new rate; the order takes the rate in effect at its creation (database time) and keeps it in its snapshot.
+- Order currency and delivery country come from the customer record. The client cannot supply either.
+- A product without a price in the customer's currency is hidden from the catalogue for that customer.
+- No currency conversion.
+- Amounts (discounts and VAT) are rounded to the nearest whole minor unit, half up. Banker's rounding was considered and rejected: UK and Irish VAT rules reportedly require standard half-up rounding (not verified against the official texts, for example HMRC VAT Notice 700, section 17).
+
+## Coupons
+
+- One coupon per order.
+- Coupons are single-use and do not expire by date. The source data has no expiry date or usage limit. The `expired` flag is read as "already used", not as time-based expiry.
+- Considered alternative: a coupon code exists in a single copy, and once one customer uses it, nobody else can. Until the customer answers, coupons of different customers are treated as independent: each customer has their own copy of a code.
+- A coupon is returned to the customer when its order is canceled before payment. It is not returned in other cases (expiry, refund), pending customer confirmation.
+- Every product has a category. A product without a category in the source data gets an explicit `other` category, so that coupon behaviour is unambiguous. Asked the customer; no answer yet.
+- A coupon with `category: null` applies to all products. The alternative (only products without a category) is not confirmed.
+- The discount is applied before VAT.
+- The discount is computed for each order line separately, because an order can contain items outside the coupon's category. Alternative: one discount on the sum of all matching lines. The choice belongs to the business; per line is an assumption.
+- A category coupon can be applied to an order without matching items. The discount is then zero, and the coupon is still consumed. This case is known; the system is intentionally kept free of optional rules for it.
+- VAT is computed once on the order total after discounts, with the single rate of the delivery country. All products are subject to the standard rate (section 7.1), so the order is one rate group. UK and Irish rules allow VAT per line or per rate group (not verified against the official texts).
+- An order whose total is zero after the discount (100% coupon) is paid at once, without a payment at the provider. Its refund moves the order to refunded at once, without the provider.
+- The coupon is applied manually, by code.
+
+## Orders
+
+- An order keeps a snapshot of the data at the time of ordering: coupon terms and, for each item, name, category and price. Order views and amounts are computed from the snapshot, not from current customer, product or coupon data.
+- The snapshot does not include customer contact data. Messages and statements go to the customer's current email. Risk: the flow for a deleted customer (their orders, refunds of paid orders) is not designed yet.
+- An unpaid order expires 10 minutes after creation, measured by database time. Acceptable delay of the expiry: up to 30 seconds.
+- An expired order cannot become paid. On expiry, the open payment is canceled at the provider. A payment that still succeeds after expiry is refunded automatically and the customer is notified.
+- Partial refunds are not implemented.
+- Risk, accepted: a repeated create request (double click, retry after a timeout) creates a duplicate order. It holds its stock until it expires after 10 minutes and counts as abandoned. Money cannot be charged twice (ADR 0007).
+- Risk, not handled yet: the amount in a payment webhook differs from the amount we sent.
+- An order with a payment in progress can be canceled. The order is canceled at once and the payment is canceled at the provider asynchronously. If the payment still succeeds, it is refunded automatically, as after expiry.
+
+## Stock
+
+- Stock is reserved when the order is created: the quantity available for sale decreases at once.
+- The reservation is returned when the order expires or is canceled, at most once per order. Payment does not change stock.
+- Stock is not returned to inventory on refund.
+- `allowSellingWhenOutOfStock = true` allows stock to go negative. The meaning of the flag (pre-order or backorder) is not confirmed.
+- Other modules sharing the database (customers, products) change stock safely under concurrency: atomic conditional updates, never read-then-write. Orders cannot enforce this; if it does not hold, stock can become inconsistent (ADR 0003).
+
+## Payments
+
+- Payment goes through a mock of an external payment provider. The provider is the source of truth for the result (ADR 0004).
+- An order can have several payments over time, but at most one payment in progress and at most one succeeded payment.
+
+## Notifications
+
+- Notifications go through an independent messages module (ADR 0006).
+- A message is sent on every order status change, not only after payment.
+- Delivery is at least once; duplicates are acceptable.
+- Messages are sent asynchronously and do not affect payment or order status.
+- Temporary delivery failures are retried by the messages module a limited number of times (for example 3, with increasing delay), then the message is marked as failed.
+- A statement can be requested in any order status. It is a fallback when a message could not be delivered; message failures do not block the order flow.
+- Email sending is simulated.
+
+## Security
+
+- Authentication is not implemented (out of scope).
+- Orders are identified by email. This is a known limitation and is not acceptable in production.
+
+## Data model
+
+- Customer and product data live in a database shared with their modules (ADR 0003).
+- Provided structures are changed as little as possible. Every difference is listed in ADR 0005.
+- `completedOrdersCount` and `abandonedOrdersCount` are not stored. They are computed from orders. Abandoned means expired or canceled.
+- Customer email is unique. Customers are looked up by email (section 7.1).
+- Coupons belong to a customer, as in the source data.
+- A product may have no price in either currency. It is hidden from all customers, pending customer confirmation.

@@ -1,0 +1,8 @@
+{
+  "name": "@fena/shared",
+  "private": true,
+  "main": "src/index.ts",
+  "scripts": {
+    "test": "echo \"tests not yet written\""
+  }
+}

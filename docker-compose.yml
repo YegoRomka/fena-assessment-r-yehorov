@@ -1,0 +1,9 @@
+services:
+  postgres:
+    image: postgres:19
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: fena_orders
+    ports:
+      - '5432:5432'

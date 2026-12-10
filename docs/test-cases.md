@@ -32,7 +32,7 @@ Positive and negative flows of the Orders module, at all levels (UI, API, databa
 | B14 | Selling allowed, quantity above stock | P010 ×5 | Order created; stock −3 |
 | B15 | Rounding | P011 ×3 with ALLITEMS10, GB and IE | Discount and VAT per line, VAT on the line after discount; half-up rounding to whole minor units per line; totals equal the sums of the lines |
 | B16 | Repeated create request | any | A second order is created (accepted risk, ADR 0007); a repeated coupon is rejected |
-| B18 | Message on creation | any | Message queued in the same transaction |
+| B18 | Message on creation | any | Message queued in the same transaction; lists items, totals and the payment deadline |
 | B19 | Order preview | C001, P001 + P011 ×3 + P005 + P008 + unknown product, ALLITEMS10 | Priced lines and totals equal those of the order created from the same available items; P005, P008 and the unknown product listed as unavailable with their codes; stock and coupon unchanged; used or unknown coupon rejected |
 
 ## C. Order creation — negative
@@ -134,7 +134,9 @@ Every rejection leaves no trace: no order, stock and coupons unchanged.
 | I5 | Retries exhausted | Failed; order unaffected |
 | I6 | Repeated request with the same key | One message |
 | I7 | Two worker replicas | Each message sent once |
-| I8 | Statement requested | Available in any order status |
+| I8 | Statement requested | Available in any order status; 202; the message lists the order, items, totals and payments |
+| I10 | Statement requested twice | Two messages |
+| I11 | Statement of another customer's order | Rejected: order not found |
 | I9 | Customer changed email | Next messages go to the new email |
 
 ## J. Order views

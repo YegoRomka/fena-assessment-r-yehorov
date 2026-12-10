@@ -20,10 +20,6 @@ Setup instructions in the README, architecture diagram (implemented, simulated, 
 
 Compare the amount and currency in a payment webhook with our payment (risk in `docs/assumptions.md`, Orders).
 
-### Order statement
-
-A statement of the order in any status, as the fallback when a message is not delivered (assumptions, Notifications; ADR 0006). Not implemented.
-
 ### Customer order counters
 
 `completedOrdersCount` and `abandonedOrdersCount` are computed from orders (assumptions, Data model), but nothing computes or returns them; `GET /customers/me` could return them.

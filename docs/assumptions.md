@@ -91,6 +91,8 @@ They describe business rules and requirements, not implementation. Names, number
 - The worker checks the queue once a minute and takes up to 100 due messages per check. Several worker replicas take different messages.
 - Risk, not handled yet: one worker sends at most 100 messages a minute. In production messages can arrive faster, and the queue then grows without anyone noticing. Needed: an alert when the queue lags (for example the age of the oldest due message), and a way to catch up (more replicas, or taking the next batch at once while batches come back full).
 - A statement can be requested in any order status. It is a fallback when a message could not be delivered; message failures do not block the order flow.
+- The "order created", "order confirmed" and statement messages carry the full order: items with prices, discount, VAT and totals. The statement also lists the payments and their refunds.
+- Risk, accepted: every statement request queues a new message; there is no limit. Without authentication a client that knows a customer's email can fill that customer's mailbox with statements. The recipient is always the order owner, so no data leaks to anyone else. With real authentication, add a rate limit per customer.
 - Email sending is simulated.
 
 ## Security

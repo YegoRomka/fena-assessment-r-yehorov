@@ -23,9 +23,12 @@ import {
 } from './helpers/order-details.js';
 import { getOrderNotFoundError } from './helpers/order-errors.js';
 import { toOrderItems } from './helpers/order-items.js';
-import { buildOrderCanceledMessage, buildOrderCreatedMessage } from './helpers/order-messages.js';
+import {
+  buildOrderCanceledMessage,
+  buildOrderCreatedMessage,
+  buildOrderStatementMessage,
+} from './helpers/order-messages.js';
 import { toAvailablePaymentProviders } from './helpers/order-payment-providers.js';
-import { calculateOrderAmounts } from './helpers/order-pricing.js';
 import { getOrderWithItemsQuery, selectWithinPaymentWindow, type PaymentWindowRow } from './helpers/order-queries.js';
 import { OrderPaymentsService } from './order-payments.service.js';
 import type {
@@ -75,11 +78,11 @@ export class OrdersService {
 
       await manager.insert(OrderItem, orderItems);
 
-      const { totalMinor } = calculateOrderAmounts(orderItems, coupon, vatRatePercentage);
+      const createdOrder = await getOrderWithItemsQuery(manager, order.id).getOneOrFail();
 
       await MessagesService.requestMessage(
         manager,
-        buildOrderCreatedMessage(customer.email, order.id, totalMinor, customer.orderCurrency),
+        buildOrderCreatedMessage(customer.email, toOrderDetails(createdOrder, [], [])),
       );
 
       return order.id;
@@ -253,6 +256,12 @@ export class OrdersService {
     );
 
     return toOrderDetails(order, payments, paymentProviders);
+  }
+
+  async requestOrderStatement(customer: Customer, orderId: string): Promise<void> {
+    const order = await this.getOrderDetails(customer, orderId);
+
+    await MessagesService.requestMessage(this.dataSource.manager, buildOrderStatementMessage(customer.email, order));
   }
 
   private static async lockCustomerOrder(manager: EntityManager, customerId: string, orderId: string): Promise<Order> {

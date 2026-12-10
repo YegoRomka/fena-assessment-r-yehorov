@@ -1,5 +1,6 @@
 import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Post, Put } from '@nestjs/common';
 import {
+  ApiAcceptedResponse,
   ApiConflictResponse,
   ApiCreatedResponse,
   ApiOkResponse,
@@ -97,5 +98,12 @@ export class OrdersController {
   @ApiConflictResponse({ type: ErrorResponseDto, description: 'INVALID_STATUS_TRANSITION' })
   cancelOrder(@CurrentCustomer() customer: Customer, @OrderIdParam() orderId: string): Promise<OrderDetails> {
     return this.ordersService.cancelOrder(customer, orderId);
+  }
+
+  @Post(':orderId/statement')
+  @HttpCode(HttpStatus.ACCEPTED)
+  @ApiAcceptedResponse({ description: 'Queues an email with the order statement to the customer; each call sends one' })
+  requestOrderStatement(@CurrentCustomer() customer: Customer, @OrderIdParam() orderId: string): Promise<void> {
+    return this.ordersService.requestOrderStatement(customer, orderId);
   }
 }

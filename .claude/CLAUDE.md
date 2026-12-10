@@ -22,7 +22,6 @@ Orders module for an e-commerce assessment (UK and Ireland market). Full brief: 
 - `apps/backend/src/common/entities` — TypeORM entities;
 - `apps/backend/src/common/enums`, `apps/backend/src/common/types`, `apps/backend/src/common/constants` — enums, types and constants;
 - `apps/backend/src/modules/{module-name}/{content}.{ext}` — Nest modules; `app.module.ts` is in `src/modules`;
-- `db/migrations`, `db/analysis` — SQL drafts and analysis that preceded the migrations; not applied;
 - `seed` — initial data from the assessment;
 - `docs/assumptions.md` — working assumptions;
 - `docs/decisions` — accepted decisions (ADR). Decisions and assumptions state requirements; names, signatures, numbers and code in them are examples, not contracts, unless explicitly marked as decided.

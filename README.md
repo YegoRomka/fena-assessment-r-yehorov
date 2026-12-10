@@ -14,7 +14,6 @@ Work in progress. The full README (setup, decisions, assumptions, limitations, p
 - `apps/backend/src/db/migrations` — TypeORM migrations (schema)
 - `apps/backend/src/common` — TypeORM entities, enums, types and constants
 - `apps/backend/src/modules` — Nest modules
-- `db/migrations`, `db/analysis` — SQL drafts and data analysis that preceded the migrations
 - `seed` — initial customers and products from the assessment
 
 ## Order Status

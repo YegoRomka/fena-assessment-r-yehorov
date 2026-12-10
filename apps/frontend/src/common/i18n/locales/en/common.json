@@ -1,6 +1,7 @@
 {
   "appName": "Everyday Goods",
   "navigation": {
+    "label": "Main",
     "shop": "Shop",
     "departments": "Departments",
     "orders": "Orders",

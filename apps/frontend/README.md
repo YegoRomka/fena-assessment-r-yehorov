@@ -28,7 +28,8 @@ pnpm lint                                    # ESLint for the whole repository
 ```
 src/
   main.tsx
-  app/                  app shell: providers, router, layout
+  app/                  app shell: providers, router
+    layout/             header, tab bar and the layout route around every page
   pages/{page}/         one folder per route
     {page}-page.tsx
     use-{page}-page.ts
@@ -42,6 +43,7 @@ src/
   common/
     api/                HTTP client, API errors, generated API types
     i18n/               i18next setup and locales
+    routing/            route paths (`PATHS`)
     styles/             Tailwind entry, HeroUI styles, color schemes
     theme/              color scheme selection
     helpers/
@@ -80,6 +82,22 @@ src/
 - HeroUI theme variables are reused; our own tokens are declared in `common/styles/app.css` (`@theme inline`) and get their values from the color scheme.
 - A color scheme is a file in `common/styles/themes/{name}.css` with a `[data-theme="{name}"]` block that sets every variable, plus an entry in `common/theme/themes.ts`. The selected scheme is stored by `common/theme/theme.store.ts` and applied to `<html data-theme>`. Only `light` exists.
 - Fonts are system fonts: `font-sans` (Arial) and `font-serif` (Georgia). Text sizes beyond the Tailwind scale: `text-eyebrow`, `text-section`, `text-section-accent`, `text-hero`, `text-hero-mobile`, `text-hero-accent`, `text-hero-accent-mobile`.
+
+## Responsive layout
+
+- Mobile first: classes without a prefix are for phones; `md:` (48rem) changes grids and spacing, `lg:` (64rem) switches to the desktop layout. Mockups are 390 px and 1440 px wide; check both.
+- Every page renders inside `AppLayout` (`app/layout/`), which owns `<main>`. A page does not render `<main>` itself.
+- Desktop (`lg` and up): header with the shop name, Shop and Orders links, account button and Basket. Mobile: header with the shop name and account button, plus a tab bar at the bottom with Shop, Basket and Orders. No burger menu.
+- Page content goes inside `page-container` (max width `max-w-page`, 85rem, with side padding). A full-bleed section, such as a banner on mobile, leaves it out.
+- Heights of fixed bars are tokens: `h-header`, `h-header-desktop`, `h-tab-bar`. The layout reserves space under the tab bar with `pb-tab-bar`, including the iPhone safe area (`viewport-fit=cover` in `index.html`); `pb-safe` adds only the safe area.
+- Responsive behaviour is CSS only (breakpoint prefixes). Do not read the window size in JavaScript unless the component tree itself must differ.
+- Active navigation links are styled through `aria-[current=page]:`, which `NavLink` sets.
+- Route paths come from `PATHS` in `common/routing/paths.ts`; never write a path as a string literal.
+
+## Icons
+
+- Icons are our own SVG components in `ui/icons/icons.tsx`, drawn on the `Icon` base (`ui/icons/icon.tsx`): 24×24 view box, `currentColor` stroke 1.5, round caps and joins, `size-5` by default, hidden from assistive technology. A button with only an icon needs `aria-label`.
+- Add a new icon to `icons.tsx` in the same style. Do not copy icons from third-party sets: their licences need attribution.
 
 ## Texts
 

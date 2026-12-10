@@ -1,1 +1,1 @@
-export { Button, type ButtonProps } from '@heroui/react';
+export { Button, buttonVariants, type ButtonProps } from '@heroui/react';

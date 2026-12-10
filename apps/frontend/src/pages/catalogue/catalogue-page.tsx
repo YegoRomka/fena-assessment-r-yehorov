@@ -9,7 +9,7 @@ export function CataloguePage() {
   const { apiStatusKey } = useCataloguePage();
 
   return (
-    <main className="mx-auto flex max-w-5xl flex-col gap-6 p-12">
+    <div className="page-container flex flex-col gap-6 py-8 lg:py-12">
       <p className="text-eyebrow font-bold tracking-widest text-heading uppercase">{t('navigation.shop')}</p>
       <h1 className="text-hero-mobile font-bold text-heading md:text-hero">{t('appName')}</h1>
       <p className="text-muted">{t(apiStatusKey)}</p>
@@ -17,6 +17,6 @@ export function CataloguePage() {
         <Button>{t('navigation.basket')}</Button>
         <Button variant="secondary">{t('navigation.orders')}</Button>
       </div>
-    </main>
+    </div>
   );
 }

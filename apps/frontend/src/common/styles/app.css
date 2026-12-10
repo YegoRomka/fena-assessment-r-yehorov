@@ -42,6 +42,23 @@
   --text-hero-accent-mobile--line-height: 1.05;
 
   --radius-banner: 1.125rem;
+
+  --container-page: 85rem;
+  --spacing-header: 4rem;
+  --spacing-header-desktop: 4.75rem;
+  --spacing-tab-bar: 4.25rem;
+}
+
+@utility page-container {
+  @apply mx-auto w-full max-w-page px-6 lg:px-10;
+}
+
+@utility pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+@utility pb-tab-bar {
+  padding-bottom: calc(var(--spacing-tab-bar) + env(safe-area-inset-bottom));
 }
 
 @layer base {

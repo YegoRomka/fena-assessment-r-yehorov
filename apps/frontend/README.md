@@ -9,13 +9,19 @@ This file is the source of truth for how the frontend is built. Update it when a
 Run from the repository root:
 
 ```
-pnpm dev:web                                 # dev server on http://localhost:5173, proxies /api to http://localhost:3000
+pnpm dev:web                                 # dev server on http://localhost:5173, proxies /api to API_URL
 pnpm --filter @orders/frontend build         # type check and production build
 pnpm --filter @orders/frontend api:types     # regenerate API types (see below)
 pnpm lint                                    # ESLint for the whole repository
 ```
 
 `@orders/shared` is consumed from its build output; `pnpm build` (or `pnpm --filter @orders/shared build`) must have run once.
+
+## Environment
+
+- Vite and the scripts read the `.env` file in the repository root (`envDir` in `vite.config.ts`), like the other apps.
+- `API_URL` is required by the dev server and by `api:types`; `vite build` does not need it. In production the frontend is static files that call the relative `/api`; the web server or ingress routes it to the API.
+- Only variables prefixed with `VITE_` reach the browser bundle. There are none yet; never give such a variable a secret.
 
 ## Folder structure
 
@@ -85,4 +91,4 @@ src/
 
 - `src/common/api/http-client.ts` is a typed `openapi-fetch` client. It adds the `X-Customer-Email` header from the source set with `setCustomerEmailSource`, and throws `ApiError` (HTTP status and `ErrorCode`) for every error response.
 - Queries and mutations are written in the `{module}.api.ts` files of modules, with TanStack Query. Requests are not retried on 4xx.
-- API types are generated from the backend's OpenAPI document into `src/common/api/schema.ts`, which is committed. After a backend API change, start the API with `DEV_ENDPOINTS_ENABLED=true` (so that dev endpoints are included), run `pnpm --filter @orders/frontend api:types` (set `API_DOCS_URL` for an address other than `http://localhost:3000/api/docs-json`) and commit the result. Never edit `schema.ts` by hand.
+- API types are generated from the backend's OpenAPI document into `src/common/api/schema.ts`, which is committed. After a backend API change, start the API with `API_DEV_ENDPOINTS_ENABLED=true` (so that dev endpoints are included), run `pnpm --filter @orders/frontend api:types` (it reads the OpenAPI document from `API_URL`) and commit the result. Never edit `schema.ts` by hand.

@@ -3,7 +3,7 @@ import { ErrorCode } from '@orders/shared';
 
 import type { Payment } from '#common/entities/payment.entity.js';
 import { DomainError } from '#common/errors/domain-error.js';
-import { getFrontendUrl } from '#config/payments.js';
+import { getApiConfig } from '#config/api.js';
 import {
   PaymentProviderRejectedError,
   PaymentProviderUnavailableError,
@@ -35,7 +35,7 @@ export function toCreatePaymentInput(payment: Payment): CreatePaymentInput {
     paymentId: payment.id,
     amountMinor: payment.amountMinor,
     currency: payment.currency,
-    returnUrl: `${getFrontendUrl()}/orders/${payment.orderId}`,
+    returnUrl: `${getApiConfig().frontendUrl}/orders/${payment.orderId}`,
   };
 }
 

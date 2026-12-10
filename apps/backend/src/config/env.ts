@@ -20,3 +20,38 @@ export function getRequiredEnv(name: string): string {
 
   return value;
 }
+
+export function getRequiredUrlEnv(name: string): string {
+  const value = getRequiredEnv(name);
+
+  if (!URL.canParse(value)) {
+    throw new Error(`Environment variable ${name} must be a URL`);
+  }
+
+  return value.replace(/\/+$/, '');
+}
+
+export function getRequiredPortEnv(name: string): number {
+  const value = getRequiredEnv(name);
+  const port = Number(value);
+
+  if (!Number.isInteger(port) || port < 1 || port > 65_535) {
+    throw new Error(`Environment variable ${name} must be a port number`);
+  }
+
+  return port;
+}
+
+export function getOptionalBooleanEnv(name: string): boolean {
+  const value = process.env[name];
+
+  if (!value || value === 'false') {
+    return false;
+  }
+
+  if (value === 'true') {
+    return true;
+  }
+
+  throw new Error(`Environment variable ${name} must be true or false`);
+}

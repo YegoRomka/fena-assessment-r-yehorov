@@ -1,7 +1,7 @@
 import { Module, type DynamicModule } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 
-import { isDevEndpointsEnabled } from '#config/dev.js';
+import { getApiConfig } from '#config/api.js';
 import { getDataSourceOptions } from '#db/data-source.js';
 
 import { CouponsModule } from './coupons/coupons.module.js';
@@ -25,7 +25,7 @@ export class AppModule {
         CouponsModule,
         OrdersModule,
         PaymentsModule,
-        ...(isDevEndpointsEnabled() ? [DevModule] : []),
+        ...(getApiConfig().devEndpointsEnabled ? [DevModule] : []),
       ],
     };
   }

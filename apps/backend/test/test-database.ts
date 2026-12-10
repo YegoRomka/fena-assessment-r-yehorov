@@ -7,8 +7,10 @@ import { seedReferenceData } from '#db/seed.js';
 export async function prepareTestDatabase(): Promise<string> {
   loadEnvFile();
 
-  const url = new URL(process.env.TEST_DATABASE_URL ?? getRequiredEnv('DATABASE_URL'));
-  if (!process.env.TEST_DATABASE_URL) {
+  const testDatabaseUrl = process.env.TEST_DATABASE_URL;
+  const url = new URL(testDatabaseUrl || getRequiredEnv('DATABASE_URL'));
+
+  if (!testDatabaseUrl) {
     url.pathname = `${url.pathname}_test`;
   }
 

@@ -1,5 +1,7 @@
 import { ConsoleLogger, type LoggerService } from '@nestjs/common';
 
+const JSON_LOGS = false;
+
 export function createLogger(): LoggerService {
-  return new ConsoleLogger({ json: process.env.LOG_FORMAT === 'json' });
+  return new ConsoleLogger({ json: JSON_LOGS });
 }

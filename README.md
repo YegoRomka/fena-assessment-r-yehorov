@@ -35,7 +35,7 @@ New -> Paid -> Refunded
 Requires Node.js 24 (`.nvmrc`) and pnpm.
 
 ```
-cp .env.example .env   # DATABASE_URL must match docker-compose.yml
+cp .env.example .env   # see Environment variables below; DATABASE_URL must match docker-compose.yml
 pnpm install
 pnpm db:up
 pnpm db:migrate        # apply TypeORM migrations
@@ -52,15 +52,15 @@ pnpm dev:provider        # mock payment provider mock_a on http://localhost:4000
 pnpm dev:provider mock_b # optional second provider on http://localhost:4001
 ```
 
-The worker reads `WORKER_JOBS`, a comma-separated list of jobs to run in this process (`messages`, `order-expiry`, `payment-reconciliation`, `refund-reconciliation`; default all), so each job can be scaled with its own number of replicas; replicas of the same job are safe to run together. It also reads two optional variables: `MAIL_OUTBOX_DIR` (default `var/mail` in the repository root) and `MOCK_MAIL_FAILURE` (`none`, `temporary`, `permanent` or `random`; default `none`) to demonstrate retries and failed messages. `dev:api` and `dev:worker` compile to the same `dist`; starting one of them rebuilds it for both.
+`WORKER_JOBS` selects the jobs a worker process runs, so each job can be scaled with its own number of replicas; replicas of the same job are safe to run together. `dev:api` and `dev:worker` compile to the same `dist`; starting one of them rebuilds it for both.
 
-The mock payment provider keeps everything in memory; a restart clears it. It has a Stripe-like API (`/v1/payments`, `/v1/refunds`, `Authorization: Bearer`, `Idempotency-Key`), a checkout page where the customer pays, declines or cancels, and signed webhooks (`X-Mock-Signature: t=<unix time>,v1=<HMAC-SHA256 of "<t>.<body>">`), retried after 10 s, 30 s, 1 min, 5 min and 15 min until the answer is 2xx. The admin page shows payments, refunds and webhook deliveries, resends an event and switches failure modes: dropped webhooks, errors or a lost response on payment creation, failing cancel, failing refunds. Two providers are configured, `mock_a` (default) and `mock_b`; each is a separate instance of the mock. The API and the mock read the same variables per provider: `PAYMENT_MOCK_A_URL` (`http://localhost:4000`, also the port the mock listens on), `PAYMENT_MOCK_A_API_KEY` (`sk_test_a`), `PAYMENT_MOCK_A_WEBHOOK_SECRET` (`whsec_a`), and the same with `MOCK_B` (`http://localhost:4001`, `sk_test_b`, `whsec_b`). The mock sends webhooks to `http://localhost:$PORT/api/payments/webhooks/<provider>`. `FRONTEND_URL` (`http://localhost:5173`) is where the customer returns after checkout.
+The mock payment provider keeps everything in memory; a restart clears it. It has a Stripe-like API (`/v1/payments`, `/v1/refunds`, `Authorization: Bearer`, `Idempotency-Key`), a checkout page where the customer pays, declines or cancels, and signed webhooks (`X-Mock-Signature: t=<unix time>,v1=<HMAC-SHA256 of "<t>.<body>">`), retried after 10 s, 30 s, 1 min, 5 min and 15 min until the answer is 2xx. The admin page shows payments, refunds and webhook deliveries, resends an event and switches failure modes: dropped webhooks, errors or a lost response on payment creation, failing cancel, failing refunds. Two providers are configured, `mock_a` (default) and `mock_b`; each is a separate instance of the mock.
 
 Frontend conventions and commands, including regeneration of API types after an API change, are in `apps/frontend/README.md`.
 
-The customer is identified by the `X-Customer-Email` header (no authentication). `GET /api/customers/me` returns the customer for the header and serves as the login check. `DEV_ENDPOINTS_ENABLED=true` adds `GET /api/dev/customers`, the list of all customers for the login screen; it is for development and review only and must stay off in production (default off). Errors have the shape `{ code, message, details? }`; the codes are in `packages/shared`.
+The customer is identified by the `X-Customer-Email` header (no authentication). `GET /api/customers/me` returns the customer for the header and serves as the login check. `API_DEV_ENDPOINTS_ENABLED=true` adds `GET /api/dev/customers`, the list of all customers for the login screen; it is for development and review only and must stay off in production. Errors have the shape `{ code, message, details? }`; the codes are in `packages/shared`.
 
-Logs go to the console. `LOG_FORMAT=json` switches them to JSON lines. Another destination (a file, a log service) is a different `LoggerService` in `apps/backend/src/config/logger.ts`.
+Logs go to the console as text; `JSON_LOGS` in `apps/backend/src/config/logger.ts` switches them to JSON lines. Another destination (a file, a log service) is a different `LoggerService` in `apps/backend/src/config/logger.ts`.
 
 Other commands:
 
@@ -68,3 +68,21 @@ Other commands:
 pnpm db:revert   # revert the last migration
 pnpm test        # tests; backend integration tests recreate the database <name>_test from DATABASE_URL (or use TEST_DATABASE_URL)
 ```
+
+### Environment variables
+
+All processes read the `.env` file in the repository root; `.env.example` lists every variable with development values. A process stops at startup when a required variable is missing. A deployed process gets only the variables of its groups.
+
+| Group                                              | Variable                                                         | Required                                   | Meaning                                                                                                                               |
+| -------------------------------------------------- | ---------------------------------------------------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Shared: API, worker, migrations, seed, tests       | `DATABASE_URL`                                                   | yes                                        | PostgreSQL connection string                                                                                                          |
+| Shared: API, worker, mock providers                | `PAYMENT_MOCK_A_URL`, `PAYMENT_MOCK_B_URL`                       | yes                                        | Provider base URL; the mock listens on its port                                                                                       |
+|                                                    | `PAYMENT_MOCK_A_API_KEY`, `PAYMENT_MOCK_B_API_KEY`               | yes                                        | API key of the provider                                                                                                               |
+|                                                    | `PAYMENT_MOCK_A_WEBHOOK_SECRET`, `PAYMENT_MOCK_B_WEBHOOK_SECRET` | yes                                        | Webhook signing secret                                                                                                                |
+| API                                                | `PORT`                                                           | yes                                        | Port the API listens on                                                                                                               |
+|                                                    | `FRONTEND_URL`                                                   | yes                                        | Public URL of the frontend; the customer returns there after checkout                                                                 |
+|                                                    | `API_DEV_ENDPOINTS_ENABLED`                                      | no, default `false`                        | `true` adds the dev endpoints; never in production                                                                                    |
+| Worker                                             | `WORKER_JOBS`                                                    | no, default all                            | Comma-separated jobs: `messages`, `order-expiry`, `payment-reconciliation`, `refund-reconciliation`                                   |
+|                                                    | `WORKER_MAIL_OUTBOX_DIR`                                         | yes, for the `messages` job                | Folder of the mock mail outbox; a relative path starts at the repository root                                                         |
+| Development tools: mock providers, Vite, API types | `API_URL`                                                        | yes                                        | Public URL of the API without `/api`: webhook target of the mock, `/api` proxy of the Vite dev server, source of the OpenAPI document |
+| Tests                                              | `TEST_DATABASE_URL`                                              | no, default `<DATABASE_URL database>_test` | Database the integration tests recreate                                                                                               |

@@ -14,7 +14,7 @@
     "build": "tsc -p tsconfig.json && vite build",
     "preview": "vite preview",
     "test": "echo \"tests not yet written\"",
-    "api:types": "openapi-typescript ${API_DOCS_URL:-http://localhost:3000/api/docs-json} -o src/common/api/schema.ts"
+    "api:types": "node scripts/generate-api-types.ts && prettier --write src/common/api/schema.ts"
   },
   "dependencies": {
     "@heroui/react": "3.2.9",

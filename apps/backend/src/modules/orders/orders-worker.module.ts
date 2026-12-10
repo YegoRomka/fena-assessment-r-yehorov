@@ -1,0 +1,8 @@
+import { Module } from '@nestjs/common';
+
+import { OrderExpiryJob } from './order-expiry.job.js';
+
+@Module({
+  providers: [OrderExpiryJob],
+})
+export class OrdersWorkerModule {}

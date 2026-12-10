@@ -1,8 +1,9 @@
-import { Injectable, Logger, type BeforeApplicationShutdown, type OnApplicationBootstrap } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { DataSource, Raw, type EntityManager } from 'typeorm';
 
 import { Message } from '#common/entities/message.entity.js';
 import { MessageStatus } from '#common/enums/message-status.js';
+import { PollingJob } from '#common/jobs/polling-job.js';
 
 import { MailProvider, type MailSendResult } from './mail-provider.js';
 import {
@@ -19,49 +20,23 @@ interface DispatchSummary {
 }
 
 @Injectable()
-export class MessagesDispatcher implements OnApplicationBootstrap, BeforeApplicationShutdown {
-  private readonly logger = new Logger(MessagesDispatcher.name);
-  private nextBatchTimer: NodeJS.Timeout | null = null;
-  private runningBatch: Promise<void> | null = null;
-  private isStopped = false;
+export class MessagesDispatcher extends PollingJob {
+  protected readonly logger = new Logger(MessagesDispatcher.name);
+  protected readonly pollIntervalMs = MESSAGES_POLL_INTERVAL_MS;
 
   constructor(
     private readonly dataSource: DataSource,
     private readonly mailProvider: MailProvider,
-  ) {}
-
-  onApplicationBootstrap(): void {
-    this.logger.log(`Polling every ${MESSAGES_POLL_INTERVAL_MS / 1000}s, batch size ${MESSAGES_BATCH_SIZE}`);
-    this.runBatchAndScheduleNext();
+  ) {
+    super();
   }
 
-  async beforeApplicationShutdown(): Promise<void> {
-    this.isStopped = true;
+  protected async runBatch(): Promise<void> {
+    const summary = await this.dispatchPendingMessages();
 
-    if (this.nextBatchTimer) {
-      clearTimeout(this.nextBatchTimer);
+    if (summary.sent + summary.retried + summary.failed > 0) {
+      this.logger.log(`Sent ${summary.sent}, retried ${summary.retried}, failed ${summary.failed}`);
     }
-
-    await this.runningBatch;
-  }
-
-  private runBatchAndScheduleNext(): void {
-    this.runningBatch = this.dispatchPendingMessages()
-      .then((summary) => {
-        if (summary.sent + summary.retried + summary.failed > 0) {
-          this.logger.log(`Sent ${summary.sent}, retried ${summary.retried}, failed ${summary.failed}`);
-        }
-      })
-      .catch((error: unknown) => {
-        this.logger.error(error instanceof Error ? (error.stack ?? error.message) : String(error));
-      })
-      .finally(() => {
-        this.runningBatch = null;
-
-        if (!this.isStopped) {
-          this.nextBatchTimer = setTimeout(() => this.runBatchAndScheduleNext(), MESSAGES_POLL_INTERVAL_MS);
-        }
-      });
   }
 
   async dispatchPendingMessages(): Promise<DispatchSummary> {

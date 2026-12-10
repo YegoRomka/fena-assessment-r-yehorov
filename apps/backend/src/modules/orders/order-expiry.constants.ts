@@ -1,0 +1,2 @@
+export const ORDER_EXPIRY_POLL_INTERVAL_MS = 10_000;
+export const ORDER_EXPIRY_BATCH_SIZE = 100;

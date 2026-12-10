@@ -35,6 +35,7 @@ They describe business rules and requirements, not implementation. Names, number
 - An order keeps a snapshot of the data at the time of ordering: coupon terms and, for each item, name, category and price. Order views and amounts are computed from the snapshot, not from current customer, product or coupon data.
 - The snapshot does not include customer contact data. Messages and statements go to the customer's current email. Risk: the flow for a deleted customer (their orders, refunds of paid orders) is not designed yet.
 - An unpaid order expires 10 minutes after creation, measured by database time. Acceptable delay of the expiry: up to 30 seconds.
+- The expiry job checks every 10 seconds and expires up to 100 orders per check in each replica. Several replicas take different orders.
 - An expired order cannot become paid. On expiry, the open payment is canceled at the provider. A payment that still succeeds after expiry is refunded automatically and the customer is notified.
 - A new order can be changed until it is paid, canceled or expired: its items are replaced as a whole, and its coupon can be applied, replaced or removed. A replaced or removed coupon is returned to the customer.
 - A new order cannot be changed while a payment is in progress, because the amount sent to the provider would no longer match the order. The customer cancels the payment first.

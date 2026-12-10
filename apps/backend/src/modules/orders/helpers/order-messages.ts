@@ -14,6 +14,10 @@ function getOrderCanceledMessageKey(orderId: string): string {
   return `order:${orderId}:canceled`;
 }
 
+function getOrderExpiredMessageKey(orderId: string): string {
+  return `order:${orderId}:expired`;
+}
+
 function getOrderPaidMessageKey(orderId: string): string {
   return `order:${orderId}:paid`;
 }
@@ -38,6 +42,15 @@ export function buildOrderCanceledMessage(recipient: string, orderId: string): M
     idempotencyKey: getOrderCanceledMessageKey(orderId),
     subject: `Order ${orderId} canceled`,
     body: `<p>Your order ${orderId} has been canceled.</p>`,
+  };
+}
+
+export function buildOrderExpiredMessage(recipient: string, orderId: string): MessageRequest {
+  return {
+    recipient,
+    idempotencyKey: getOrderExpiredMessageKey(orderId),
+    subject: `Order ${orderId} expired`,
+    body: `<p>Your order ${orderId} has expired because it was not paid in time.</p>`,
   };
 }
 

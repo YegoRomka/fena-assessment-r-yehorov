@@ -22,4 +22,8 @@ export class CustomersService {
 
     return customer;
   }
+
+  getCustomerList(): Promise<Customer[]> {
+    return this.customerRepository.find({ order: { id: 'ASC' } });
+  }
 }

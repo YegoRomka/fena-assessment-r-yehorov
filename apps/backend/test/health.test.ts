@@ -18,7 +18,7 @@ describe('health API', () => {
 
   before(async () => {
     process.env.DATABASE_URL = await prepareTestDatabase();
-    app = await NestFactory.create(AppModule, { logger: false });
+    app = await NestFactory.create(AppModule.forRoot(), { logger: false });
     configureApp(app);
     await app.listen(0);
 

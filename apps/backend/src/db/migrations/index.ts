@@ -11,6 +11,7 @@ import { CreateVatRatesTable1796832621009 } from './179683262109-create-vat-rate
 import { InsertVatRatesTable1796832621010 } from './179683262110-insert-vat-rates-table.js';
 import { DeletePaymentsOneSucceededIndex1796841180000 } from './179684118000-delete-payments-one-succeeded-index.js';
 import { UpdateUuidDefaults1796897929000 } from './179689792900-update-uuid-defaults.js';
+import { UpdateRefundsTable1796913256000 } from './179691325600-update-refunds-table.js';
 
 export const MIGRATIONS = [
   CreateCustomersTables1796832621000,
@@ -26,4 +27,5 @@ export const MIGRATIONS = [
   InsertVatRatesTable1796832621010,
   DeletePaymentsOneSucceededIndex1796841180000,
   UpdateUuidDefaults1796897929000,
+  UpdateRefundsTable1796913256000,
 ];

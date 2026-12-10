@@ -64,6 +64,11 @@ They describe business rules and requirements, not implementation. Names, number
 - An order is paid by one payment. Any other payment that the provider still confirms is refunded automatically.
 - A success that arrives while the order is still new is accepted, even after its 10 minutes have passed: only the expiry job expires orders.
 - A failed automatic refund is retried up to 3 attempts in total, then logged as an error for manual handling. Risk: until someone acts on that error, the customer's money is not returned.
+- A customer can request a refund of a paid order. The order stays paid until the provider confirms the refund, then becomes refunded and the customer is notified. A second request while a refund is in progress is rejected (`REFUND_IN_PROGRESS`).
+- A failed customer refund is not retried automatically: the order stays paid and the customer can request a new refund.
+- If the provider cannot be reached when a refund is requested, the refund stays in progress and the worker sends it later with the same idempotency key. A refund the provider rejects is marked failed.
+- A customer is notified when an automatic refund succeeds. A failed attempt is not reported to the customer.
+- Worker replicas take a refund for sending by moving its next attempt time forward (a lease) under the order lock, so a refund is not sent by two replicas at once.
 
 ## Notifications
 

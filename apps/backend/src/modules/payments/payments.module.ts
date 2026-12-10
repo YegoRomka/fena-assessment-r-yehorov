@@ -7,10 +7,12 @@ import { PaymentWebhooksController } from './payment-webhooks.controller.js';
 import { PaymentsController } from './payments.controller.js';
 import { PaymentsService } from './payments.service.js';
 import { PaymentProvidersModule } from './providers/payment-providers.module.js';
+import { RefundsController } from './refunds.controller.js';
+import { RefundsService } from './refunds.service.js';
 
 @Module({
   imports: [PaymentProvidersModule, CustomersModule],
-  controllers: [PaymentsController, PaymentWebhooksController],
-  providers: [PaymentsService, PaymentEventsService],
+  controllers: [PaymentsController, RefundsController, PaymentWebhooksController],
+  providers: [PaymentsService, PaymentEventsService, RefundsService],
 })
 export class PaymentsModule {}

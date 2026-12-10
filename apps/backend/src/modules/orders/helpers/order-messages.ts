@@ -18,6 +18,14 @@ function getOrderExpiredMessageKey(orderId: string): string {
   return `order:${orderId}:expired`;
 }
 
+function getOrderRefundedMessageKey(orderId: string): string {
+  return `order:${orderId}:refunded`;
+}
+
+function getPaymentRefundedMessageKey(paymentId: string): string {
+  return `payment:${paymentId}:refunded`;
+}
+
 function getOrderPaidMessageKey(orderId: string): string {
   return `order:${orderId}:paid`;
 }
@@ -51,6 +59,37 @@ export function buildOrderExpiredMessage(recipient: string, orderId: string): Me
     idempotencyKey: getOrderExpiredMessageKey(orderId),
     subject: `Order ${orderId} expired`,
     body: `<p>Your order ${orderId} has expired because it was not paid in time.</p>`,
+  };
+}
+
+export function buildOrderRefundedMessage(
+  recipient: string,
+  orderId: string,
+  refundedMinor: number,
+  currency: OrderCurrency,
+): MessageRequest {
+  return {
+    recipient,
+    idempotencyKey: getOrderRefundedMessageKey(orderId),
+    subject: `Order ${orderId} refunded`,
+    body: `<p>Your order ${orderId} has been refunded.</p><p>Refunded: ${formatMinor(refundedMinor, currency)}</p>`,
+  };
+}
+
+export function buildPaymentRefundedMessage(
+  recipient: string,
+  orderId: string,
+  paymentId: string,
+  refundedMinor: number,
+  currency: OrderCurrency,
+): MessageRequest {
+  return {
+    recipient,
+    idempotencyKey: getPaymentRefundedMessageKey(paymentId),
+    subject: `Payment for order ${orderId} refunded`,
+    body:
+      `<p>We received a payment for order ${orderId} that could not be accepted, so it has been refunded.</p>` +
+      `<p>Refunded: ${formatMinor(refundedMinor, currency)}</p>`,
   };
 }
 

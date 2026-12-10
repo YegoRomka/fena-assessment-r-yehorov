@@ -6,10 +6,12 @@ import { getDataSourceOptions } from '#db/data-source.js';
 
 import { MessagesWorkerModule } from './messages/messages-worker.module.js';
 import { OrdersWorkerModule } from './orders/orders-worker.module.js';
+import { PaymentsWorkerModule } from './payments/payments-worker.module.js';
 
 const MODULE_BY_WORKER_JOB: Record<WorkerJob, Type> = {
   messages: MessagesWorkerModule,
   'order-expiry': OrdersWorkerModule,
+  'refund-sending': PaymentsWorkerModule,
 };
 
 @Module({})

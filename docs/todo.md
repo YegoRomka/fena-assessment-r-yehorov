@@ -2,33 +2,7 @@
 
 Deferred work. Each item says what to do and why. Sections are in the order of work agreed on 2026-12-10.
 
-## 1. Refunds (brief 7.4)
-
-### Customer refund
-
-`POST /orders/:orderId/refunds/create`:
-
-- the order must be paid, otherwise `ORDER_NOT_REFUNDABLE`; a refund in progress gives `REFUND_IN_PROGRESS` (codes exist);
-- lock the order first, then create the refund of its succeeded payment;
-- call the provider outside the transaction, as when a payment is started; the refund id is the idempotency key and the merchant reference.
-
-### Sending refunds to the provider
-
-Automatic refunds (payment succeeded for a canceled, expired or already paid order) are only inserted as pending and never sent. Worker job:
-
-- select pending refunds without a provider refund id with `FOR UPDATE SKIP LOCKED`, call `createRefund`, store `providerRefundId`;
-- a failed automatic refund is retried as a new refund, 3 attempts in total, then logged as an error for manual handling (ADR 0004).
-
-### Refund events from providers
-
-`apps/backend/src/modules/payments/payment-events.service.ts`
-
-Refund webhooks are only logged (`not handled yet`). Record them like payment events (with `refundId`) and move the refund to its final status:
-
-- a customer refund that succeeded moves the order paid → refunded and requests the "order refunded" message;
-- an automatic refund leaves the order status unchanged.
-
-## 2. Asynchronous work with providers
+## 1. Asynchronous work with providers
 
 ### Cancel open payments of canceled and expired orders
 
@@ -36,24 +10,23 @@ Promised in `docs/assumptions.md` (Orders) and ADR 0004: a pending payment of a 
 
 ### Reconciliation (ADR 0004)
 
-- Payments and refunds pending longer than a threshold are read from the provider.
+- Payments and refunds pending longer than a threshold are read from the provider (test case H8). Refunds already have `next_attempt_at` for leasing; reconciliation of refunds with a provider id can reuse it.
 - Without a provider id, the create call is repeated with the same idempotency key.
 - If the provider is still unavailable, the payment is marked failed and the customer can start a new one.
 
-## 3. Catalogue and messages
+## 2. Catalogue and messages
 
 - `GET /products` ignores the customer (test cases A1–A3): hide products without a price in the customer's currency and show prices in that currency.
-- Messages are sent on created, canceled, paid and expired. Add refunded ("a message on every order status change", assumptions).
 
-## 4. Frontend (brief 7.1–7.5)
+## 3. Frontend (brief 7.1–7.5)
 
 Only the health page exists. Needed: catalogue, order creation with items and coupon, order list and details, payment through the checkout page and return by `payment_id`, payment cancel, order cancel, refund.
 
-## 5. Automated tests (brief 8.5)
+## 4. Automated tests (brief 8.5)
 
 Only products and health are covered. Scope is chosen by the user from `docs/test-cases.md`.
 
-## 6. Documentation (brief 8.2–8.7)
+## 5. Documentation (brief 8.2–8.7)
 
 Setup instructions in the README, architecture diagram (implemented, simulated, needed for production), key decisions and known limitations, production readiness, AI log.
 

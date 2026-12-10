@@ -10,7 +10,11 @@ import { MessagesService } from '#modules/messages/messages.service.js';
 
 import { calculateOrderTotalMinor, toOrderDetails, toPaymentView } from './helpers/order-details.js';
 import { getOrderNotFoundError } from './helpers/order-errors.js';
-import { buildOrderPaidMessage } from './helpers/order-messages.js';
+import {
+  buildOrderPaidMessage,
+  buildOrderRefundedMessage,
+  buildPaymentRefundedMessage,
+} from './helpers/order-messages.js';
 import { getOrderWithItemsQuery } from './helpers/order-queries.js';
 import type { PaymentView } from './orders.dto.js';
 
@@ -25,6 +29,8 @@ export interface PayableOrder extends LockedOrder {
   withinPaymentWindow: boolean;
   pendingPayment: Payment | null;
 }
+
+export type RefundedPayment = Pick<Payment, 'id' | 'amountMinor' | 'currency'>;
 
 type OrderWithPendingPayment = Order & { pendingPayment?: Payment };
 
@@ -97,6 +103,51 @@ export class OrderPaymentsService {
     return true;
   }
 
+  static async markOrderRefunded(
+    manager: EntityManager,
+    orderId: string,
+    refundedPayment: RefundedPayment,
+  ): Promise<boolean> {
+    const updateResult = await manager.update(
+      Order,
+      { id: orderId, status: In(transitionSources(OrderStatus.Refunded)) },
+      { status: OrderStatus.Refunded, updatedAt: getDatabaseNow },
+    );
+
+    if (updateResult.affected !== 1) {
+      return false;
+    }
+
+    await MessagesService.requestMessage(
+      manager,
+      buildOrderRefundedMessage(
+        await OrderPaymentsService.getOrderCustomerEmail(manager, orderId),
+        orderId,
+        refundedPayment.amountMinor,
+        refundedPayment.currency,
+      ),
+    );
+
+    return true;
+  }
+
+  static async requestPaymentRefundedMessage(
+    manager: EntityManager,
+    orderId: string,
+    refundedPayment: RefundedPayment,
+  ): Promise<void> {
+    await MessagesService.requestMessage(
+      manager,
+      buildPaymentRefundedMessage(
+        await OrderPaymentsService.getOrderCustomerEmail(manager, orderId),
+        orderId,
+        refundedPayment.id,
+        refundedPayment.amountMinor,
+        refundedPayment.currency,
+      ),
+    );
+  }
+
   static async findPaymentViews(
     manager: EntityManager,
     paymentFilter: { orderId: string } | { paymentId: string },
@@ -116,5 +167,16 @@ export class OrderPaymentsService {
     const payments = await query.getMany();
 
     return payments.map((payment) => toPaymentView(payment, payment.refunds));
+  }
+
+  private static async getOrderCustomerEmail(manager: EntityManager, orderId: string): Promise<string> {
+    const customer = await manager
+      .createQueryBuilder(Customer, 'c')
+      .select('c.email')
+      .innerJoin(Order, 'o', 'o.customerId = c.id')
+      .where('o.id = :orderId', { orderId })
+      .getOneOrFail();
+
+    return customer.email;
   }
 }

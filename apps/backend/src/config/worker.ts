@@ -1,4 +1,4 @@
-export const WORKER_JOBS = ['messages', 'order-expiry'] as const;
+export const WORKER_JOBS = ['messages', 'order-expiry', 'refund-sending'] as const;
 
 export type WorkerJob = (typeof WORKER_JOBS)[number];
 

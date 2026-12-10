@@ -10,6 +10,13 @@ export const ErrorCode = {
   OrderNotFound: 'ORDER_NOT_FOUND',
   OrderNotEditable: 'ORDER_NOT_EDITABLE',
   InvalidStatusTransition: 'INVALID_STATUS_TRANSITION',
+  OrderNotPayable: 'ORDER_NOT_PAYABLE',
+  OrderNotRefundable: 'ORDER_NOT_REFUNDABLE',
+  PaymentNotFound: 'PAYMENT_NOT_FOUND',
+  PaymentNotCancelable: 'PAYMENT_NOT_CANCELABLE',
+  RefundInProgress: 'REFUND_IN_PROGRESS',
+  PaymentProviderUnavailable: 'PAYMENT_PROVIDER_UNAVAILABLE',
+  InvalidWebhookSignature: 'INVALID_WEBHOOK_SIGNATURE',
   NotFound: 'NOT_FOUND',
   InternalError: 'INTERNAL_ERROR',
 } as const;

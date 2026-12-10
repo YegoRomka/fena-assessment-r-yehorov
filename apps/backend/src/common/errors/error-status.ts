@@ -13,6 +13,13 @@ export const HTTP_STATUS_BY_ERROR_CODE: Record<ErrorCode, HttpStatus> = {
   [ErrorCode.OrderNotFound]: HttpStatus.NOT_FOUND,
   [ErrorCode.OrderNotEditable]: HttpStatus.CONFLICT,
   [ErrorCode.InvalidStatusTransition]: HttpStatus.CONFLICT,
+  [ErrorCode.OrderNotPayable]: HttpStatus.CONFLICT,
+  [ErrorCode.OrderNotRefundable]: HttpStatus.CONFLICT,
+  [ErrorCode.PaymentNotFound]: HttpStatus.NOT_FOUND,
+  [ErrorCode.PaymentNotCancelable]: HttpStatus.CONFLICT,
+  [ErrorCode.RefundInProgress]: HttpStatus.CONFLICT,
+  [ErrorCode.PaymentProviderUnavailable]: HttpStatus.SERVICE_UNAVAILABLE,
+  [ErrorCode.InvalidWebhookSignature]: HttpStatus.BAD_REQUEST,
   [ErrorCode.NotFound]: HttpStatus.NOT_FOUND,
   [ErrorCode.InternalError]: HttpStatus.INTERNAL_SERVER_ERROR,
 };

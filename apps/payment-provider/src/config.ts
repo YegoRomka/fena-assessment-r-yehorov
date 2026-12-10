@@ -26,14 +26,31 @@ function loadRepoEnv(): void {
 
 loadRepoEnv();
 
-const port = Number(process.env.PAYMENT_PROVIDER_PORT ?? 4000);
+const PROVIDER_DEFAULTS: Record<string, { url: string; apiKey: string; webhookSecret: string }> = {
+  mock_a: { url: 'http://localhost:4000', apiKey: 'sk_test_a', webhookSecret: 'whsec_a' },
+  mock_b: { url: 'http://localhost:4001', apiKey: 'sk_test_b', webhookSecret: 'whsec_b' },
+};
+
+const name = process.argv[2] ?? 'mock_a';
+const defaults = PROVIDER_DEFAULTS[name];
+
+if (defaults === undefined) {
+  throw new Error(`Unknown provider ${name}; expected one of ${Object.keys(PROVIDER_DEFAULTS).join(', ')}`);
+}
+
+function env(key: string): string | undefined {
+  return process.env[`PAYMENT_${name.toUpperCase()}_${key}`];
+}
+
+const publicUrl = new URL(env('URL') ?? defaults.url);
 
 export const config = {
-  port,
-  publicUrl: process.env.PAYMENT_PROVIDER_PUBLIC_URL ?? `http://localhost:${port}`,
-  apiKey: process.env.PAYMENT_PROVIDER_API_KEY ?? 'sk_test_mock',
-  webhookUrl: process.env.PAYMENT_PROVIDER_WEBHOOK_URL ?? 'http://localhost:3000/api/payments/webhook',
-  webhookSecret: process.env.PAYMENT_PROVIDER_WEBHOOK_SECRET ?? 'whsec_mock',
+  name,
+  port: Number(publicUrl.port || 80),
+  publicUrl: publicUrl.origin,
+  apiKey: env('API_KEY') ?? defaults.apiKey,
+  webhookUrl: `http://localhost:${process.env.PORT ?? 3000}/api/payments/webhooks/${name}`,
+  webhookSecret: env('WEBHOOK_SECRET') ?? defaults.webhookSecret,
   refundDelayMs: 5_000,
 };
 

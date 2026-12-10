@@ -1,7 +1,34 @@
 import type { Order } from '#common/entities/order.entity.js';
+import type { Payment } from '#common/entities/payment.entity.js';
+import type { Refund } from '#common/entities/refund.entity.js';
 
-import type { OrderCouponView, OrderDetails } from '../orders.dto.js';
+import type { OrderCouponView, OrderDetails, PaymentView, RefundView } from '../orders.dto.js';
 import { calculateOrderAmounts } from './order-pricing.js';
+
+export function toRefundView(refund: Refund): RefundView {
+  return {
+    id: refund.id,
+    status: refund.status,
+    reason: refund.reason,
+    failureReason: refund.failureReason,
+    createdAt: refund.createdAt,
+    updatedAt: refund.updatedAt,
+  };
+}
+
+export function toPaymentView(payment: Payment, refunds: Refund[]): PaymentView {
+  return {
+    id: payment.id,
+    provider: payment.provider,
+    status: payment.status,
+    amountMinor: payment.amountMinor,
+    currency: payment.currency,
+    failureReason: payment.failureReason,
+    refunds: refunds.filter((refund) => refund.paymentId === payment.id).map(toRefundView),
+    createdAt: payment.createdAt,
+    updatedAt: payment.updatedAt,
+  };
+}
 
 export function toOrderCoupon(order: Order): OrderCouponView | null {
   if (order.couponCode === null || order.couponDiscountPercentage === null) {
@@ -15,7 +42,7 @@ export function toOrderCoupon(order: Order): OrderCouponView | null {
   };
 }
 
-export function toOrderDetails(order: Order): OrderDetails {
+export function toOrderDetails(order: Order, payments: PaymentView[]): OrderDetails {
   const coupon = toOrderCoupon(order);
   const orderAmounts = calculateOrderAmounts(order.items, coupon, order.vatRatePercentage);
 
@@ -42,6 +69,7 @@ export function toOrderDetails(order: Order): OrderDetails {
       vatMinor: orderAmounts.vatMinor,
       totalMinor: orderAmounts.totalMinor,
     },
+    payments,
     createdAt: order.createdAt,
     updatedAt: order.updatedAt,
   };

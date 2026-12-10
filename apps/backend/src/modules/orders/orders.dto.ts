@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { OrderStatus } from '@orders/shared';
+import { OrderStatus, PaymentStatus, RefundStatus } from '@orders/shared';
 import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
@@ -20,9 +20,11 @@ import { COUPON_CODE_LENGTH } from '#common/constants/coupon-code.js';
 import { DELIVERY_COUNTRIES } from '#common/constants/delivery-countries.js';
 import { ORDER_CURRENCIES } from '#common/constants/order-currencies.js';
 import { PRODUCT_CATEGORIES } from '#common/constants/product-categories.js';
+import { REFUND_REASONS } from '#common/constants/refund-reasons.js';
 import type { DeliveryCountry } from '#common/types/delivery-country.js';
 import type { OrderCurrency } from '#common/types/order-currency.js';
 import type { ProductCategory } from '#common/types/product-category.js';
+import type { RefundReason } from '#common/types/refund-reason.js';
 
 const MAX_ORDER_ITEMS = 100;
 const MAX_ORDER_ITEM_QUANTITY = 10_000;
@@ -119,6 +121,55 @@ export class OrderTotals {
   totalMinor!: number;
 }
 
+export class RefundView {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+
+  @ApiProperty({ enum: RefundStatus, enumName: 'RefundStatus' })
+  status!: RefundStatus;
+
+  @ApiProperty({ enum: REFUND_REASONS })
+  reason!: RefundReason;
+
+  @ApiProperty({ type: String, nullable: true })
+  failureReason!: string | null;
+
+  @ApiProperty()
+  createdAt!: Date;
+
+  @ApiProperty()
+  updatedAt!: Date;
+}
+
+export class PaymentView {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+
+  @ApiProperty({ example: 'mock_a' })
+  provider!: string;
+
+  @ApiProperty({ enum: PaymentStatus, enumName: 'PaymentStatus' })
+  status!: PaymentStatus;
+
+  @ApiProperty({ description: 'Amount in minor units, including VAT' })
+  amountMinor!: number;
+
+  @ApiProperty({ enum: ORDER_CURRENCIES })
+  currency!: OrderCurrency;
+
+  @ApiProperty({ type: String, nullable: true })
+  failureReason!: string | null;
+
+  @ApiProperty({ type: () => [RefundView], description: 'Oldest first' })
+  refunds!: RefundView[];
+
+  @ApiProperty()
+  createdAt!: Date;
+
+  @ApiProperty()
+  updatedAt!: Date;
+}
+
 export class OrderSummary {
   @ApiProperty({ format: 'uuid' })
   id!: string;
@@ -160,6 +211,9 @@ export class OrderDetails {
 
   @ApiProperty({ type: () => OrderTotals })
   totals!: OrderTotals;
+
+  @ApiProperty({ type: () => [PaymentView], description: 'Oldest first' })
+  payments!: PaymentView[];
 
   @ApiProperty()
   createdAt!: Date;

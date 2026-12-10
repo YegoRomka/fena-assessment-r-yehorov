@@ -10,3 +10,7 @@ export function UuidParam(name: string, code: ErrorCode, message: string): Param
 export function OrderIdParam(): ParameterDecorator {
   return UuidParam('orderId', ErrorCode.OrderNotFound, 'Order not found');
 }
+
+export function PaymentIdParam(): ParameterDecorator {
+  return UuidParam('paymentId', ErrorCode.PaymentNotFound, 'Payment not found');
+}

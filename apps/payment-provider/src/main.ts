@@ -193,6 +193,6 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
 }
 
 createServer((req, res) => void handle(req, res)).listen(config.port, () => {
-  console.log(`Mock payment provider: ${config.publicUrl} (admin: ${config.publicUrl}/admin)`);
+  console.log(`Mock payment provider ${config.name}: ${config.publicUrl} (admin: ${config.publicUrl}/admin)`);
   console.log(`Webhooks go to ${config.webhookUrl}`);
 });

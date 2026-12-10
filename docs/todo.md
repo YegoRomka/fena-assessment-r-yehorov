@@ -15,6 +15,12 @@ Deferred work. Each item says what to do and why.
 
 One worker sends at most 100 messages a minute. Add an alert on queue lag and a way to catch up; see the risk in `docs/assumptions.md` (Notifications).
 
-## Second mock payment provider
+## Orders with a zero total
 
-ADR 0004 asks for a mock that acts as more than one provider, to show switching providers after a failure. The mock serves one provider now; add a second one (another instance with its own port, keys and webhook secret, or a path prefix).
+An order with a 100% coupon should be paid at once, without the provider, and its refund should move it to refunded at once (`docs/assumptions.md`, Coupons). For now a payment cannot be started for such an order: the API rejects it with `ORDER_NOT_PAYABLE`.
+
+## Refund events from providers
+
+`apps/backend/src/modules/payments/payment-events.service.ts`
+
+Refund webhooks are only logged (`not handled yet`). Record them like payment events and move the refund to its final status; until then a refund stays pending.

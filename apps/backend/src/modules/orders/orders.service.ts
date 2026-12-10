@@ -1,10 +1,11 @@
 import { Injectable } from '@nestjs/common';
-import { ErrorCode, OrderStatus, transitionSources } from '@orders/shared';
+import { ErrorCode, OrderStatus, PaymentStatus, transitionSources } from '@orders/shared';
 import { DataSource, In, type EntityManager } from 'typeorm';
 
 import type { Customer } from '#common/entities/customer.entity.js';
 import { OrderItem } from '#common/entities/order-item.entity.js';
 import { Order } from '#common/entities/order.entity.js';
+import { Payment } from '#common/entities/payment.entity.js';
 import { DomainError } from '#common/errors/domain-error.js';
 import { getDatabaseNow } from '#common/helpers/database-now.js';
 import { trimEnd } from '#db/transformers/trim-end.transformer.js';
@@ -19,6 +20,7 @@ import { buildOrderCanceledMessage, buildOrderCreatedMessage } from './helpers/o
 import { calculateOrderAmounts } from './helpers/order-pricing.js';
 import { getOrderWithItemsQuery } from './helpers/order-queries.js';
 import { getCurrentVatRate } from './helpers/order-vat-rate.js';
+import { OrderPaymentsService } from './order-payments.service.js';
 import type {
   ApplyOrderCouponBody,
   CreateOrderBody,
@@ -198,7 +200,7 @@ export class OrdersService {
       throw getOrderNotFoundError(orderId);
     }
 
-    return toOrderDetails(order);
+    return toOrderDetails(order, await OrderPaymentsService.findPaymentViews(manager, { orderId }));
   }
 
   private static async lockCustomerOrder(manager: EntityManager, customerId: string, orderId: string): Promise<Order> {
@@ -220,6 +222,12 @@ export class OrdersService {
     if (order.status !== OrderStatus.New) {
       throw new DomainError(ErrorCode.OrderNotEditable, `Order ${orderId} can no longer be changed`, {
         status: order.status,
+      });
+    }
+
+    if (await manager.existsBy(Payment, { orderId, status: PaymentStatus.Pending })) {
+      throw new DomainError(ErrorCode.OrderNotEditable, `Order ${orderId} has a payment in progress`, {
+        reason: 'payment_in_progress',
       });
     }
 

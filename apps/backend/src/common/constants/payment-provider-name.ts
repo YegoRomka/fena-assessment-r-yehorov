@@ -1,0 +1,1 @@
+export const PAYMENT_PROVIDER_NAME_MAX_LENGTH = 20;

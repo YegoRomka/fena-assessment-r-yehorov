@@ -1,0 +1,1 @@
+export const ORDER_PAYMENT_WINDOW_MINUTES = 10;

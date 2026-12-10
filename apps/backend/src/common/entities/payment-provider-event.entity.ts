@@ -1,6 +1,8 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { Column, CreateDateColumn, Entity, PrimaryGeneratedColumn, Unique } from 'typeorm';
 
+import { PAYMENT_PROVIDER_NAME_MAX_LENGTH } from '#common/constants/payment-provider-name.js';
+
 @Entity('payment_provider_events')
 @Unique(['provider', 'providerEventId'])
 export class PaymentProviderEvent {
@@ -9,7 +11,7 @@ export class PaymentProviderEvent {
   id!: string;
 
   @ApiProperty({ example: 'mock_a' })
-  @Column({ type: 'varchar', length: 20 })
+  @Column({ type: 'varchar', length: PAYMENT_PROVIDER_NAME_MAX_LENGTH })
   provider!: string;
 
   @ApiProperty()

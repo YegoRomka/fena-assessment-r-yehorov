@@ -13,7 +13,7 @@ loadEnvFile();
 
 const port = Number(process.env.PORT ?? 3000);
 
-const app = await NestFactory.create(AppModule, { logger: createLogger() });
+const app = await NestFactory.create(AppModule, { logger: createLogger(), rawBody: true });
 
 configureApp(app);
 app.enableShutdownHooks();

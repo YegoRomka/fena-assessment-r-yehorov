@@ -112,7 +112,7 @@ export function adminPage(): string {
 
   return layout(
     'Mock payment provider',
-    `<h1>Mock payment provider</h1>
+    `<h1>Mock payment provider ${escapeHtml(config.name)}</h1>
     <p>Webhook URL: <code>${escapeHtml(config.webhookUrl)}</code> · <a href="/admin">Refresh</a></p>
     <form method="post" action="/admin/config">
       <fieldset>

@@ -47,13 +47,14 @@ The provider keeps idempotency keys for a limited time (for example 24 hours at 
 
 - An order can have several payments, for example a failed or canceled one at provider A and a successful one at provider B. Retries inside one provider are internal to the provider; we see only the final outcome.
 - At most one payment in progress per order. A new payment can be started only after the previous one is closed or canceled at the provider.
-- At most one succeeded payment per order.
+- An order is paid by at most one payment. The provider decides whether a payment succeeds, so a second success cannot be prevented by our database (for example a payment canceled by us that still succeeds at the provider). Such a payment is recorded as succeeded and refunded automatically.
 - Providers share one interface; each provider is a separate implementation. Real providers differ (what the client does next, status models, webhook formats), so the interface covers the common core: create, cancel, refund, get status, verify and parse an event.
 
 ### Expiry and payment race
 
 - When an order expires, its open payment is canceled at the provider.
 - If a payment still succeeds for an expired order, it is refunded automatically and the customer is notified.
+- Only the expiry job moves an order to expired. A success that arrives while the order is still new is accepted, even if 10 minutes have already passed, because the job may run with a delay.
 
 ### Refunds
 
@@ -62,6 +63,7 @@ The provider keeps idempotency keys for a limited time (for example 24 hours at 
 - At most one refund in progress or succeeded per payment; after a failed refund a new one can be created.
 - A customer refund moves the order to refunded when the provider confirms it; until then the order stays paid.
 - An automatic refund after expiry leaves the order expired; only the payment is refunded.
+- A failed automatic refund is retried by the worker as a new refund, up to 3 attempts in total. After that it is logged as an error and needs manual handling.
 
 ### Mock provider
 

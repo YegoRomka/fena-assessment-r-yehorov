@@ -429,6 +429,11 @@ export interface components {
       category: string;
       /** @description Whether the product can be ordered now: in stock, or selling out of stock is allowed */
       available: boolean;
+      /**
+       * @description Units that can be ordered now; null when selling out of stock is allowed (no limit)
+       * @example 12
+       */
+      availableQuantity: number | null;
       /** @description Prices in the customer's currency, or in the currencies a guest asked for; never empty */
       prices: components['schemas']['ProductPrice'][];
     };
@@ -613,6 +618,59 @@ export interface components {
       /** @example ALLITEMS10 */
       couponCode?: string;
     };
+    PreviewOrderItemView: {
+      /** @example P001 */
+      productId: string;
+      /** @description Product name at the time of ordering */
+      name: string;
+      /**
+       * @description Product category; values come from the products
+       * @example furniture
+       */
+      category: string;
+      /** @example 2 */
+      quantity: number;
+      /**
+       * @description Unit price, excluding VAT
+       * @example 45000
+       */
+      unitPriceMinor: number;
+      /**
+       * @description Unit price including VAT, for display; line amounts are computed from the price excluding VAT
+       * @example 54000
+       */
+      unitPriceWithVatMinor: number;
+      /**
+       * @description Unit price times quantity, excluding VAT
+       * @example 90000
+       */
+      subtotalMinor: number;
+      /**
+       * @description Coupon discount on this line, excluding VAT
+       * @example 9000
+       */
+      discountMinor: number;
+      /**
+       * @description Line subtotal after discount, excluding VAT
+       * @example 81000
+       */
+      afterDiscountMinor: number;
+      /**
+       * @description VAT on the line amount after discount
+       * @example 16200
+       */
+      vatMinor: number;
+      /**
+       * @description Line amount including VAT
+       * @example 97200
+       */
+      totalMinor: number;
+      /**
+       * @description Units that can be ordered now; null when selling out of stock is allowed (no limit)
+       * @example 12
+       */
+      availableQuantity: number | null;
+    };
     UnavailableOrderItem: {
       /** @example P008 */
       productId: string;
@@ -623,6 +681,13 @@ export interface components {
        * @enum {string}
        */
       code: 'PRODUCT_NOT_FOUND' | 'PRODUCT_PRICE_UNAVAILABLE' | 'INSUFFICIENT_STOCK';
+      /** @description Product name; null when the product does not exist */
+      name: string | null;
+      /**
+       * @description Units that can be ordered now; null when the product does not exist or selling out of stock is allowed
+       * @example 3
+       */
+      availableQuantity: number | null;
     };
     OrderPreview: {
       /** @enum {string} */
@@ -633,7 +698,7 @@ export interface components {
       vatRatePercentage: number;
       coupon: components['schemas']['OrderCouponView'] | null;
       /** @description Items that can be ordered now, by product id */
-      items: components['schemas']['OrderItemView'][];
+      items: components['schemas']['PreviewOrderItemView'][];
       /** @description Items that cannot be ordered now; they are not included in the totals */
       unavailableItems: components['schemas']['UnavailableOrderItem'][];
       /** @description Totals of the items that can be ordered now */

@@ -20,6 +20,11 @@ export function ProductSummary({ product }: ProductSummaryProps) {
       <p className={styles.description()}>{product.description}</p>
       <ProductPrices prices={product.prices} size="lg" className={styles.prices()} />
       <p className={styles.vatNote()}>{t('product.vatNote')}</p>
+      {product.availableQuantity !== null && (
+        <p className={styles.stock({ isOutOfStock: product.availableQuantity === 0 })}>
+          {t('product.availableQuantity', { count: product.availableQuantity })}
+        </p>
+      )}
     </div>
   );
 }

@@ -9,6 +9,7 @@ export interface ProductDetailsView {
   imageUrl: string;
   prices: string[];
   isAvailable: boolean;
+  availableQuantity: number | null;
 }
 
 export interface AddToBasketState {
@@ -17,6 +18,7 @@ export interface AddToBasketState {
   maxQuantity: number;
   isDisabled: boolean;
   basketQuantity: number;
+  isBasketFull: boolean;
   addCount: number;
   onQuantityChange: (quantity: number) => void;
   onAdd: () => void;

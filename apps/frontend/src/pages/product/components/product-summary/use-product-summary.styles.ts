@@ -8,5 +8,11 @@ export const useStyles = tv({
     description: 'text-muted',
     prices: 'pt-4',
     vatNote: 'text-sm text-muted',
+    stock: 'pt-2 text-sm font-semibold text-heading',
+  },
+  variants: {
+    isOutOfStock: {
+      true: { stock: 'text-danger' },
+    },
   },
 });

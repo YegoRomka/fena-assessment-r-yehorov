@@ -7,6 +7,7 @@ import { ORDER_CURRENCIES } from '#common/constants/order-currencies.js';
 import type { Customer } from '#common/entities/customer.entity.js';
 import { Product } from '#common/entities/product.entity.js';
 import { DomainError } from '#common/errors/domain-error.js';
+import { calculateAvailableQuantity } from '#common/helpers/available-quantity.js';
 import { calculatePriceWithVatMinor } from '#common/helpers/money.js';
 import { getCurrentVatRate } from '#common/helpers/vat-rate.js';
 import type { DeliveryCountry } from '#common/types/delivery-country.js';
@@ -49,10 +50,7 @@ export class ProductsService {
       });
     });
 
-    const [products, total] = await productQuery
-      .skip(query.skip)
-      .take(query.limit)
-      .getManyAndCount();
+    const [products, total] = await productQuery.skip(query.skip).take(query.limit).getManyAndCount();
 
     return {
       items: products.map((product) => ProductsService.toProductView(product, context)),
@@ -162,6 +160,7 @@ export class ProductsService {
       shortDescription: product.shortDescription,
       category: product.category,
       available: product.inStock > 0 || product.allowSellingWhenOutOfStock,
+      availableQuantity: calculateAvailableQuantity(product),
       prices: context.currencies.flatMap((currency) => {
         const priceMinor = product[PRICE_FIELD_BY_CURRENCY[currency]];
 

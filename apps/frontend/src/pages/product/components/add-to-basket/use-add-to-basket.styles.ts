@@ -6,5 +6,6 @@ export const useStyles = tv({
     controls: 'flex items-end gap-3',
     quantity: 'w-36 shrink-0',
     button: 'flex-1',
+    hint: 'text-sm text-muted',
   },
 });

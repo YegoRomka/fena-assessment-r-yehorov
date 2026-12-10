@@ -13,6 +13,7 @@ export function AddToBasket({
   maxQuantity,
   isDisabled,
   basketQuantity,
+  isBasketFull,
   addCount,
   onQuantityChange,
   onAdd,
@@ -36,6 +37,7 @@ export function AddToBasket({
           {t('product.addToBasket')}
         </Button>
       </div>
+      {isBasketFull && <p className={styles.hint()}>{t('product.basketFull')}</p>}
       {basketQuantity > 0 && <BasketNote quantity={basketQuantity} addCount={addCount} />}
     </div>
   );

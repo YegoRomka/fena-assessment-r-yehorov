@@ -60,7 +60,47 @@
     }
   },
   "basket": {
-    "title": "Basket"
+    "title": "Basket",
+    "empty": {
+      "title": "Your basket is empty",
+      "description": "Add products from the shop to place an order.",
+      "shop": "Go to the shop"
+    },
+    "error": "The basket could not be priced",
+    "retry": "Try again",
+    "line": {
+      "unitPrice": "{{price}} each, VAT included",
+      "discount": "Coupon saves {{amount}} before VAT",
+      "quantity": "Quantity of {{name}}",
+      "remove": "Remove {{name}} from the basket",
+      "stock": {
+        "available_one": "{{count}} available",
+        "available_other": "{{count}} available",
+        "short_one": "Only {{count}} available. Reduce the quantity to order it.",
+        "short_other": "Only {{count}} available. Reduce the quantity to order it.",
+        "out": "Out of stock. Remove it to place the order."
+      }
+    },
+    "coupon": {
+      "label": "Coupon",
+      "none": "No coupon",
+      "allOption": "{{code}}: {{percentage}}% off everything",
+      "categoryOption": "{{code}}: {{percentage}}% off {{category}}",
+      "empty": "You have no coupons to use."
+    },
+    "summary": {
+      "title": "Order summary",
+      "subtotal": "Subtotal, excluding VAT",
+      "discount": "Coupon discount",
+      "discountAmount": "−{{amount}}",
+      "vat": "VAT {{rate}}%",
+      "total": "Total to pay"
+    },
+    "checkout": {
+      "placeOrder": "Place order",
+      "unavailableItems": "Remove or change the items that cannot be ordered to continue.",
+      "note": "Prices and stock are checked again when you place the order. You have 10 minutes to pay for it."
+    }
   },
   "orders": {
     "title": "Orders"
@@ -80,6 +120,10 @@
       "description": "It may have been removed or is not sold in your currency."
     },
     "error": "The product could not be loaded",
-    "retry": "Try again"
+    "retry": "Try again",
+    "availableQuantity_one": "{{count}} available",
+    "availableQuantity_other": "{{count}} available",
+    "availableQuantity_zero": "Out of stock",
+    "basketFull": "All available units are already in your basket."
   }
 }

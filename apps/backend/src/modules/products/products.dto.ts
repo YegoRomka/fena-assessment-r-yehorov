@@ -108,6 +108,14 @@ export class ProductView {
   available!: boolean;
 
   @ApiProperty({
+    type: Number,
+    nullable: true,
+    example: 12,
+    description: 'Units that can be ordered now; null when selling out of stock is allowed (no limit)',
+  })
+  availableQuantity!: number | null;
+
+  @ApiProperty({
     type: () => [ProductPrice],
     description: "Prices in the customer's currency, or in the currencies a guest asked for; never empty",
   })

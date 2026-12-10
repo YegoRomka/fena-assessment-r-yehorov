@@ -13,5 +13,6 @@ export function toProductDetailsView(product: ProductView): ProductDetailsView {
     imageUrl: PRODUCT_IMAGE_PLACEHOLDER_URL,
     prices: formatProductPrices(product.prices),
     isAvailable: product.available,
+    availableQuantity: product.availableQuantity,
   };
 }

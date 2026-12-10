@@ -56,6 +56,7 @@ describe('products API', () => {
         shortDescription: 'Solid oak table for six',
         category: 'furniture',
         available: true,
+        availableQuantity: 50,
         prices: [
           { currency: 'GBP', priceMinor: 45000, priceWithVatMinor: 54000 },
           { currency: 'EUR', priceMinor: 52000, priceWithVatMinor: 62400 },

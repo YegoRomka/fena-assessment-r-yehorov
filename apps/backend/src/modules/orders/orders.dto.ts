@@ -280,6 +280,28 @@ export class UnavailableOrderItem {
     description: 'Why the item cannot be ordered now',
   })
   code!: StockCheckErrorCode;
+
+  @ApiProperty({ type: String, nullable: true, description: 'Product name; null when the product does not exist' })
+  name!: string | null;
+
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    example: 3,
+    description:
+      'Units that can be ordered now; null when the product does not exist or selling out of stock is allowed',
+  })
+  availableQuantity!: number | null;
+}
+
+export class PreviewOrderItemView extends OrderItemView {
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    example: 12,
+    description: 'Units that can be ordered now; null when selling out of stock is allowed (no limit)',
+  })
+  availableQuantity!: number | null;
 }
 
 export class OrderPreview {
@@ -295,8 +317,8 @@ export class OrderPreview {
   @ApiProperty({ type: () => OrderCouponView, nullable: true })
   coupon!: OrderCouponView | null;
 
-  @ApiProperty({ type: () => [OrderItemView], description: 'Items that can be ordered now, by product id' })
-  items!: OrderItemView[];
+  @ApiProperty({ type: () => [PreviewOrderItemView], description: 'Items that can be ordered now, by product id' })
+  items!: PreviewOrderItemView[];
 
   @ApiProperty({
     type: () => [UnavailableOrderItem],

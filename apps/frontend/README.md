@@ -56,6 +56,7 @@ src/
     routing/            route paths (`PATHS`)
     styles/             Tailwind entry, HeroUI styles, color schemes
     theme/              color scheme selection
+    hooks/              generic React hooks (`useDebouncedValue`)
     helpers/
 ```
 

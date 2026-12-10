@@ -192,7 +192,7 @@ export class OrdersService {
     const vatRatePercentage = await getCurrentVatRate(manager, customer.deliveryCountry);
     const coupon = body.couponCode ? await CouponsService.getUnusedCoupon(manager, customer.id, body.couponCode) : null;
     const lines = [...body.items].sort((a, b) => (a.productId < b.productId ? -1 : 1));
-    const { productSnapshots, unavailableLines } = await StockService.checkStockReservation(
+    const { productSnapshots, availableQuantities, unavailableLines } = await StockService.checkStockReservation(
       manager,
       customer.orderCurrency,
       lines,
@@ -202,13 +202,18 @@ export class OrdersService {
 
       return productSnapshot ? [{ ...productSnapshot, quantity: line.quantity }] : [];
     });
+    const pricing = toOrderPricingView(items, coupon, vatRatePercentage);
 
     return {
       currency: customer.orderCurrency,
       deliveryCountry: customer.deliveryCountry,
       vatRatePercentage,
       coupon,
-      ...toOrderPricingView(items, coupon, vatRatePercentage),
+      items: pricing.items.map((item) => ({
+        ...item,
+        availableQuantity: availableQuantities.get(item.productId) ?? null,
+      })),
+      totals: pricing.totals,
       unavailableItems: unavailableLines,
     };
   }

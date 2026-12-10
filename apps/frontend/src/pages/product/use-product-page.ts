@@ -3,9 +3,10 @@ import { useLocation, useNavigate, useParams } from 'react-router';
 
 import { toErrorCode } from '#common/api/to-error-code.ts';
 import { toReturnToState } from '#common/routing/helpers/to-return-to-state.ts';
-import { MAX_ITEM_QUANTITY, MIN_ITEM_QUANTITY } from '#modules/basket/basket.constants.ts';
+import { MIN_ITEM_QUANTITY } from '#modules/basket/basket.constants.ts';
 import { useBasketItems, useBasketStore } from '#modules/basket/basket.store.ts';
 import { toItemQuantity } from '#modules/basket/helpers/to-item-quantity.ts';
+import { toMaxItemQuantity } from '#modules/basket/helpers/to-max-item-quantity.ts';
 import { useCustomerSessionStore } from '#modules/customers/customers.store.ts';
 
 import { toProductDetailsView } from './helpers/to-product-details-view.ts';
@@ -29,6 +30,8 @@ export function useProductPage() {
   const errorCode = product.isError ? toErrorCode(product.error) : null;
   const details = product.data ? toProductDetailsView(product.data) : null;
   const basketQuantity = basketItems.find((item) => item.productId === productId)?.quantity ?? 0;
+  const remainingQuantity = toMaxItemQuantity(details?.availableQuantity ?? null, basketQuantity);
+  const maxQuantity = Math.max(remainingQuantity, MIN_ITEM_QUANTITY);
 
   const handleBack = (event: MouseEvent<HTMLAnchorElement>) => {
     if (location.key !== FIRST_LOCATION_KEY) {
@@ -38,12 +41,12 @@ export function useProductPage() {
   };
 
   const handleQuantityChange = (value: number) => {
-    setQuantity(toItemQuantity(value));
+    setQuantity(Math.min(toItemQuantity(value), maxQuantity));
   };
 
   const handleAdd = () => {
-    if (email) {
-      addItem(email, productId, quantity);
+    if (email && product.data) {
+      addItem(email, { productId, name: product.data.name }, Math.min(quantity, maxQuantity));
       setQuantity(MIN_ITEM_QUANTITY);
       setAddCount((count) => count + 1);
     }
@@ -54,11 +57,12 @@ export function useProductPage() {
   };
 
   const addToBasket: AddToBasketState = {
-    quantity,
+    quantity: Math.min(quantity, maxQuantity),
     minQuantity: MIN_ITEM_QUANTITY,
-    maxQuantity: MAX_ITEM_QUANTITY,
-    isDisabled: !details?.isAvailable || basketQuantity >= MAX_ITEM_QUANTITY,
+    maxQuantity,
+    isDisabled: !details?.isAvailable || remainingQuantity < MIN_ITEM_QUANTITY,
     basketQuantity,
+    isBasketFull: basketQuantity > 0 && remainingQuantity < MIN_ITEM_QUANTITY,
     addCount,
     onQuantityChange: handleQuantityChange,
     onAdd: handleAdd,

@@ -2,20 +2,15 @@
 
 Deferred work. Each item says what to do and why. Sections are in the order of work agreed on 2026-12-10.
 
-## 1. Catalogue
-
-- `GET /products` ignores the customer (test cases A1–A3): hide products without a price in the customer's currency and show prices in that currency.
-- Categories endpoint for the frontend: the distinct categories of the products, read from the database (categories are an open list owned by the products team, not an enum of ours).
-
-## 2. Frontend (brief 7.1–7.5)
+## 1. Frontend (brief 7.1–7.5)
 
 Only the health page exists. Needed: catalogue, order creation with items and coupon, order list and details, payment through the checkout page and return by `payment_id`, payment cancel, order cancel, refund.
 
-## 3. Automated tests (brief 8.5)
+## 2. Automated tests (brief 8.5)
 
 Only products and health are covered. Scope is chosen by the user from `docs/test-cases.md`.
 
-## 4. Documentation (brief 8.2–8.7)
+## 3. Documentation (brief 8.2–8.7)
 
 Setup instructions in the README, architecture diagram (implemented, simulated, needed for production), key decisions and known limitations, production readiness, AI log.
 
@@ -31,7 +26,7 @@ A statement of the order in any status, as the fallback when a message is not de
 
 ### Customer order counters
 
-`completedOrdersCount` and `abandonedOrdersCount` are computed from orders (assumptions, Data model), but nothing computes or returns them; there is no customer endpoint.
+`completedOrdersCount` and `abandonedOrdersCount` are computed from orders (assumptions, Data model), but nothing computes or returns them; `GET /customers/me` could return them.
 
 ### Health check status
 

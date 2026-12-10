@@ -1,35 +1,168 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { ErrorCode } from '@orders/shared';
-import { Repository } from 'typeorm';
+import { Brackets, Repository, type SelectQueryBuilder } from 'typeorm';
 
+import { ORDER_CURRENCIES } from '#common/constants/order-currencies.js';
+import type { Customer } from '#common/entities/customer.entity.js';
 import { Product } from '#common/entities/product.entity.js';
 import { DomainError } from '#common/errors/domain-error.js';
+import { calculatePriceWithVatMinor } from '#common/helpers/money.js';
+import { getCurrentVatRate } from '#common/helpers/vat-rate.js';
+import type { DeliveryCountry } from '#common/types/delivery-country.js';
+import type { OrderCurrency } from '#common/types/order-currency.js';
 
-import type { ProductPage } from './products.dto.js';
+import type { ProductCatalogueQuery, ProductPage, ProductPageQuery, ProductView } from './products.dto.js';
+
+const PRICE_FIELD_BY_CURRENCY: Record<OrderCurrency, 'gbpMinor' | 'eurMinor'> = { GBP: 'gbpMinor', EUR: 'eurMinor' };
+const MAX_SEARCH_TOKENS = 10;
+
+interface CatalogueContext {
+  country: DeliveryCountry;
+  currencies: OrderCurrency[];
+  vatRatePercentage: number;
+}
+
+interface CategoryRow {
+  category: string;
+}
 
 @Injectable()
 export class ProductsService {
   constructor(@InjectRepository(Product) private readonly productRepository: Repository<Product>) {}
 
-  async getProductListPage(page: number, limit: number): Promise<ProductPage> {
-    const [items, total] = await this.productRepository.findAndCount({
-      select: { id: true, name: true },
-      order: { id: 'ASC' },
-      skip: (page - 1) * limit,
-      take: limit,
+  async getProductListPage(customer: Customer | null, query: ProductPageQuery): Promise<ProductPage> {
+    const context = await this.getCatalogueContext(customer, query);
+    const productQuery = this.getVisibleProductsQuery(context.currencies)
+      .orderBy('p.name', 'ASC')
+      .addOrderBy('p.id', 'ASC');
+
+    if (query.category?.length) {
+      productQuery.andWhere('p.category IN (:...categories)', { categories: query.category });
+    }
+
+    ProductsService.toSearchTokens(query.search).forEach((token, index) => {
+      productQuery.andWhere(`p.name ILIKE :token${index} ESCAPE '\\'`, {
+        [`token${index}`]: `%${ProductsService.escapeLikePattern(token)}%`,
+      });
     });
 
-    return { items, total, page, limit };
+    const [products, total] = await productQuery
+      .skip((query.page - 1) * query.limit)
+      .take(query.limit)
+      .getManyAndCount();
+
+    return {
+      items: products.map((product) => ProductsService.toProductView(product, context)),
+      total,
+      page: query.page,
+      limit: query.limit,
+      country: context.country,
+      vatRatePercentage: context.vatRatePercentage,
+    };
   }
 
-  async getProductById(productId: string): Promise<Product> {
-    const product = await this.productRepository.findOneBy({ id: productId });
+  async getCategoryList(customer: Customer | null, query: ProductCatalogueQuery): Promise<string[]> {
+    const context = await this.getCatalogueContext(customer, query);
+    const rows = await this.getVisibleProductsQuery(context.currencies)
+      .select('p.category', 'category')
+      .distinct(true)
+      .orderBy('p.category', 'ASC')
+      .getRawMany<CategoryRow>();
+
+    return rows.map((row) => row.category);
+  }
+
+  async getProductView(
+    customer: Customer | null,
+    query: ProductCatalogueQuery,
+    productId: string,
+  ): Promise<ProductView> {
+    const context = await this.getCatalogueContext(customer, query);
+    const product = await this.getVisibleProductsQuery(context.currencies)
+      .andWhere('p.id = :productId', { productId })
+      .getOne();
 
     if (!product) {
       throw new DomainError(ErrorCode.ProductNotFound, `Product ${productId} not found`);
     }
 
-    return product;
+    return ProductsService.toProductView(product, context);
+  }
+
+  private async getCatalogueContext(
+    customer: Customer | null,
+    query: ProductCatalogueQuery,
+  ): Promise<CatalogueContext> {
+    const { country, currencies } = ProductsService.resolveCatalogueAudience(customer, query);
+
+    return {
+      country,
+      currencies,
+      vatRatePercentage: await getCurrentVatRate(this.productRepository.manager, country),
+    };
+  }
+
+  private getVisibleProductsQuery(currencies: OrderCurrency[]): SelectQueryBuilder<Product> {
+    return this.productRepository.createQueryBuilder('p').where(
+      new Brackets((priced) => {
+        currencies.forEach((currency) => priced.orWhere(`p.${PRICE_FIELD_BY_CURRENCY[currency]} IS NOT NULL`));
+      }),
+    );
+  }
+
+  private static resolveCatalogueAudience(
+    customer: Customer | null,
+    query: ProductCatalogueQuery,
+  ): Pick<CatalogueContext, 'country' | 'currencies'> {
+    if (customer) {
+      if (query.country !== undefined || query.currency !== undefined) {
+        throw new DomainError(
+          ErrorCode.ValidationFailed,
+          'country and currency are for guests only; a customer has their own',
+        );
+      }
+
+      return { country: customer.deliveryCountry, currencies: [customer.orderCurrency] };
+    }
+
+    if (query.country === undefined) {
+      throw new DomainError(ErrorCode.ValidationFailed, 'country is required without the customer email header');
+    }
+
+    return { country: query.country, currencies: query.currency ? [query.currency] : [...ORDER_CURRENCIES] };
+  }
+
+  private static toSearchTokens(search: string | undefined): string[] {
+    const tokens = search?.trim().toLowerCase().split(/\s+/).filter(Boolean) ?? [];
+
+    return [...new Set(tokens)].slice(0, MAX_SEARCH_TOKENS);
+  }
+
+  private static escapeLikePattern(value: string): string {
+    return value.replace(/[\\%_]/g, (character) => `\\${character}`);
+  }
+
+  private static toProductView(product: Product, context: CatalogueContext): ProductView {
+    return {
+      id: product.id,
+      name: product.name,
+      shortDescription: product.shortDescription,
+      category: product.category,
+      available: product.inStock > 0 || product.allowSellingWhenOutOfStock,
+      prices: context.currencies.flatMap((currency) => {
+        const priceMinor = product[PRICE_FIELD_BY_CURRENCY[currency]];
+
+        return priceMinor === null
+          ? []
+          : [
+              {
+                currency,
+                priceMinor,
+                priceWithVatMinor: calculatePriceWithVatMinor(priceMinor, context.vatRatePercentage),
+              },
+            ];
+      }),
+    };
   }
 }

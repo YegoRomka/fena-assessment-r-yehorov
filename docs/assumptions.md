@@ -12,6 +12,11 @@ They describe business rules and requirements, not implementation. Names, number
 - VAT rates are stored with the moment they take effect. A change in the law is added in advance as a new rate; the order takes the rate in effect at its creation (database time) and keeps it in its snapshot.
 - Order currency and delivery country come from the customer record. The client cannot supply either.
 - A product without a price in the customer's currency is hidden from the catalogue for that customer.
+- Catalogue prices are shown including VAT of the delivery country, as consumer prices (UK Price Marking Order 2004, Irish Consumer Protection Act 2007; not verified against the official texts). The price excluding VAT is returned as well.
+- A guest browses the catalogue without logging in. The frontend picks the guest's delivery country (by default from the browser time zone, as a stand-in for geolocation) and lets the guest change it; a guest may also choose one currency, otherwise all prices of a product are shown. Real geolocation (for example a country header from the CDN) is for production. Products without a price in the chosen currency are hidden, as for a customer. A guest has to log in before adding a product to the cart; currency conversion for guests is a possible later change.
+- A logged-in customer sees the catalogue in their own currency with the VAT of their own delivery country; the request cannot override either.
+- A product is shown as available when it is in stock or selling out of stock is allowed. Products that cannot be ordered are still listed, marked as unavailable. The exact stock is not shown.
+- Catalogue search splits the query into words; every word must occur in the product name, in any order, case ignored. Search applies within the selected categories.
 - No currency conversion.
 - Amounts (discounts and VAT) are rounded to the nearest whole minor unit, half up. Banker's rounding was considered and rejected: UK and Irish VAT rules reportedly require standard half-up rounding (not verified against the official texts, for example HMRC VAT Notice 700, section 17).
 - VAT is computed for each order line on the line amount after discount, with the single rate of the delivery country, and rounded per line. Order totals are the sums of the lines, so the lines shown to the customer always add up to the total. All products are subject to the standard rate (section 7.1). UK and Irish rules allow VAT per line or on the invoice total (not verified against the official texts). Considered alternative: VAT once on the order total; rejected because line amounts including VAT would then not add up to the total.
@@ -92,9 +97,11 @@ They describe business rules and requirements, not implementation. Names, number
 - Authentication is not implemented (out of scope).
 - Orders are identified by email. This is a known limitation and is not acceptable in production.
 - The email is passed in the `X-Customer-Email` header and compared case-insensitively. An order of another customer is reported as not found.
+- Login is a lookup of the customer by email, without a password. A development-only endpoint lists all customers for the login screen, so that reviewers do not have to look into the database; it is enabled by a flag and must stay off in production.
 
 ## API errors
 
+- The API serves the frontend directly and also plays the role of its backend for frontend: some responses are shaped for its screens (catalogue prices including VAT, the providers a payment can be created with). Accepted decision; a separate backend for frontend is not planned.
 - Every error has the same shape: a stable code, a message and optional details. The codes are shared with the frontend (`packages/shared`), which shows its own text per code.
 
 ## Data model

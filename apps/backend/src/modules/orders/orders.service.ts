@@ -8,6 +8,7 @@ import { Order } from '#common/entities/order.entity.js';
 import { Payment } from '#common/entities/payment.entity.js';
 import { DomainError } from '#common/errors/domain-error.js';
 import { getDatabaseNow } from '#common/helpers/database-now.js';
+import { getCurrentVatRate } from '#common/helpers/vat-rate.js';
 import { trimEnd } from '#db/transformers/trim-end.transformer.js';
 import { CouponsService } from '#modules/coupons/coupons.service.js';
 import { MessagesService } from '#modules/messages/messages.service.js';
@@ -21,7 +22,6 @@ import { buildOrderCanceledMessage, buildOrderCreatedMessage } from './helpers/o
 import { toAvailablePaymentProviders } from './helpers/order-payment-providers.js';
 import { calculateOrderAmounts } from './helpers/order-pricing.js';
 import { getOrderWithItemsQuery, selectWithinPaymentWindow, type PaymentWindowRow } from './helpers/order-queries.js';
-import { getCurrentVatRate } from './helpers/order-vat-rate.js';
 import { OrderPaymentsService } from './order-payments.service.js';
 import type {
   ApplyOrderCouponBody,

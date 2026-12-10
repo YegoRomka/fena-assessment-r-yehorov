@@ -51,7 +51,7 @@ Mock provider keys and webhook secrets have hardcoded defaults. Validate require
 
 ### Catalogue search load
 
-Search requests the API on every change of the query (300 ms debounce), from the first letter. Fine for a small catalogue. With many products, send the request from 3 characters and make search cheaper on the server (for example a trigram index on the product name, or full-text search).
+Search requests the API on every change of the query (300 ms debounce), from the first letter. Fine for a small catalogue. With many products, send the request from 3 characters; the name ILIKE search is already backed by a trigram index.
 
 ### Messages worker throughput
 

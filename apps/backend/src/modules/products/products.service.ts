@@ -12,7 +12,7 @@ import { getCurrentVatRate } from '#common/helpers/vat-rate.js';
 import type { DeliveryCountry } from '#common/types/delivery-country.js';
 import type { OrderCurrency } from '#common/types/order-currency.js';
 
-import type { ProductCatalogueQuery, ProductPage, ProductPageQuery, ProductView } from './products.dto.js';
+import type { ProductCatalogueQuery, ProductList, ProductListQuery, ProductView } from './products.dto.js';
 
 const PRICE_FIELD_BY_CURRENCY: Record<OrderCurrency, 'gbpMinor' | 'eurMinor'> = { GBP: 'gbpMinor', EUR: 'eurMinor' };
 const MAX_SEARCH_TOKENS = 10;
@@ -31,7 +31,7 @@ interface CategoryRow {
 export class ProductsService {
   constructor(@InjectRepository(Product) private readonly productRepository: Repository<Product>) {}
 
-  async getProductListPage(customer: Customer | null, query: ProductPageQuery): Promise<ProductPage> {
+  async getProductList(customer: Customer | null, query: ProductListQuery): Promise<ProductList> {
     const context = await this.getCatalogueContext(customer, query);
     const productQuery = this.getVisibleProductsQuery(context.currencies)
       .orderBy('p.name', 'ASC')
@@ -48,14 +48,14 @@ export class ProductsService {
     });
 
     const [products, total] = await productQuery
-      .skip((query.page - 1) * query.limit)
+      .skip(query.skip)
       .take(query.limit)
       .getManyAndCount();
 
     return {
       items: products.map((product) => ProductsService.toProductView(product, context)),
       total,
-      page: query.page,
+      skip: query.skip,
       limit: query.limit,
       country: context.country,
       vatRatePercentage: context.vatRatePercentage,

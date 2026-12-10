@@ -32,22 +32,21 @@ export interface VatInfo {
   country: Country;
 }
 
-export interface PagerState {
-  page: number;
-  totalPages: number;
-  hasPrevious: boolean;
-  hasNext: boolean;
-  onPrevious: () => void;
-  onNext: () => void;
+export interface LoadMoreState {
+  hasMore: boolean;
+  isLoading: boolean;
+  isError: boolean;
+  onLoad: () => void;
+  onRetry: () => void;
 }
 
 export interface ProductResultsState {
   status: CatalogueStatus;
   cards: ProductCardView[];
-  isFetching: boolean;
+  isRefreshing: boolean;
   vat: VatInfo | null;
   errorCode: ErrorCode;
-  pager: PagerState | null;
+  loadMore: LoadMoreState;
   onRetry: () => void;
   onFiltersReset: () => void;
 }

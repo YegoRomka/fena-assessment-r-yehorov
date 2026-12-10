@@ -2,15 +2,17 @@ import type { CategoryListQuery, ProductListQuery } from '#common/api/api-types.
 import { httpClient } from '#common/api/http-client.ts';
 import { requireData } from '#common/api/require-data.ts';
 
+export type ProductListFilters = Omit<ProductListQuery, 'skip'>;
+
 export const productsQueryKeys = {
   all: ['products'] as const,
-  listPages: () => [...productsQueryKeys.all, 'list-page'] as const,
-  listPage: (query: ProductListQuery) => [...productsQueryKeys.listPages(), query] as const,
+  lists: () => [...productsQueryKeys.all, 'list'] as const,
+  list: (filters: ProductListFilters) => [...productsQueryKeys.lists(), filters] as const,
   categoryLists: () => [...productsQueryKeys.all, 'categories'] as const,
   categoryList: (query: CategoryListQuery) => [...productsQueryKeys.categoryLists(), query] as const,
 };
 
-export async function getProductListPage(query: ProductListQuery) {
+export async function getProductList(query: ProductListQuery) {
   return requireData(await httpClient.GET('/api/products', { params: { query } }));
 }
 

@@ -18,7 +18,7 @@ import { ORDER_CURRENCIES } from '#common/constants/order-currencies.js';
 import type { DeliveryCountry } from '#common/types/delivery-country.js';
 import type { OrderCurrency } from '#common/types/order-currency.js';
 
-const MAX_PRODUCT_PAGE_SIZE = 100;
+const MAX_PRODUCT_LIST_LIMIT = 100;
 const MAX_CATEGORY_FILTERS = 50;
 const MAX_SEARCH_LENGTH = 100;
 
@@ -40,20 +40,20 @@ export class ProductCatalogueQuery {
   currency?: OrderCurrency;
 }
 
-export class ProductPageQuery extends ProductCatalogueQuery {
-  @ApiPropertyOptional({ minimum: 1, default: 1 })
+export class ProductListQuery extends ProductCatalogueQuery {
+  @ApiPropertyOptional({ minimum: 0, default: 0, description: 'Number of matching products to skip' })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
-  @Min(1)
-  page: number = 1;
+  @Min(0)
+  skip: number = 0;
 
-  @ApiPropertyOptional({ minimum: 1, maximum: MAX_PRODUCT_PAGE_SIZE, default: 20 })
+  @ApiPropertyOptional({ minimum: 1, maximum: MAX_PRODUCT_LIST_LIMIT, default: 20 })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  @Max(MAX_PRODUCT_PAGE_SIZE)
+  @Max(MAX_PRODUCT_LIST_LIMIT)
   limit: number = 20;
 
   @ApiPropertyOptional({
@@ -114,7 +114,7 @@ export class ProductView {
   prices!: ProductPrice[];
 }
 
-export class ProductPage {
+export class ProductList {
   @ApiProperty({ type: () => [ProductView] })
   items!: ProductView[];
 
@@ -122,7 +122,7 @@ export class ProductPage {
   total!: number;
 
   @ApiProperty()
-  page!: number;
+  skip!: number;
 
   @ApiProperty()
   limit!: number;

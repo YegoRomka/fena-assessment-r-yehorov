@@ -8,7 +8,7 @@ import type { INestApplication } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 
 import { AppModule } from '#modules/app.module.js';
-import type { ProductPage, ProductView } from '#modules/products/products.dto.js';
+import type { ProductList, ProductView } from '#modules/products/products.dto.js';
 
 import { configureApp } from '../src/app.setup.js';
 import { prepareTestDatabase } from './test-database.js';
@@ -39,9 +39,9 @@ describe('products API', () => {
 
     assert.equal(response.status, 200);
 
-    const body = (await response.json()) as ProductPage;
+    const body = (await response.json()) as ProductList;
 
-    assert.equal(body.page, 1);
+    assert.equal(body.skip, 0);
     assert.equal(body.limit, 20);
     assert.equal(body.total, 10);
     assert.equal(body.country, 'GB');
@@ -64,8 +64,8 @@ describe('products API', () => {
     );
   });
 
-  it('paginates by page and limit', async () => {
-    const body = (await (await guest('&page=2&limit=4')).json()) as ProductPage;
+  it('paginates by skip and limit', async () => {
+    const body = (await (await guest('&skip=4&limit=4')).json()) as ProductList;
 
     assert.equal(body.total, 10);
     assert.deepEqual(
@@ -74,18 +74,18 @@ describe('products API', () => {
     );
   });
 
-  it('returns an empty page past the end', async () => {
-    const body = (await (await guest('&page=10&limit=5')).json()) as ProductPage;
+  it('returns no items past the end', async () => {
+    const body = (await (await guest('&skip=45&limit=5')).json()) as ProductList;
 
     assert.deepEqual(body.items, []);
     assert.equal(body.total, 10);
   });
 
   for (const query of [
-    'page=0',
+    'skip=-1',
     'limit=0',
     'limit=101',
-    'page=abc',
+    'skip=abc',
     'limit=1.5',
     'unknown=1',
     'country=FR',

@@ -42,12 +42,6 @@
       "description": "Try another search or category.",
       "reset": "Clear filters"
     },
-    "pager": {
-      "label": "Pages",
-      "previous": "Previous",
-      "next": "Next",
-      "summary": "Page {{page}} of {{pages}}"
-    },
     "clearCategories": "Clear categories"
   }
 }

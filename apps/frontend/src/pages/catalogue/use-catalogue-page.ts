@@ -4,21 +4,26 @@ import { useSearchParams } from 'react-router';
 import { toErrorCode } from '#common/api/to-error-code.ts';
 import { formatCategory } from '#modules/products/helpers/format-category.ts';
 
-import { CATEGORY_PARAM, PAGE_PARAM, PAGE_SIZE, SEARCH_DEBOUNCE_MS, SEARCH_PARAM } from './catalogue.constants.ts';
+import {
+  CATEGORY_PARAM,
+  LIST_LIMIT,
+  PRODUCTS_SECTION_ID,
+  SEARCH_DEBOUNCE_MS,
+  SEARCH_PARAM,
+} from './catalogue.constants.ts';
 import type { CategoryFilterState, ProductResultsState, SearchState } from './catalogue.types.ts';
+import { scrollToSection } from './helpers/scroll-to-section.ts';
 import { toCatalogueStatus } from './helpers/to-catalogue-status.ts';
-import { toPageNumber } from './helpers/to-page-number.ts';
 import { toProductCardView } from './helpers/to-product-card-view.ts';
-import { useCategoryListData, useProductPageData } from './use-catalogue-page.data.ts';
+import { useCategoryListData, useProductListData } from './use-catalogue-page.data.ts';
 
 export function useCataloguePage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const search = searchParams.get(SEARCH_PARAM) ?? '';
   const categories = searchParams.getAll(CATEGORY_PARAM);
-  const page = toPageNumber(searchParams.get(PAGE_PARAM));
   const [searchInput, setSearchInput] = useState(search);
 
-  const products = useProductPageData({ search, categories, page, limit: PAGE_SIZE });
+  const products = useProductListData({ search, categories, limit: LIST_LIMIT });
   const categoryList = useCategoryListData();
 
   useEffect(() => {
@@ -31,8 +36,6 @@ export function useCataloguePage() {
     const timeout = setTimeout(() => {
       setSearchParams(
         (params) => {
-          params.delete(PAGE_PARAM);
-
           if (nextSearch) {
             params.set(SEARCH_PARAM, nextSearch);
           } else {
@@ -43,6 +46,7 @@ export function useCataloguePage() {
         },
         { replace: true },
       );
+      scrollToSection(PRODUCTS_SECTION_ID);
     }, SEARCH_DEBOUNCE_MS);
 
     return () => clearTimeout(timeout);
@@ -50,25 +54,16 @@ export function useCataloguePage() {
 
   const handleCategoriesChange = (selected: string[]) => {
     setSearchParams((params) => {
-      params.delete(PAGE_PARAM);
       params.delete(CATEGORY_PARAM);
       selected.forEach((category) => params.append(CATEGORY_PARAM, category));
 
       return params;
     });
+    scrollToSection(PRODUCTS_SECTION_ID);
   };
 
   const handleCategoriesClear = () => {
     handleCategoriesChange([]);
-  };
-
-  const handlePageChange = (nextPage: number) => {
-    setSearchParams((params) => {
-      params.set(PAGE_PARAM, String(nextPage));
-
-      return params;
-    });
-    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleFiltersReset = () => {
@@ -80,8 +75,19 @@ export function useCataloguePage() {
     void products.refetch();
   };
 
-  const items = products.data?.items ?? [];
-  const totalPages = products.data ? Math.ceil(products.data.total / products.data.limit) : 0;
+  const handleLoadMore = () => {
+    if (products.hasNextPage && !products.isFetching && !products.isFetchNextPageError) {
+      void products.fetchNextPage();
+    }
+  };
+
+  const handleLoadMoreRetry = () => {
+    void products.fetchNextPage();
+  };
+
+  const pages = products.data?.pages ?? [];
+  const firstPage = pages.at(0);
+  const items = pages.flatMap((page) => page.items);
 
   const searchState: SearchState = { value: searchInput, onChange: setSearchInput };
 
@@ -94,22 +100,18 @@ export function useCataloguePage() {
   };
 
   const results: ProductResultsState = {
-    status: toCatalogueStatus(products.isPending, products.isError, items.length),
+    status: toCatalogueStatus(products.isPending, products.isError && items.length === 0, items.length),
     cards: items.map(toProductCardView),
-    isFetching: products.isFetching,
-    vat: products.data ? { rate: products.data.vatRatePercentage, country: products.data.country } : null,
+    isRefreshing: products.isFetching && !products.isFetchingNextPage,
+    vat: firstPage ? { rate: firstPage.vatRatePercentage, country: firstPage.country } : null,
     errorCode: toErrorCode(products.error),
-    pager:
-      totalPages > 1
-        ? {
-            page,
-            totalPages,
-            hasPrevious: page > 1,
-            hasNext: page < totalPages,
-            onPrevious: () => handlePageChange(page - 1),
-            onNext: () => handlePageChange(page + 1),
-          }
-        : null,
+    loadMore: {
+      hasMore: products.hasNextPage,
+      isLoading: products.isFetchingNextPage,
+      isError: products.isFetchNextPageError,
+      onLoad: handleLoadMore,
+      onRetry: handleLoadMoreRetry,
+    },
     onRetry: handleRetry,
     onFiltersReset: handleFiltersReset,
   };

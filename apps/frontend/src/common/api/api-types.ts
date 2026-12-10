@@ -1,9 +1,9 @@
 import type { components, operations } from './schema.ts';
 
-export type Country = components['schemas']['ProductPage']['country'];
+export type Country = components['schemas']['ProductList']['country'];
 export type Currency = components['schemas']['ProductPrice']['currency'];
 export type ProductView = components['schemas']['ProductView'];
-export type ProductPage = components['schemas']['ProductPage'];
+export type ProductList = components['schemas']['ProductList'];
 
-export type ProductListQuery = NonNullable<operations['ProductsController_getProductListPage']['parameters']['query']>;
+export type ProductListQuery = NonNullable<operations['ProductsController_getProductList']['parameters']['query']>;
 export type CategoryListQuery = NonNullable<operations['ProductsController_getCategoryList']['parameters']['query']>;

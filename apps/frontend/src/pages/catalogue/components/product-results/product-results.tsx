@@ -1,19 +1,20 @@
 import { useTranslation } from 'react-i18next';
 
+import { INITIAL_SKELETON_COUNT, LOAD_MORE_SKELETON_COUNT } from '../../catalogue.constants.ts';
 import type { ProductResultsState } from '../../catalogue.types.ts';
-import { CataloguePager } from '../catalogue-pager/catalogue-pager.tsx';
 import { EmptyState } from '../empty-state/empty-state.tsx';
 import { ErrorState } from '../error-state/error-state.tsx';
+import { ProductGridSkeleton } from '../product-grid-skeleton/product-grid-skeleton.tsx';
 import { ProductGrid } from '../product-grid/product-grid.tsx';
 import { useStyles } from './use-product-results.styles.ts';
 
 export function ProductResults({
   status,
   cards,
-  isFetching,
+  isRefreshing,
   vat,
   errorCode,
-  pager,
+  loadMore,
   onRetry,
   onFiltersReset,
 }: ProductResultsState) {
@@ -27,12 +28,12 @@ export function ProductResults({
           {t('catalogue.vatNote', { rate: vat.rate, country: t(`countries.${vat.country}`) })}
         </p>
       )}
+      {status === 'loading' && <ProductGridSkeleton count={INITIAL_SKELETON_COUNT} />}
       {status === 'error' && <ErrorState errorCode={errorCode} onRetry={onRetry} />}
       {status === 'empty' && <EmptyState onReset={onFiltersReset} />}
-      {(status === 'loading' || status === 'ready') && (
-        <ProductGrid cards={cards} isLoading={status === 'loading'} isFetching={isFetching} />
-      )}
-      {pager && <CataloguePager {...pager} />}
+      {status === 'ready' && <ProductGrid cards={cards} isRefreshing={isRefreshing} loadMore={loadMore} />}
+      {loadMore.isLoading && <ProductGridSkeleton count={LOAD_MORE_SKELETON_COUNT} />}
+      {loadMore.isError && <ErrorState errorCode={errorCode} onRetry={loadMore.onRetry} />}
     </div>
   );
 }

@@ -5,7 +5,7 @@ import type { Customer } from '#common/entities/customer.entity.js';
 import { ErrorResponseDto } from '#common/errors/error-response.dto.js';
 import { ApiOptionalCustomerHeader, OptionalCurrentCustomer } from '#modules/customers/current-customer.decorator.js';
 
-import { ProductCatalogueQuery, ProductPage, ProductPageQuery, ProductView } from './products.dto.js';
+import { ProductCatalogueQuery, ProductList, ProductListQuery, ProductView } from './products.dto.js';
 import { ProductsService } from './products.service.js';
 
 @ApiTags('products')
@@ -20,14 +20,14 @@ export class ProductsController {
 
   @Get()
   @ApiOkResponse({
-    type: ProductPage,
+    type: ProductList,
     description: 'Products that have a price in the currencies shown, ordered by name',
   })
-  getProductListPage(
+  getProductList(
     @OptionalCurrentCustomer() customer: Customer | null,
-    @Query() query: ProductPageQuery,
-  ): Promise<ProductPage> {
-    return this.productsService.getProductListPage(customer, query);
+    @Query() query: ProductListQuery,
+  ): Promise<ProductList> {
+    return this.productsService.getProductList(customer, query);
   }
 
   @Get('categories')

@@ -43,7 +43,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    get: operations['ProductsController_getProductListPage'];
+    get: operations['ProductsController_getProductList'];
     put?: never;
     post?: never;
     delete?: never;
@@ -432,11 +432,11 @@ export interface components {
       /** @description Prices in the customer's currency, or in the currencies a guest asked for; never empty */
       prices: components['schemas']['ProductPrice'][];
     };
-    ProductPage: {
+    ProductList: {
       items: components['schemas']['ProductView'][];
       /** @description Total number of products that match the filters */
       total: number;
-      page: number;
+      skip: number;
       limit: number;
       /**
        * @description Country whose VAT is included in the prices
@@ -805,14 +805,15 @@ export interface operations {
       };
     };
   };
-  ProductsController_getProductListPage: {
+  ProductsController_getProductList: {
     parameters: {
       query?: {
         /** @description Guest only, required for a guest: delivery country for VAT. A customer has their own country */
         country?: 'GB' | 'IE';
         /** @description Guest only: show prices in this currency; all currencies when omitted. A customer has their own */
         currency?: 'GBP' | 'EUR';
-        page?: number;
+        /** @description Number of matching products to skip */
+        skip?: number;
         limit?: number;
         /** @description Categories to include; repeat the parameter for several. All categories when omitted */
         category?: string[];
@@ -834,7 +835,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['ProductPage'];
+          'application/json': components['schemas']['ProductList'];
         };
       };
       /** @description VALIDATION_FAILED, also when a guest gives no country or a customer gives country or currency */

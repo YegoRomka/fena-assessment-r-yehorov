@@ -1,28 +1,30 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
 
 import { useGuestPricing } from '#modules/customers/customers.store.ts';
-import { getCategoryList, getProductListPage, productsQueryKeys } from '#modules/products/products.api.ts';
+import { getCategoryList, getProductList, productsQueryKeys } from '#modules/products/products.api.ts';
+
+import { toNextSkip } from './helpers/to-next-skip.ts';
 
 export interface ProductFilters {
   search: string;
   categories: string[];
-  page: number;
   limit: number;
 }
 
-export function useProductPageData({ search, categories, page, limit }: ProductFilters) {
+export function useProductListData({ search, categories, limit }: ProductFilters) {
   const pricing = useGuestPricing();
-  const query = {
+  const filters = {
     ...pricing,
     search: search || undefined,
     category: categories.length > 0 ? categories : undefined,
-    page,
     limit,
   };
 
-  return useQuery({
-    queryKey: productsQueryKeys.listPage(query),
-    queryFn: () => getProductListPage(query),
+  return useInfiniteQuery({
+    queryKey: productsQueryKeys.list(filters),
+    queryFn: ({ pageParam }) => getProductList({ ...filters, skip: pageParam }),
+    initialPageParam: 0,
+    getNextPageParam: toNextSkip,
     placeholderData: keepPreviousData,
   });
 }

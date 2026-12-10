@@ -1,6 +1,6 @@
 import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
 
-import { useGuestPricing } from '#modules/customers/customers.store.ts';
+import { useCataloguePricing } from '#modules/customers/customers.store.ts';
 import { getCategoryList, getProductList, productsQueryKeys } from '#modules/products/products.api.ts';
 
 import { toNextSkip } from './helpers/to-next-skip.ts';
@@ -12,7 +12,7 @@ export interface ProductFilters {
 }
 
 export function useProductListData({ search, categories, limit }: ProductFilters) {
-  const pricing = useGuestPricing();
+  const pricing = useCataloguePricing();
   const filters = {
     ...pricing,
     search: search || undefined,
@@ -30,7 +30,7 @@ export function useProductListData({ search, categories, limit }: ProductFilters
 }
 
 export function useCategoryListData() {
-  const pricing = useGuestPricing();
+  const pricing = useCataloguePricing();
 
   return useQuery({
     queryKey: productsQueryKeys.categoryList(pricing),

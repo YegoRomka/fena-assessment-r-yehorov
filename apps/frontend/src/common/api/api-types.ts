@@ -7,3 +7,4 @@ export type ProductList = components['schemas']['ProductList'];
 
 export type ProductListQuery = NonNullable<operations['ProductsController_getProductList']['parameters']['query']>;
 export type CategoryListQuery = NonNullable<operations['ProductsController_getCategoryList']['parameters']['query']>;
+export type Customer = components['schemas']['Customer'];

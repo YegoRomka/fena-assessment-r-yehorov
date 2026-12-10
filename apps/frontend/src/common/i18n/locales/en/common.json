@@ -6,7 +6,8 @@
     "departments": "Departments",
     "orders": "Orders",
     "basket": "Basket",
-    "account": "Account"
+    "account": "Account",
+    "signIn": "Sign in"
   },
   "notFound": {
     "title": "Page not found",
@@ -43,5 +44,25 @@
       "reset": "Clear filters"
     },
     "clearCategories": "Clear categories"
+  },
+  "comingSoon": "This page is coming soon.",
+  "account": {
+    "signOut": "Sign out"
+  },
+  "login": {
+    "title": "Sign in",
+    "description": "Enter the email of your account. This demo has no passwords.",
+    "email": "Email",
+    "submit": "Sign in",
+    "devCustomers": {
+      "title": "Test customers",
+      "description": "Sign in as one of the customers from the seed data."
+    }
+  },
+  "basket": {
+    "title": "Basket"
+  },
+  "orders": {
+    "title": "Orders"
   }
 }

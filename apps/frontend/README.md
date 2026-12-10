@@ -31,6 +31,7 @@ src/
   app/                  app shell: providers, router
     layout/             the layout route around every page
       components/       header, tab bar and their parts
+    routing/            route guards (`CustomerRoute`: guests go to the shop)
   pages/{page}/         one folder per route
     {page}-page.tsx
     use-{page}-page.ts
@@ -142,7 +143,7 @@ src/
 
 - `src/common/api/http-client.ts` is a typed `openapi-fetch` client. It adds the `X-Customer-Email` header from the source set with `setCustomerEmailSource`, and throws `ApiError` (HTTP status and `ErrorCode`) for every error response.
 - Two layers, so that one backend method can be used in several places with different queries:
-  - `{module}.api.ts`: the raw backend methods, one exported function each, named after the operation (`getProductListPage`). A method takes the request parameters and returns the response body (`requireData`); no React, no TanStack Query. The same file holds the query key factory `{module}QueryKeys`: keys built from a common root, so that a group can be invalidated at once.
-  - `use-{page}-page.data.ts`: `use…Data` hooks of a page (for example `useProductPageData`). They call `useQuery` or `useMutation` with a key from `{module}QueryKeys` and an API method, and add what the page needs: parameters from stores, `placeholderData`, `select`, invalidation. The page hook uses them; components never do.
+  - `{module}.api.ts`: the raw backend methods, one exported function each, named after the operation (`getProductList`). A method takes the request parameters and returns the response body (`requireData`); no React, no TanStack Query. The same file holds the query key factory `{module}QueryKeys`: keys built from a common root, so that a group can be invalidated at once.
+  - `use-{page}-page.data.ts`: `use…Data` hooks of a page (for example `useProductListData`). They call `useQuery` or `useMutation` with a key from `{module}QueryKeys` and an API method, and add what the page needs: parameters from stores, `placeholderData`, `select`, invalidation. The page hook uses them; components never do.
 - Requests are not retried on 4xx.
 - API types are generated from the backend's OpenAPI document into `src/common/api/schema.ts`, which is committed. After a backend API change, start the API with `API_DEV_ENDPOINTS_ENABLED=true` (so that dev endpoints are included), run `pnpm --filter @orders/frontend api:types` (it reads the OpenAPI document from `API_URL`) and commit the result. Never edit `schema.ts` by hand.

@@ -35,9 +35,34 @@ export const useGuestRegionStore = create<GuestRegionState>()(
   ),
 );
 
-export function useGuestPricing(): { country: Country; currency?: Currency } {
+interface CustomerSessionState {
+  email: string | null;
+  signIn: (email: string) => void;
+  signOut: () => void;
+}
+
+export const useCustomerSessionStore = create<CustomerSessionState>()(
+  persist(
+    (set) => ({
+      email: null,
+      signIn: (email) => set({ email }),
+      signOut: () => set({ email: null }),
+    }),
+    {
+      name: 'customer-session',
+      partialize: ({ email }) => ({ email }),
+    },
+  ),
+);
+
+export function useIsSignedIn(): boolean {
+  return useCustomerSessionStore((state) => state.email !== null);
+}
+
+export function useCataloguePricing(): { country?: Country; currency?: Currency } {
+  const isSignedIn = useIsSignedIn();
   const country = useGuestRegionStore((state) => state.country);
   const currency = useGuestRegionStore((state) => state.currency);
 
-  return { country, currency: currency ?? undefined };
+  return isSignedIn ? {} : { country, currency: currency ?? undefined };
 }

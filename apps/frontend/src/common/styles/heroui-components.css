@@ -1,12 +1,20 @@
 /* Styles of the HeroUI components in use. Shared components (close-button, description, error-message, …) go first, in the order of @heroui/styles/dist/components/index.css. */
 @import '@heroui/styles/components/close-button.css' layer(components);
+@import '@heroui/styles/components/field-error.css' layer(components);
 @import '@heroui/styles/components/label.css' layer(components);
 @import '@heroui/styles/components/button.css' layer(components);
+@import '@heroui/styles/components/dropdown.css' layer(components);
 @import '@heroui/styles/components/list-box-item.css' layer(components);
 @import '@heroui/styles/components/list-box.css' layer(components);
+@import '@heroui/styles/components/menu-item.css' layer(components);
+@import '@heroui/styles/components/menu-section.css' layer(components);
+@import '@heroui/styles/components/menu.css' layer(components);
 @import '@heroui/styles/components/tag-group.css' layer(components);
 @import '@heroui/styles/components/tag.css' layer(components);
+@import '@heroui/styles/components/chip.css' layer(components);
 @import '@heroui/styles/components/skeleton.css' layer(components);
+@import '@heroui/styles/components/input.css' layer(components);
+@import '@heroui/styles/components/textfield.css' layer(components);
 @import '@heroui/styles/components/search-field.css' layer(components);
 @import '@heroui/styles/components/popover.css' layer(components);
 @import '@heroui/styles/components/select.css' layer(components);

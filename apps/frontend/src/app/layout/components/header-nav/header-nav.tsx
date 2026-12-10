@@ -5,7 +5,11 @@ import { PATHS } from '#common/routing/paths.ts';
 
 import { useStyles } from './use-header-nav.styles.ts';
 
-export function HeaderNav() {
+interface HeaderNavProps {
+  isSignedIn: boolean;
+}
+
+export function HeaderNav({ isSignedIn }: HeaderNavProps) {
   const { t } = useTranslation();
   const styles = useStyles();
 
@@ -14,9 +18,11 @@ export function HeaderNav() {
       <NavLink to={PATHS.shop} end className={styles.link()}>
         {t('navigation.shop')}
       </NavLink>
-      <NavLink to={PATHS.orders} className={styles.link()}>
-        {t('navigation.orders')}
-      </NavLink>
+      {isSignedIn && (
+        <NavLink to={PATHS.orders} className={styles.link()}>
+          {t('navigation.orders')}
+        </NavLink>
+      )}
     </nav>
   );
 }

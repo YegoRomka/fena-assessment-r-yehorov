@@ -3,11 +3,16 @@ import { Link } from 'react-router';
 
 import { PATHS } from '#common/routing/paths.ts';
 
+import type { AccountState } from '../../app-layout.types.ts';
 import { HeaderActions } from '../header-actions/header-actions.tsx';
 import { HeaderNav } from '../header-nav/header-nav.tsx';
 import { useStyles } from './use-app-header.styles.ts';
 
-export function AppHeader() {
+interface AppHeaderProps {
+  account: AccountState;
+}
+
+export function AppHeader({ account }: AppHeaderProps) {
   const { t } = useTranslation();
   const styles = useStyles();
 
@@ -17,8 +22,8 @@ export function AppHeader() {
         <Link to={PATHS.shop} className={styles.brand()}>
           {t('appName')}
         </Link>
-        <HeaderNav />
-        <HeaderActions />
+        <HeaderNav isSignedIn={account.isSignedIn} />
+        <HeaderActions account={account} />
       </div>
     </header>
   );

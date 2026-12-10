@@ -63,10 +63,6 @@
 }
 
 @layer base {
-  html {
-    @apply motion-safe:scroll-smooth;
-  }
-
   body {
     @apply min-w-viewport-min bg-background font-sans text-foreground antialiased;
   }

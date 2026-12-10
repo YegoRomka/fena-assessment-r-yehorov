@@ -1,7 +1,13 @@
+import type { MouseEvent } from 'react';
+
 import { HeroContent } from '../hero-content/hero-content.tsx';
 import { useStyles } from './use-catalogue-hero.styles.ts';
 
-export function CatalogueHero() {
+interface CatalogueHeroProps {
+  onShopNow: (event: MouseEvent<HTMLAnchorElement>) => void;
+}
+
+export function CatalogueHero({ onShopNow }: CatalogueHeroProps) {
   const styles = useStyles();
 
   return (
@@ -9,7 +15,7 @@ export function CatalogueHero() {
       <div className={styles.banner()}>
         <img src="/images/banners/home.jpg" alt="" className={styles.image()} />
         <div className={styles.overlay()} />
-        <HeroContent />
+        <HeroContent onShopNow={onShopNow} />
       </div>
     </section>
   );

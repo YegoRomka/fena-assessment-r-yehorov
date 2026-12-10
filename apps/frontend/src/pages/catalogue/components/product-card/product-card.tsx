@@ -1,7 +1,9 @@
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
+
+import { ProductPrices } from '#modules/products/components/product-prices/product-prices.tsx';
 
 import type { ProductCardView } from '../../catalogue.types.ts';
-import { ProductPrices } from '../product-prices/product-prices.tsx';
 import { useStyles } from './use-product-card.styles.ts';
 
 interface ProductCardProps {
@@ -20,9 +22,13 @@ export function ProductCard({ product }: ProductCardProps) {
       </div>
       <div className={styles.body()}>
         <p className={styles.category()}>{product.category}</p>
-        <h3 className={styles.name()}>{product.name}</h3>
+        <h3 className={styles.name()}>
+          <Link to={product.path} className={styles.link()}>
+            {product.name}
+          </Link>
+        </h3>
         <p className={styles.description()}>{product.description}</p>
-        <ProductPrices prices={product.prices} />
+        <ProductPrices prices={product.prices} className={styles.prices()} />
       </div>
     </article>
   );

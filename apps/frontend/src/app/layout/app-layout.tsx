@@ -1,4 +1,4 @@
-import { Outlet } from 'react-router';
+import { Outlet, ScrollRestoration } from 'react-router';
 
 import { AppHeader } from './components/app-header/app-header.tsx';
 import { TabBar } from './components/tab-bar/tab-bar.tsx';
@@ -16,6 +16,7 @@ export function AppLayout() {
         <Outlet />
       </main>
       {layout.isSignedIn && <TabBar />}
+      <ScrollRestoration />
     </div>
   );
 }

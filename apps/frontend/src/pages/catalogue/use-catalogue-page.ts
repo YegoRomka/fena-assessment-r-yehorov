@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type MouseEvent } from 'react';
 import { useSearchParams } from 'react-router';
 
 import { toErrorCode } from '#common/api/to-error-code.ts';
@@ -71,6 +71,11 @@ export function useCataloguePage() {
     setSearchParams({});
   };
 
+  const handleShopNow = (event: MouseEvent<HTMLAnchorElement>) => {
+    event.preventDefault();
+    scrollToSection(PRODUCTS_SECTION_ID, { isSmooth: true, onlyBack: false });
+  };
+
   const handleRetry = () => {
     void products.refetch();
   };
@@ -116,5 +121,5 @@ export function useCataloguePage() {
     onFiltersReset: handleFiltersReset,
   };
 
-  return { search: searchState, categoryFilter, results };
+  return { search: searchState, categoryFilter, results, onShopNow: handleShopNow };
 }

@@ -64,5 +64,22 @@
   },
   "orders": {
     "title": "Orders"
+  },
+  "product": {
+    "back": "Back to the shop",
+    "vatNote": "Prices include VAT of the delivery country.",
+    "quantity": "Quantity",
+    "addToBasket": "Add to basket",
+    "inBasket_one": "{{count}} item in your basket.",
+    "inBasket_other": "{{count}} items in your basket.",
+    "viewBasket": "View basket",
+    "signInPrompt": "Sign in to add this product to your basket.",
+    "signIn": "Sign in",
+    "notFound": {
+      "title": "Product not found",
+      "description": "It may have been removed or is not sold in your currency."
+    },
+    "error": "The product could not be loaded",
+    "retry": "Try again"
   }
 }

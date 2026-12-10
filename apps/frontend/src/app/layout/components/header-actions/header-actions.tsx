@@ -22,7 +22,12 @@ export function HeaderActions({ account }: HeaderActionsProps) {
     return (
       <div className={styles.root()}>
         <GuestRegionSelect />
-        <Link to={PATHS.login} aria-label={t('navigation.signIn')} className={styles.signInLink()}>
+        <Link
+          to={PATHS.login}
+          state={account.signInState}
+          aria-label={t('navigation.signIn')}
+          className={styles.signInLink()}
+        >
           <AccountIcon />
         </Link>
       </div>

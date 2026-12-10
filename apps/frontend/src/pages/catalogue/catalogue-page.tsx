@@ -14,7 +14,7 @@ export function CataloguePage() {
 
   return (
     <div className={styles.root()}>
-      <CatalogueHero />
+      <CatalogueHero onShopNow={page.onShopNow} />
       <section id={PRODUCTS_SECTION_ID} className={styles.section()}>
         <h2 className={styles.title()}>{t('catalogue.title')}</h2>
         <SearchBar search={page.search} categoryFilter={page.categoryFilter} />

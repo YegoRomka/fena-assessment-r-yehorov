@@ -5,6 +5,7 @@ import type { Country } from '#common/api/api-types.ts';
 export interface ProductCardView {
   id: string;
   name: string;
+  path: string;
   description: string;
   category: string;
   imageUrl: string;

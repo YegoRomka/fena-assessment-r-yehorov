@@ -1,8 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Navigate } from 'react-router';
 
-import { PATHS } from '#common/routing/paths.ts';
-
 import { DevCustomerList } from './components/dev-customer-list/dev-customer-list.tsx';
 import { LoginForm } from './components/login-form/login-form.tsx';
 import { useStyles } from './use-login-page.styles.ts';
@@ -14,7 +12,7 @@ export function LoginPage() {
   const styles = useStyles();
 
   if (page.isSignedIn) {
-    return <Navigate to={PATHS.shop} replace />;
+    return <Navigate to={page.returnPath} replace />;
   }
 
   return (

@@ -1,22 +1,25 @@
 import { useTranslation } from 'react-i18next';
 
-import { Button } from '#ui/button/button.ts';
-
+import { PRODUCTS_SECTION_ID } from './catalogue.constants.ts';
+import { CatalogueHero } from './components/catalogue-hero/catalogue-hero.tsx';
+import { ProductResults } from './components/product-results/product-results.tsx';
+import { SearchBar } from './components/search-bar/search-bar.tsx';
+import { useStyles } from './use-catalogue-page.styles.ts';
 import { useCataloguePage } from './use-catalogue-page.ts';
 
 export function CataloguePage() {
   const { t } = useTranslation();
-  const { apiStatusKey } = useCataloguePage();
+  const page = useCataloguePage();
+  const styles = useStyles();
 
   return (
-    <div className="page-container flex flex-col gap-6 py-8 lg:py-12">
-      <p className="text-eyebrow font-bold tracking-widest text-heading uppercase">{t('navigation.shop')}</p>
-      <h1 className="text-hero-mobile font-bold text-heading md:text-hero">{t('appName')}</h1>
-      <p className="text-muted">{t(apiStatusKey)}</p>
-      <div className="flex gap-3">
-        <Button>{t('navigation.basket')}</Button>
-        <Button variant="secondary">{t('navigation.orders')}</Button>
-      </div>
+    <div className={styles.root()}>
+      <CatalogueHero />
+      <section id={PRODUCTS_SECTION_ID} className={styles.section()}>
+        <h2 className={styles.title()}>{t('catalogue.title')}</h2>
+        <SearchBar search={page.search} categoryFilter={page.categoryFilter} />
+        <ProductResults {...page.results} />
+      </section>
     </div>
   );
 }

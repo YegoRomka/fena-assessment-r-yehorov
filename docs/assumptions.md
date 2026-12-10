@@ -115,3 +115,9 @@ They describe business rules and requirements, not implementation. Names, number
 - Customer email is unique. Customers are looked up by email (section 7.1).
 - Coupons belong to a customer, as in the source data.
 - A product may have no price in either currency. It is hidden from all customers, pending customer confirmation.
+
+## Frontend
+
+- Products in the source data have no images. Every product card shows the same "image not found" placeholder, and the home banner is a static placeholder. Visuals matter for the business; in a real project product images (an image list on the product, managed by the products team, served from a CDN) would be proposed as part of the catalogue.
+- A guest's delivery country and currency are chosen in the header with two separate controls and kept in the browser between visits.
+- The interface is designed for screens at least 440 px wide. On a narrower phone the page is scaled down to fit (the viewport is set to 440 px); a narrower desktop window scrolls horizontally.

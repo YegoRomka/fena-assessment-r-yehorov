@@ -12,9 +12,42 @@
     "title": "Page not found",
     "backToShop": "Back to the shop"
   },
-  "apiStatus": {
-    "checking": "Checking the API…",
-    "available": "API is available",
-    "unavailable": "API is not available"
+  "countries": {
+    "GB": "the United Kingdom",
+    "IE": "Ireland"
+  },
+  "region": {
+    "country": "Delivery country",
+    "currency": "Currency",
+    "allCurrencies": "All"
+  },
+  "catalogue": {
+    "hero": {
+      "title": "New assortment",
+      "accent": "for the home",
+      "cta": "Shop now"
+    },
+    "title": "Products",
+    "search": {
+      "label": "Search products",
+      "placeholder": "Search products"
+    },
+    "categories": "Categories",
+    "vatNote": "Prices include {{rate}}% VAT for delivery to {{country}}.",
+    "unavailable": "Out of stock",
+    "error": "Products could not be loaded",
+    "retry": "Try again",
+    "empty": {
+      "title": "No products found",
+      "description": "Try another search or category.",
+      "reset": "Clear filters"
+    },
+    "pager": {
+      "label": "Pages",
+      "previous": "Previous",
+      "next": "Next",
+      "summary": "Page {{page}} of {{pages}}"
+    },
+    "clearCategories": "Clear categories"
   }
 }

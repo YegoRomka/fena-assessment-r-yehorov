@@ -49,6 +49,10 @@ Mock provider keys and webhook secrets have hardcoded defaults. Validate require
 - Inside `replaceStockReservation`, a plain loop over the diff: `takeProductStock(quantityDelta)` with the product snapshot for items of the order, `increaseProductStock(quantity)` for removed ones.
 - Keep a single pass in product id order. Releasing everything and then reserving again locks product rows in a different order in concurrent transactions and can deadlock (PostgreSQL aborts one of them with a 500).
 
+### Catalogue search load
+
+Search requests the API on every change of the query (300 ms debounce), from the first letter. Fine for a small catalogue. With many products, send the request from 3 characters and make search cheaper on the server (for example a trigram index on the product name, or full-text search).
+
 ### Messages worker throughput
 
 One worker sends at most 100 messages a minute. Add an alert on queue lag and a way to catch up; see the risk in `docs/assumptions.md` (Notifications).

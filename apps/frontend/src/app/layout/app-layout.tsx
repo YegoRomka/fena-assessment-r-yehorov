@@ -1,13 +1,16 @@
 import { Outlet } from 'react-router';
 
-import { AppHeader } from './app-header.tsx';
-import { TabBar } from './tab-bar.tsx';
+import { AppHeader } from './components/app-header/app-header.tsx';
+import { TabBar } from './components/tab-bar/tab-bar.tsx';
+import { useStyles } from './use-app-layout.styles.ts';
 
 export function AppLayout() {
+  const styles = useStyles();
+
   return (
-    <div className="flex min-h-dvh flex-col pb-tab-bar lg:pb-0">
+    <div className={styles.root()}>
       <AppHeader />
-      <main className="flex flex-1 flex-col">
+      <main className={styles.main()}>
         <Outlet />
       </main>
       <TabBar />

@@ -44,6 +44,7 @@
   --radius-banner: 1.125rem;
 
   --container-page: 85rem;
+  --container-viewport-min: 27.5rem;
   --spacing-header: 4rem;
   --spacing-header-desktop: 4.75rem;
   --spacing-tab-bar: 4.25rem;
@@ -62,7 +63,11 @@
 }
 
 @layer base {
+  html {
+    @apply motion-safe:scroll-smooth;
+  }
+
   body {
-    @apply bg-background font-sans text-foreground antialiased;
+    @apply min-w-viewport-min bg-background font-sans text-foreground antialiased;
   }
 }

@@ -1,8 +1,12 @@
 import type { ReactNode, SVGProps } from 'react';
 
+import { useStyles } from './use-icon.styles.ts';
+
 export type IconProps = Omit<SVGProps<SVGSVGElement>, 'children'>;
 
-export function Icon({ className = 'size-5', children, ...props }: IconProps & { children: ReactNode }) {
+export function Icon({ className, children, ...props }: IconProps & { children: ReactNode }) {
+  const styles = useStyles({ class: className });
+
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
@@ -14,7 +18,7 @@ export function Icon({ className = 'size-5', children, ...props }: IconProps & {
       strokeLinejoin="round"
       aria-hidden="true"
       focusable="false"
-      className={className}
+      className={styles}
       {...props}
     >
       {children}

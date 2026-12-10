@@ -99,7 +99,8 @@ export function buildOrderPaidMessage(recipient: string, order: OrderDetails): M
     .map(
       (item) =>
         `<tr><td>${escapeHtml(item.name)}</td><td>${item.quantity}</td><td>${formatMoney(item.unitPriceMinor)}</td>` +
-        `<td>${formatMoney(item.subtotalMinor)}</td><td>${formatMoney(item.discountMinor)}</td></tr>`,
+        `<td>${formatMoney(item.subtotalMinor)}</td><td>${formatMoney(item.discountMinor)}</td>` +
+        `<td>${formatMoney(item.vatMinor)}</td><td>${formatMoney(item.totalMinor)}</td></tr>`,
     )
     .join('');
   const coupon = order.coupon ? `<p>Coupon: ${escapeHtml(order.coupon.code)}</p>` : '';
@@ -111,7 +112,8 @@ export function buildOrderPaidMessage(recipient: string, order: OrderDetails): M
     subject: `Order ${order.id} confirmed`,
     body: [
       `<p>Thank you for your payment. Your order ${order.id} is confirmed.</p>`,
-      '<table><tr><th>Product</th><th>Quantity</th><th>Unit price</th><th>Subtotal</th><th>Discount</th></tr>',
+      '<table><tr><th>Product</th><th>Quantity</th><th>Unit price</th><th>Subtotal</th><th>Discount</th>' +
+        '<th>VAT</th><th>Total</th></tr>',
       `${lines}</table>`,
       coupon,
       `<p>Subtotal: ${formatMoney(totals.subtotalMinor)}</p>`,

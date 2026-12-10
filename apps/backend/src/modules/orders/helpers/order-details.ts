@@ -59,8 +59,7 @@ export function toOrderDetails(order: Order, payments: PaymentView[], paymentPro
       category: item.category,
       quantity: item.quantity,
       unitPriceMinor: item.priceMinor,
-      subtotalMinor: orderAmounts.lines[index].subtotalMinor,
-      discountMinor: orderAmounts.lines[index].discountMinor,
+      ...orderAmounts.lines[index],
     })),
     totals: {
       subtotalMinor: orderAmounts.subtotalMinor,

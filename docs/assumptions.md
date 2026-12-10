@@ -14,6 +14,7 @@ They describe business rules and requirements, not implementation. Names, number
 - A product without a price in the customer's currency is hidden from the catalogue for that customer.
 - No currency conversion.
 - Amounts (discounts and VAT) are rounded to the nearest whole minor unit, half up. Banker's rounding was considered and rejected: UK and Irish VAT rules reportedly require standard half-up rounding (not verified against the official texts, for example HMRC VAT Notice 700, section 17).
+- VAT is computed for each order line on the line amount after discount, with the single rate of the delivery country, and rounded per line. Order totals are the sums of the lines, so the lines shown to the customer always add up to the total. All products are subject to the standard rate (section 7.1). UK and Irish rules allow VAT per line or on the invoice total (not verified against the official texts). Considered alternative: VAT once on the order total; rejected because line amounts including VAT would then not add up to the total.
 
 ## Coupons
 
@@ -27,13 +28,13 @@ They describe business rules and requirements, not implementation. Names, number
 - The discount is applied before VAT.
 - The discount is computed for each order line separately, because an order can contain items outside the coupon's category. Alternative: one discount on the sum of all matching lines. The choice belongs to the business; per line is an assumption.
 - A category coupon can be applied to an order without matching items. The discount is then zero, and the coupon is still consumed. This case is known; the system is intentionally kept free of optional rules for it.
-- VAT is computed once on the order total after discounts, with the single rate of the delivery country. All products are subject to the standard rate (section 7.1), so the order is one rate group. UK and Irish rules allow VAT per line or per rate group (not verified against the official texts).
 - An order whose total is zero after the discount (100% coupon) is paid when the customer presses pay, without a payment at the provider and without a payment record; the confirmation message is sent as usual. The zero total is checked at that moment, so a coupon applied after the order was created counts. Its refund moves the order to refunded at once, without the provider and without a refund record.
 - The coupon is applied manually, by code.
 
 ## Orders
 
 - An order keeps a snapshot of the data at the time of ordering: coupon terms and, for each item, name, category and price. Order views and amounts are computed from the snapshot, not from current customer, product or coupon data.
+- Order amounts are not stored; they are computed from the snapshot on every read. A change of the calculation rules therefore changes the amounts of existing orders, including paid ones. Acceptable before launch; in production it needs stored amounts or a version of the calculation rules in the snapshot.
 - The snapshot does not include customer contact data. Messages and statements go to the customer's current email. Risk: the flow for a deleted customer (their orders, refunds of paid orders) is not designed yet.
 - An unpaid order expires 10 minutes after creation, measured by database time. Acceptable delay of the expiry: up to 30 seconds.
 - The expiry job checks every 10 seconds and expires up to 100 orders per check in each replica. Several replicas take different orders.

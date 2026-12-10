@@ -84,11 +84,26 @@ export class OrderItemView {
   @ApiProperty({ description: 'Unit price, excluding VAT', example: 45000 })
   unitPriceMinor!: number;
 
-  @ApiProperty({ description: 'Unit price times quantity', example: 90000 })
+  @ApiProperty({
+    description: 'Unit price including VAT, for display; line amounts are computed from the price excluding VAT',
+    example: 54000,
+  })
+  unitPriceWithVatMinor!: number;
+
+  @ApiProperty({ description: 'Unit price times quantity, excluding VAT', example: 90000 })
   subtotalMinor!: number;
 
-  @ApiProperty({ description: 'Coupon discount on this line', example: 9000 })
+  @ApiProperty({ description: 'Coupon discount on this line, excluding VAT', example: 9000 })
   discountMinor!: number;
+
+  @ApiProperty({ description: 'Line subtotal after discount, excluding VAT', example: 81000 })
+  afterDiscountMinor!: number;
+
+  @ApiProperty({ description: 'VAT on the line amount after discount', example: 16200 })
+  vatMinor!: number;
+
+  @ApiProperty({ description: 'Line amount including VAT', example: 97200 })
+  totalMinor!: number;
 }
 
 export class OrderCouponView {
@@ -117,10 +132,10 @@ export class OrderTotals {
   @ApiProperty({ description: 'Subtotal after discount, excluding VAT' })
   afterDiscountMinor!: number;
 
-  @ApiProperty({ description: 'VAT on the amount after discount' })
+  @ApiProperty({ description: 'Sum of line VAT' })
   vatMinor!: number;
 
-  @ApiProperty({ description: 'Amount to pay, including VAT' })
+  @ApiProperty({ description: 'Amount to pay, including VAT; sum of line totals' })
   totalMinor!: number;
 }
 

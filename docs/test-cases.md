@@ -30,7 +30,7 @@ Positive and negative flows of the Orders module, at all levels (UI, API, databa
 | B12 | Last unit | P007 ×1 | Order created; stock 0 |
 | B13 | Selling allowed, stock 0 | P009 ×2 | Order created; stock −2 |
 | B14 | Selling allowed, quantity above stock | P010 ×5 | Order created; stock −3 |
-| B15 | Rounding | P011 ×3 with ALLITEMS10, GB and IE | Discount per line; VAT once on the total after discounts; half-up rounding to whole minor units |
+| B15 | Rounding | P011 ×3 with ALLITEMS10, GB and IE | Discount and VAT per line, VAT on the line after discount; half-up rounding to whole minor units per line; totals equal the sums of the lines |
 | B16 | Repeated create request | any | A second order is created (accepted risk, ADR 0007); a repeated coupon is rejected |
 | B18 | Message on creation | any | Message queued in the same transaction |
 

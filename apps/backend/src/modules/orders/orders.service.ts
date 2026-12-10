@@ -14,7 +14,7 @@ import { MessagesService } from '#modules/messages/messages.service.js';
 import { PaymentProviderRegistry } from '#modules/payments/providers/payment-provider-registry.js';
 import { StockService } from '#modules/stock/stock.service.js';
 
-import { calculateOrderTotalMinor, toOrderDetails } from './helpers/order-details.js';
+import { calculateOrderExpiresAt, calculateOrderTotalMinor, toOrderDetails } from './helpers/order-details.js';
 import { getOrderNotFoundError } from './helpers/order-errors.js';
 import { toOrderItems } from './helpers/order-items.js';
 import { buildOrderCanceledMessage, buildOrderCreatedMessage } from './helpers/order-messages.js';
@@ -192,6 +192,7 @@ export class OrdersService {
       status: order.status,
       currency: order.currency,
       totalMinor: calculateOrderTotalMinor(order),
+      expiresAt: calculateOrderExpiresAt(order),
       createdAt: order.createdAt,
     }));
   }

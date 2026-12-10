@@ -1,3 +1,6 @@
+import { OrderStatus } from '@orders/shared';
+
+import { ORDER_PAYMENT_WINDOW_MINUTES } from '#common/constants/order-payment-window.js';
 import type { Order } from '#common/entities/order.entity.js';
 import type { Payment } from '#common/entities/payment.entity.js';
 import type { Refund } from '#common/entities/refund.entity.js';
@@ -42,6 +45,14 @@ export function toOrderCoupon(order: Order): OrderCouponView | null {
   };
 }
 
+export function calculateOrderExpiresAt(order: Pick<Order, 'status' | 'createdAt'>): Date | null {
+  if (order.status !== OrderStatus.New) {
+    return null;
+  }
+
+  return new Date(order.createdAt.getTime() + ORDER_PAYMENT_WINDOW_MINUTES * 60_000);
+}
+
 export function toOrderDetails(order: Order, payments: PaymentView[], paymentProviders: string[]): OrderDetails {
   const coupon = toOrderCoupon(order);
   const orderAmounts = calculateOrderAmounts(order.items, coupon, order.vatRatePercentage);
@@ -70,6 +81,7 @@ export function toOrderDetails(order: Order, payments: PaymentView[], paymentPro
     },
     payments,
     paymentProviders,
+    expiresAt: calculateOrderExpiresAt(order),
     createdAt: order.createdAt,
     updatedAt: order.updatedAt,
   };

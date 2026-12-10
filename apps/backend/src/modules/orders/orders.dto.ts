@@ -201,6 +201,14 @@ export class OrderSummary {
   @ApiProperty({ description: 'Amount to pay, including VAT' })
   totalMinor!: number;
 
+  @ApiProperty({
+    type: Date,
+    nullable: true,
+    description:
+      'When an unpaid order expires: creation time (database time) plus the payment window; null when the order is not new',
+  })
+  expiresAt!: Date | null;
+
   @ApiProperty()
   createdAt!: Date;
 }
@@ -241,6 +249,14 @@ export class OrderDetails {
       'payment in progress if there is one, only "free" when the total is zero',
   })
   paymentProviders!: string[];
+
+  @ApiProperty({
+    type: Date,
+    nullable: true,
+    description:
+      'When an unpaid order expires: creation time (database time) plus the payment window; null when the order is not new',
+  })
+  expiresAt!: Date | null;
 
   @ApiProperty()
   createdAt!: Date;

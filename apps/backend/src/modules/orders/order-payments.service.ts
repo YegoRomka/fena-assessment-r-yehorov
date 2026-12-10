@@ -1,7 +1,6 @@
 import { OrderStatus, PaymentStatus, transitionSources } from '@orders/shared';
 import { In, type EntityManager } from 'typeorm';
 
-import { ORDER_PAYMENT_WINDOW_MINUTES } from '#common/constants/order-payment-window.js';
 import { Customer } from '#common/entities/customer.entity.js';
 import { Order } from '#common/entities/order.entity.js';
 import { Payment } from '#common/entities/payment.entity.js';
@@ -15,7 +14,7 @@ import {
   buildOrderRefundedMessage,
   buildPaymentRefundedMessage,
 } from './helpers/order-messages.js';
-import { getOrderWithItemsQuery } from './helpers/order-queries.js';
+import { getOrderWithItemsQuery, selectWithinPaymentWindow, type PaymentWindowRow } from './helpers/order-queries.js';
 import type { PaymentView } from './orders.dto.js';
 
 export interface LockedOrder {
@@ -30,7 +29,9 @@ export interface PayableOrder extends LockedOrder {
   pendingPayment: Payment | null;
 }
 
-export type RefundedPayment = Pick<Payment, 'id' | 'amountMinor' | 'currency'>;
+export type RefundedAmount = Pick<Payment, 'amountMinor' | 'currency'>;
+
+export type RefundedPayment = RefundedAmount & Pick<Payment, 'id'>;
 
 type OrderWithPendingPayment = Order & { pendingPayment?: Payment };
 
@@ -61,13 +62,15 @@ export class OrderPaymentsService {
     customerId?: string,
   ): Promise<PayableOrder> {
     const lockedOrder = await OrderPaymentsService.lockOrder(manager, orderId, customerId);
-    const { entities, raw } = await getOrderWithItemsQuery(manager, orderId)
-      .leftJoinAndMapOne('o.pendingPayment', Payment, 'p', 'p.orderId = o.id AND p.status = :pendingStatus', {
-        pendingStatus: PaymentStatus.Pending,
-      })
-      .addSelect('o.created_at > now() - make_interval(mins => :paymentWindow)', 'withinPaymentWindow')
-      .setParameter('paymentWindow', ORDER_PAYMENT_WINDOW_MINUTES)
-      .getRawAndEntities<{ withinPaymentWindow: boolean }>();
+    const { entities, raw } = await selectWithinPaymentWindow(
+      getOrderWithItemsQuery(manager, orderId).leftJoinAndMapOne(
+        'o.pendingPayment',
+        Payment,
+        'p',
+        'p.orderId = o.id AND p.status = :pendingStatus',
+        { pendingStatus: PaymentStatus.Pending },
+      ),
+    ).getRawAndEntities<PaymentWindowRow>();
     const order = entities[0] as OrderWithPendingPayment;
 
     return {
@@ -97,7 +100,7 @@ export class OrderPaymentsService {
 
     await MessagesService.requestMessage(
       manager,
-      buildOrderPaidMessage(raw[0].customerEmail, toOrderDetails(entities[0], [])),
+      buildOrderPaidMessage(raw[0].customerEmail, toOrderDetails(entities[0], [], [])),
     );
 
     return true;
@@ -114,7 +117,7 @@ export class OrderPaymentsService {
   static async markOrderRefunded(
     manager: EntityManager,
     orderId: string,
-    refundedPayment: RefundedPayment,
+    refundedAmount: RefundedAmount,
   ): Promise<boolean> {
     const updateResult = await manager.update(
       Order,
@@ -131,8 +134,8 @@ export class OrderPaymentsService {
       buildOrderRefundedMessage(
         await OrderPaymentsService.getOrderCustomerEmail(manager, orderId),
         orderId,
-        refundedPayment.amountMinor,
-        refundedPayment.currency,
+        refundedAmount.amountMinor,
+        refundedAmount.currency,
       ),
     );
 

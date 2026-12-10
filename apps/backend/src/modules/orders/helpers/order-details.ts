@@ -42,7 +42,7 @@ export function toOrderCoupon(order: Order): OrderCouponView | null {
   };
 }
 
-export function toOrderDetails(order: Order, payments: PaymentView[]): OrderDetails {
+export function toOrderDetails(order: Order, payments: PaymentView[], paymentProviders: string[]): OrderDetails {
   const coupon = toOrderCoupon(order);
   const orderAmounts = calculateOrderAmounts(order.items, coupon, order.vatRatePercentage);
 
@@ -70,6 +70,7 @@ export function toOrderDetails(order: Order, payments: PaymentView[]): OrderDeta
       totalMinor: orderAmounts.totalMinor,
     },
     payments,
+    paymentProviders,
     createdAt: order.createdAt,
     updatedAt: order.updatedAt,
   };

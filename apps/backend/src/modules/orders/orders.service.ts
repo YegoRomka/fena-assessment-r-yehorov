@@ -11,14 +11,16 @@ import { getDatabaseNow } from '#common/helpers/database-now.js';
 import { trimEnd } from '#db/transformers/trim-end.transformer.js';
 import { CouponsService } from '#modules/coupons/coupons.service.js';
 import { MessagesService } from '#modules/messages/messages.service.js';
+import { PaymentProviderRegistry } from '#modules/payments/providers/payment-provider-registry.js';
 import { StockService } from '#modules/stock/stock.service.js';
 
 import { calculateOrderTotalMinor, toOrderDetails } from './helpers/order-details.js';
 import { getOrderNotFoundError } from './helpers/order-errors.js';
 import { toOrderItems } from './helpers/order-items.js';
 import { buildOrderCanceledMessage, buildOrderCreatedMessage } from './helpers/order-messages.js';
+import { toAvailablePaymentProviders } from './helpers/order-payment-providers.js';
 import { calculateOrderAmounts } from './helpers/order-pricing.js';
-import { getOrderWithItemsQuery } from './helpers/order-queries.js';
+import { getOrderWithItemsQuery, selectWithinPaymentWindow, type PaymentWindowRow } from './helpers/order-queries.js';
 import { getCurrentVatRate } from './helpers/order-vat-rate.js';
 import { OrderPaymentsService } from './order-payments.service.js';
 import type {
@@ -35,7 +37,10 @@ interface CanceledOrderRow {
 
 @Injectable()
 export class OrdersService {
-  constructor(private readonly dataSource: DataSource) {}
+  constructor(
+    private readonly dataSource: DataSource,
+    private readonly paymentProviders: PaymentProviderRegistry,
+  ) {}
 
   async createOrder(customer: Customer, body: CreateOrderBody): Promise<OrderDetails> {
     const orderId = await this.dataSource.transaction(async (manager) => {
@@ -193,15 +198,27 @@ export class OrdersService {
 
   async getOrderDetails(customer: Customer, orderId: string): Promise<OrderDetails> {
     const manager = this.dataSource.manager;
-    const order = await getOrderWithItemsQuery(manager, orderId)
-      .andWhere('o.customerId = :customerId', { customerId: customer.id })
-      .getOne();
+    const { entities, raw } = await selectWithinPaymentWindow(
+      getOrderWithItemsQuery(manager, orderId).andWhere('o.customerId = :customerId', { customerId: customer.id }),
+    ).getRawAndEntities<PaymentWindowRow>();
+    const [order] = entities;
 
     if (!order) {
       throw getOrderNotFoundError(orderId);
     }
 
-    return toOrderDetails(order, await OrderPaymentsService.findPaymentViews(manager, { orderId }));
+    const payments = await OrderPaymentsService.findPaymentViews(manager, { orderId });
+    const paymentProviders = toAvailablePaymentProviders(
+      {
+        status: order.status,
+        withinPaymentWindow: raw[0].withinPaymentWindow,
+        totalMinor: calculateOrderTotalMinor(order),
+        payments,
+      },
+      this.paymentProviders.getProviderNames(),
+    );
+
+    return toOrderDetails(order, payments, paymentProviders);
   }
 
   private static async lockCustomerOrder(manager: EntityManager, customerId: string, orderId: string): Promise<Order> {

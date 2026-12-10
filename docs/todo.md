@@ -20,10 +20,6 @@ Setup instructions in the README, architecture diagram (implemented, simulated, 
 
 ## Known gaps: implement if time allows, otherwise document as limitations
 
-### Orders with a zero total
-
-An order with a 100% coupon should be paid at once, without the provider, and its refund should move it to refunded at once (`docs/assumptions.md`, Coupons). For now a payment cannot be started for such an order: the API rejects it with `ORDER_NOT_PAYABLE`.
-
 ### Webhook amount check
 
 Compare the amount and currency in a payment webhook with our payment (risk in `docs/assumptions.md`, Orders).

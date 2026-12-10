@@ -21,6 +21,10 @@ export class PaymentProviderRegistry {
     return this.providersByName.get(name);
   }
 
+  getProviderNames(): string[] {
+    return this.providers.map((provider) => provider.name);
+  }
+
   getDefaultProvider(): PaymentProvider {
     return this.providers[0];
   }

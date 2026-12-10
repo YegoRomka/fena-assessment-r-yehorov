@@ -20,7 +20,9 @@ export class PaymentsController {
   @HttpCode(HttpStatus.OK)
   @ApiOkResponse({
     type: PaymentCheckout,
-    description: 'Creates a payment, or continues the one in progress: a repeated request returns the same payment',
+    description:
+      'Creates a payment, or continues the one in progress: a repeated request returns the same payment. ' +
+      'An order with a zero total is paid at once, without a provider',
   })
   @ApiConflictResponse({ type: ErrorResponseDto, description: 'ORDER_NOT_PAYABLE' })
   @ApiServiceUnavailableResponse({

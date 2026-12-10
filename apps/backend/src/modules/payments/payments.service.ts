@@ -43,8 +43,6 @@ export class PaymentsService {
     orderId: string,
     body: CreateOrderPaymentBody,
   ): Promise<PaymentCheckout> {
-    const requestedProvider = this.getRequestedPaymentProvider(body.provider);
-
     const payment = await this.dataSource.transaction(async (manager) => {
       const order = await OrderPaymentsService.lockOrderForPayment(manager, orderId, customer.id);
 
@@ -56,10 +54,12 @@ export class PaymentsService {
       }
 
       if (order.totalMinor === 0) {
-        throw new DomainError(ErrorCode.OrderNotPayable, `Order ${orderId} has nothing to pay`, {
-          reason: 'zero_total',
-        });
+        await OrderPaymentsService.markOrderPaid(manager, orderId);
+
+        return null;
       }
+
+      const requestedProvider = this.getRequestedPaymentProvider(body.provider);
 
       if (order.pendingPayment) {
         if (body.provider !== undefined && order.pendingPayment.provider !== requestedProvider.name) {
@@ -97,6 +97,10 @@ export class PaymentsService {
 
       return manager.create(Payment, { ...paymentValues, id: insertedPayment.id });
     });
+
+    if (payment === null) {
+      return { payment: null, checkoutUrl: null };
+    }
 
     const paymentProvider = this.paymentProviders.getProviderByName(payment.provider);
     const providerPayment = await translateProviderErrors(payment, () =>

@@ -9,9 +9,9 @@ import { DomainError } from '#common/errors/domain-error.js';
 import { getDatabaseNow } from '#common/helpers/database-now.js';
 import { toRefundView } from '#modules/orders/helpers/order-details.js';
 import { OrderPaymentsService, type LockedOrder } from '#modules/orders/order-payments.service.js';
-import type { RefundView } from '#modules/orders/orders.dto.js';
 
 import { insertPendingRefund } from './helpers/refund-requests.js';
+import type { OrderRefund } from './payments.dto.js';
 import { PaymentProviderRegistry } from './providers/payment-provider-registry.js';
 import { PaymentProviderRejectedError, PaymentProviderUnavailableError } from './providers/payment-provider.errors.js';
 import type { ProviderRefund } from './providers/payment-provider.js';
@@ -32,7 +32,7 @@ export class RefundsService {
     private readonly paymentProviders: PaymentProviderRegistry,
   ) {}
 
-  async createOrderRefund(customer: Customer, orderId: string): Promise<RefundView> {
+  async createOrderRefund(customer: Customer, orderId: string): Promise<OrderRefund> {
     const refundId = await this.dataSource.transaction(async (manager) => {
       const lockedOrder = await OrderPaymentsService.lockOrder(manager, orderId, customer.id);
 
@@ -42,7 +42,13 @@ export class RefundsService {
         });
       }
 
-      const orderPayment = await RefundsService.getOrderPayment(manager, orderId);
+      const orderPayment = await RefundsService.findOrderPayment(manager, orderId);
+
+      if (!orderPayment) {
+        await RefundsService.refundUnpaidOrder(manager, orderId);
+
+        return null;
+      }
 
       if (await manager.existsBy(Refund, { paymentId: orderPayment.id, status: RefundStatus.Pending })) {
         throw new DomainError(ErrorCode.RefundInProgress, `Order ${orderId} has a refund in progress`);
@@ -51,9 +57,13 @@ export class RefundsService {
       return insertPendingRefund(manager, orderPayment.id, 'customer_request', REFUND_PROVIDER_CALL_GRACE_SECONDS);
     });
 
+    if (refundId === null) {
+      return { refund: null };
+    }
+
     await this.reconcileRefund(refundId);
 
-    return toRefundView(await this.dataSource.manager.findOneByOrFail(Refund, { id: refundId }));
+    return { refund: toRefundView(await this.dataSource.manager.findOneByOrFail(Refund, { id: refundId })) };
   }
 
   async reconcileRefund(refundId: string): Promise<void> {
@@ -187,8 +197,18 @@ export class RefundsService {
     );
   }
 
-  private static async getOrderPayment(manager: EntityManager, orderId: string): Promise<Payment> {
-    const orderPayment = await manager
+  private static async refundUnpaidOrder(manager: EntityManager, orderId: string): Promise<void> {
+    const { currency, totalMinor } = await OrderPaymentsService.lockOrderForPayment(manager, orderId);
+
+    if (totalMinor !== 0) {
+      throw new Error(`Paid order ${orderId} with total ${totalMinor} has no succeeded payment`);
+    }
+
+    await OrderPaymentsService.markOrderRefunded(manager, orderId, { amountMinor: 0, currency });
+  }
+
+  private static findOrderPayment(manager: EntityManager, orderId: string): Promise<Payment | null> {
+    return manager
       .createQueryBuilder(Payment, 'p')
       .where('p.orderId = :orderId', { orderId })
       .andWhere('p.status = :succeededStatus', { succeededStatus: PaymentStatus.Succeeded })
@@ -196,12 +216,6 @@ export class RefundsService {
         customerReason: 'customer_request',
       })
       .getOne();
-
-    if (!orderPayment) {
-      throw new Error(`Paid order ${orderId} has no succeeded payment`);
-    }
-
-    return orderPayment;
   }
 
   private async fetchProviderRefund(refund: Refund): Promise<ProviderRefundResult | null> {

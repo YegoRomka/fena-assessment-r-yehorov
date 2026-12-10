@@ -215,6 +215,15 @@ export class OrderDetails {
   @ApiProperty({ type: () => [PaymentView], description: 'Oldest first' })
   payments!: PaymentView[];
 
+  @ApiProperty({
+    type: [String],
+    example: ['mock_a', 'mock_b'],
+    description:
+      'Providers a payment can be created with now: empty when the order cannot be paid, only the provider of the ' +
+      'payment in progress if there is one, only "free" when the total is zero',
+  })
+  paymentProviders!: string[];
+
   @ApiProperty()
   createdAt!: Date;
 

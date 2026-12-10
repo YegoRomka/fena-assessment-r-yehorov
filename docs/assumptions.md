@@ -27,7 +27,7 @@ They describe business rules and requirements, not implementation. Names, number
 - The discount is computed for each order line separately, because an order can contain items outside the coupon's category. Alternative: one discount on the sum of all matching lines. The choice belongs to the business; per line is an assumption.
 - A category coupon can be applied to an order without matching items. The discount is then zero, and the coupon is still consumed. This case is known; the system is intentionally kept free of optional rules for it.
 - VAT is computed once on the order total after discounts, with the single rate of the delivery country. All products are subject to the standard rate (section 7.1), so the order is one rate group. UK and Irish rules allow VAT per line or per rate group (not verified against the official texts).
-- An order whose total is zero after the discount (100% coupon) is paid at once, without a payment at the provider. Its refund moves the order to refunded at once, without the provider. Not implemented yet: for now a payment cannot be started for such an order.
+- An order whose total is zero after the discount (100% coupon) is paid when the customer presses pay, without a payment at the provider and without a payment record; the confirmation message is sent as usual. The zero total is checked at that moment, so a coupon applied after the order was created counts. Its refund moves the order to refunded at once, without the provider and without a refund record.
 - The coupon is applied manually, by code.
 
 ## Orders
@@ -60,6 +60,7 @@ They describe business rules and requirements, not implementation. Names, number
 
 - Payment goes through a mock of an external payment provider. The provider is the source of truth for the result (ADR 0004).
 - An order can have several payments over time, but at most one payment in progress.
+- Order details list the names of the payment providers the customer can use now: none when the order cannot be paid, only the provider of the payment in progress if there is one, only `free` when the total is zero. `free` is accepted only for a zero total; for a zero total any provider is ignored.
 - A repeated request to start a payment returns the payment in progress. A request for another provider while a payment is in progress is rejected (`ORDER_NOT_PAYABLE`, reason `payment_in_progress`); the customer cancels the payment first.
 - An order is paid by one payment. Any other payment that the provider still confirms is refunded automatically.
 - A success that arrives while the order is still new is accepted, even after its 10 minutes have passed: only the expiry job expires orders.

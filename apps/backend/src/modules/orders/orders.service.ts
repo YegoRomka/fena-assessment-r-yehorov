@@ -165,6 +165,7 @@ export class OrdersService {
         await CouponsService.releaseCoupon(manager, customer.id, trimEnd(canceledOrder.coupon_code));
       }
 
+      await OrderPaymentsService.schedulePendingPaymentCheck(manager, [orderId]);
       await MessagesService.requestMessage(manager, buildOrderCanceledMessage(customer.email, orderId));
     });
 

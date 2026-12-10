@@ -1,10 +1,12 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { ErrorCode, OrderStatus, PaymentStatus } from '@orders/shared';
-import { DataSource } from 'typeorm';
+import { DataSource, IsNull } from 'typeorm';
 
 import type { Customer } from '#common/entities/customer.entity.js';
+import { Order } from '#common/entities/order.entity.js';
 import { Payment } from '#common/entities/payment.entity.js';
 import { DomainError } from '#common/errors/domain-error.js';
+import { getDatabaseNow } from '#common/helpers/database-now.js';
 import { OrderPaymentsService } from '#modules/orders/order-payments.service.js';
 import type { PaymentView } from '#modules/orders/orders.dto.js';
 
@@ -16,12 +18,20 @@ import {
   translateProviderErrors,
 } from './helpers/provider-calls.js';
 import { PaymentEventsService, type AppliedPayment } from './payment-events.service.js';
+import { PAYMENT_FIRST_CHECK_DELAY_SECONDS } from './payments.constants.js';
 import type { CreateOrderPaymentBody, PaymentCheckout } from './payments.dto.js';
 import { PaymentProviderRegistry } from './providers/payment-provider-registry.js';
+import { PaymentProviderUnavailableError } from './providers/payment-provider.errors.js';
 import type { PaymentProvider, ProviderPayment } from './providers/payment-provider.js';
+
+interface InsertedPaymentRow {
+  id: string;
+}
 
 @Injectable()
 export class PaymentsService {
+  private readonly logger = new Logger(PaymentsService.name);
+
   constructor(
     private readonly dataSource: DataSource,
     private readonly paymentProviders: PaymentProviderRegistry,
@@ -62,7 +72,7 @@ export class PaymentsService {
         return order.pendingPayment;
       }
 
-      const newPayment = manager.create(Payment, {
+      const paymentValues = {
         orderId,
         provider: requestedProvider.name,
         providerPaymentId: null,
@@ -70,21 +80,28 @@ export class PaymentsService {
         amountMinor: order.totalMinor,
         currency: order.currency,
         failureReason: null,
-      });
+      };
+      const insertResult = await manager
+        .createQueryBuilder()
+        .insert()
+        .into(Payment)
+        .values({
+          ...paymentValues,
+          nextAttemptAt: () => 'now() + make_interval(secs => :firstCheckDelaySeconds)',
+        })
+        .setParameter('firstCheckDelaySeconds', PAYMENT_FIRST_CHECK_DELAY_SECONDS)
+        .returning(['id'])
+        .updateEntity(false)
+        .execute();
+      const [insertedPayment] = insertResult.raw as InsertedPaymentRow[];
 
-      await manager.insert(Payment, newPayment);
-
-      return newPayment;
+      return manager.create(Payment, { ...paymentValues, id: insertedPayment.id });
     });
 
     const paymentProvider = this.paymentProviders.getProviderByName(payment.provider);
-    const providerPayment = await translateProviderErrors(payment, () => {
-      if (payment.providerPaymentId === null) {
-        return paymentProvider.createPayment(toCreatePaymentInput(payment));
-      }
-
-      return paymentProvider.getPayment(payment.providerPaymentId);
-    });
+    const providerPayment = await translateProviderErrors(payment, () =>
+      PaymentsService.fetchProviderPayment(paymentProvider, payment),
+    );
     const appliedPayment = await this.applyProviderPayment(payment, providerPayment);
 
     return {
@@ -125,6 +142,72 @@ export class PaymentsService {
     }
 
     return this.getPaymentView(appliedPayment.id);
+  }
+
+  async reconcilePayment(paymentId: string): Promise<void> {
+    const manager = this.dataSource.manager;
+    const payment = await manager.findOneByOrFail(Payment, { id: paymentId });
+
+    if (payment.status !== PaymentStatus.Pending) {
+      return;
+    }
+
+    const order = await manager.findOneOrFail(Order, {
+      select: { id: true, status: true },
+      where: { id: payment.orderId },
+    });
+    const paymentProvider = this.paymentProviders.getProviderByName(payment.provider);
+    let providerPayment: ProviderPayment;
+
+    try {
+      providerPayment =
+        order.status === OrderStatus.New
+          ? await PaymentsService.fetchProviderPayment(paymentProvider, payment)
+          : await cancelPaymentAtProvider(
+              paymentProvider,
+              await getOrCreateProviderPaymentId(paymentProvider, payment),
+            );
+    } catch (error) {
+      if (!(error instanceof PaymentProviderUnavailableError)) {
+        throw error;
+      }
+
+      if (payment.providerPaymentId !== null) {
+        this.logger.warn(`Payment ${payment.id}: provider ${payment.provider} is unavailable; will retry`);
+
+        return;
+      }
+
+      await this.markUnsentPaymentFailed(payment);
+
+      return;
+    }
+
+    await this.applyProviderPayment(payment, providerPayment);
+  }
+
+  private async markUnsentPaymentFailed(payment: Payment): Promise<void> {
+    await this.dataSource.transaction(async (manager) => {
+      await OrderPaymentsService.lockOrder(manager, payment.orderId);
+
+      const updateResult = await manager.update(
+        Payment,
+        { id: payment.id, status: PaymentStatus.Pending, providerPaymentId: IsNull() },
+        { status: PaymentStatus.Failed, failureReason: 'provider_unavailable', updatedAt: getDatabaseNow },
+      );
+
+      if (updateResult.affected === 1) {
+        this.logger.warn(`Payment ${payment.id}: provider ${payment.provider} is unavailable; payment marked failed`);
+      }
+    });
+  }
+
+  private static fetchProviderPayment(paymentProvider: PaymentProvider, payment: Payment): Promise<ProviderPayment> {
+    if (payment.providerPaymentId === null) {
+      return paymentProvider.createPayment(toCreatePaymentInput(payment));
+    }
+
+    return paymentProvider.getPayment(payment.providerPaymentId);
   }
 
   private applyProviderPayment(payment: Payment, providerPayment: ProviderPayment): Promise<AppliedPayment> {

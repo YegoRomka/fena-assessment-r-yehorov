@@ -68,7 +68,9 @@ They describe business rules and requirements, not implementation. Names, number
 - A failed customer refund is not retried automatically: the order stays paid and the customer can request a new refund.
 - If the provider cannot be reached when a refund is requested, the refund stays in progress and the worker sends it later with the same idempotency key. A refund the provider rejects is marked failed.
 - A customer is notified when an automatic refund succeeds. A failed attempt is not reported to the customer.
-- Worker replicas take a refund for sending by moving its next attempt time forward (a lease) under the order lock, so a refund is not sent by two replicas at once.
+- Worker replicas take a payment or refund for a provider call by moving its next attempt time forward (a lease of 60 seconds) under the order lock, so two replicas do not call the provider for it at once. The lease is also the interval between checks.
+- A payment in progress is first checked at the provider 60 seconds after it was created, in case its webhook is lost. A payment of a canceled or expired order is canceled at the provider at the next run of the worker.
+- If the provider cannot be reached when a payment without a provider payment id is checked, the payment is marked failed (`provider_unavailable`) and the customer can start a new one. The customer never received a checkout link for it, so it cannot be paid. A payment with a provider payment id is checked again later.
 
 ## Notifications
 

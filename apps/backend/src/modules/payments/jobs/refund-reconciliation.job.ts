@@ -8,19 +8,19 @@ import { PollingJob } from '#common/jobs/polling-job.js';
 import { RefundsService } from '#modules/payments/refunds.service.js';
 
 import {
-  REFUND_SENDING_BATCH_SIZE,
-  REFUND_SENDING_LEASE_SECONDS,
-  REFUND_SENDING_POLL_INTERVAL_MS,
-} from './refund-sending.constants.js';
+  REFUND_RECONCILIATION_BATCH_SIZE,
+  REFUND_RECONCILIATION_LEASE_SECONDS,
+  REFUND_RECONCILIATION_POLL_INTERVAL_MS,
+} from './refund-reconciliation.constants.js';
 
 interface LeasedRefundRow {
   id: string;
 }
 
 @Injectable()
-export class RefundSendingJob extends PollingJob {
-  protected readonly logger = new Logger(RefundSendingJob.name);
-  protected readonly pollIntervalMs = REFUND_SENDING_POLL_INTERVAL_MS;
+export class RefundReconciliationJob extends PollingJob {
+  protected readonly logger = new Logger(RefundReconciliationJob.name);
+  protected readonly pollIntervalMs = REFUND_RECONCILIATION_POLL_INTERVAL_MS;
 
   constructor(
     private readonly dataSource: DataSource,
@@ -34,7 +34,7 @@ export class RefundSendingJob extends PollingJob {
 
     for (const refundId of refundIds) {
       try {
-        await this.refundsService.sendRefundToProvider(refundId);
+        await this.refundsService.reconcileRefund(refundId);
       } catch (error) {
         this.logger.error(
           `Refund ${refundId}: ${error instanceof Error ? (error.stack ?? error.message) : String(error)}`,
@@ -54,10 +54,9 @@ export class RefundSendingJob extends PollingJob {
       .innerJoin('r.payment', 'p')
       .innerJoin(Order, 'o', 'o.id = p.orderId')
       .where('r.status = :pendingStatus')
-      .andWhere('r.providerRefundId IS NULL')
       .andWhere('r.nextAttemptAt <= now()')
       .orderBy('r.nextAttemptAt', 'ASC')
-      .limit(REFUND_SENDING_BATCH_SIZE)
+      .limit(REFUND_RECONCILIATION_BATCH_SIZE)
       .setLock('pessimistic_write', undefined, ['o'])
       .setOnLocked('skip_locked');
     const updateResult = await this.dataSource
@@ -66,8 +65,7 @@ export class RefundSendingJob extends PollingJob {
       .set({ nextAttemptAt: () => 'now() + make_interval(secs => :leaseSeconds)' })
       .where(`id IN (${dueRefundsQuery.getQuery()})`)
       .andWhere('status = :pendingStatus')
-      .andWhere('provider_refund_id IS NULL')
-      .setParameters({ pendingStatus: RefundStatus.Pending, leaseSeconds: REFUND_SENDING_LEASE_SECONDS })
+      .setParameters({ pendingStatus: RefundStatus.Pending, leaseSeconds: REFUND_RECONCILIATION_LEASE_SECONDS })
       .returning(['id'])
       .updateEntity(false)
       .execute();

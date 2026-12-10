@@ -55,6 +55,10 @@ export class Payment {
   updatedAt!: Date;
 
   @ApiHideProperty()
+  @Column({ name: 'next_attempt_at', type: 'timestamptz', default: () => 'now()' })
+  nextAttemptAt!: Date;
+
+  @ApiHideProperty()
   @OneToMany(() => Refund, (refund) => refund.payment)
   refunds!: Relation<Refund[]>;
 }

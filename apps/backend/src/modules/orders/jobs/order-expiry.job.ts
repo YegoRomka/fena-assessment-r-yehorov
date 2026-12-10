@@ -10,6 +10,7 @@ import { getDatabaseNow } from '#common/helpers/database-now.js';
 import { PollingJob } from '#common/jobs/polling-job.js';
 import { MessagesService } from '#modules/messages/messages.service.js';
 import { buildOrderExpiredMessage } from '#modules/orders/helpers/order-messages.js';
+import { OrderPaymentsService } from '#modules/orders/order-payments.service.js';
 import { StockService, type StockReservationLine } from '#modules/stock/stock.service.js';
 
 import { ORDER_EXPIRY_BATCH_SIZE, ORDER_EXPIRY_POLL_INTERVAL_MS } from './order-expiry.constants.js';
@@ -51,6 +52,7 @@ export class OrderExpiryJob extends PollingJob {
       });
 
       await StockService.releaseReservedStock(manager, OrderExpiryJob.sumQuantitiesByProduct(expiredOrderItems));
+      await OrderPaymentsService.schedulePendingPaymentCheck(manager, expiredOrderIds);
 
       const customers = await manager.find(Customer, {
         select: { id: true, email: true },

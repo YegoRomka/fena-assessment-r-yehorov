@@ -1,0 +1,1 @@
+export const PAYMENT_FIRST_CHECK_DELAY_SECONDS = 60;

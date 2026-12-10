@@ -51,50 +51,29 @@ export class RefundsService {
       return insertPendingRefund(manager, orderPayment.id, 'customer_request', REFUND_PROVIDER_CALL_GRACE_SECONDS);
     });
 
-    await this.sendRefundToProvider(refundId);
+    await this.reconcileRefund(refundId);
 
     return toRefundView(await this.dataSource.manager.findOneByOrFail(Refund, { id: refundId }));
   }
 
-  async sendRefundToProvider(refundId: string): Promise<void> {
+  async reconcileRefund(refundId: string): Promise<void> {
     const refund = await this.dataSource.manager.findOneOrFail(Refund, {
       where: { id: refundId },
       relations: { payment: true },
     });
-    const { payment } = refund;
 
-    if (refund.status !== RefundStatus.Pending || refund.providerRefundId !== null) {
+    if (refund.status !== RefundStatus.Pending) {
       return;
     }
 
-    if (payment.providerPaymentId === null) {
-      this.logger.error(`Refund ${refund.id}: payment ${payment.id} has no provider payment id`);
+    const providerRefund = await this.fetchProviderRefund(refund);
 
+    if (providerRefund === null) {
       return;
-    }
-
-    let providerRefund: ProviderRefundResult;
-
-    try {
-      providerRefund = await this.paymentProviders
-        .getProviderByName(payment.provider)
-        .createRefund({ refundId: refund.id, providerPaymentId: payment.providerPaymentId });
-    } catch (error) {
-      if (error instanceof PaymentProviderUnavailableError) {
-        this.logger.warn(`Refund ${refund.id}: provider ${payment.provider} is unavailable; will retry`);
-
-        return;
-      }
-
-      if (!(error instanceof PaymentProviderRejectedError)) {
-        throw error;
-      }
-
-      providerRefund = { id: null, status: RefundStatus.Failed, failureReason: error.code };
     }
 
     await this.dataSource.transaction(async (manager) => {
-      const lockedOrder = await OrderPaymentsService.lockOrder(manager, payment.orderId);
+      const lockedOrder = await OrderPaymentsService.lockOrder(manager, refund.payment.orderId);
 
       await this.applyProviderRefund(manager, lockedOrder, refund, providerRefund);
     });
@@ -223,5 +202,36 @@ export class RefundsService {
     }
 
     return orderPayment;
+  }
+
+  private async fetchProviderRefund(refund: Refund): Promise<ProviderRefundResult | null> {
+    const { payment } = refund;
+    const provider = this.paymentProviders.getProviderByName(payment.provider);
+
+    try {
+      if (refund.providerRefundId !== null) {
+        return await provider.getRefund(refund.providerRefundId);
+      }
+
+      if (payment.providerPaymentId === null) {
+        this.logger.error(`Refund ${refund.id}: payment ${payment.id} has no provider payment id`);
+
+        return null;
+      }
+
+      return await provider.createRefund({ refundId: refund.id, providerPaymentId: payment.providerPaymentId });
+    } catch (error) {
+      if (error instanceof PaymentProviderUnavailableError) {
+        this.logger.warn(`Refund ${refund.id}: provider ${payment.provider} is unavailable; will retry`);
+
+        return null;
+      }
+
+      if (error instanceof PaymentProviderRejectedError && refund.providerRefundId === null) {
+        return { id: null, status: RefundStatus.Failed, failureReason: error.code };
+      }
+
+      throw error;
+    }
   }
 }

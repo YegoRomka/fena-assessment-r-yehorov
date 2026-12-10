@@ -1,28 +1,41 @@
 import { Module, type DynamicModule, type Type } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 
+import type { PollingJob } from '#common/jobs/polling-job.js';
 import type { WorkerJob } from '#config/worker.js';
 import { getDataSourceOptions } from '#db/data-source.js';
 
+import { MessageSendingJob } from './messages/jobs/message-sending.job.js';
 import { MessagesWorkerModule } from './messages/messages-worker.module.js';
-import { OrdersWorkerModule } from './orders/orders-worker.module.js';
+import { OrderExpiryJob } from './orders/jobs/order-expiry.job.js';
+import { PaymentReconciliationJob } from './payments/jobs/payment-reconciliation.job.js';
+import { RefundReconciliationJob } from './payments/jobs/refund-reconciliation.job.js';
 import { PaymentsWorkerModule } from './payments/payments-worker.module.js';
 
-const MODULE_BY_WORKER_JOB: Record<WorkerJob, Type> = {
-  messages: MessagesWorkerModule,
-  'order-expiry': OrdersWorkerModule,
-  'refund-sending': PaymentsWorkerModule,
+interface WorkerJobDefinition {
+  job: Type<PollingJob>;
+  dependencies: Type[];
+}
+
+const WORKER_JOB_DEFINITIONS: Record<WorkerJob, WorkerJobDefinition> = {
+  messages: { job: MessageSendingJob, dependencies: [MessagesWorkerModule] },
+  'order-expiry': { job: OrderExpiryJob, dependencies: [] },
+  'payment-reconciliation': { job: PaymentReconciliationJob, dependencies: [PaymentsWorkerModule] },
+  'refund-reconciliation': { job: RefundReconciliationJob, dependencies: [PaymentsWorkerModule] },
 };
 
 @Module({})
 export class WorkerModule {
   static forJobs(jobs: WorkerJob[]): DynamicModule {
+    const definitions = jobs.map((job) => WORKER_JOB_DEFINITIONS[job]);
+
     return {
       module: WorkerModule,
       imports: [
         TypeOrmModule.forRootAsync({ useFactory: () => getDataSourceOptions() }),
-        ...jobs.map((job) => MODULE_BY_WORKER_JOB[job]),
+        ...new Set(definitions.flatMap((definition) => definition.dependencies)),
       ],
+      providers: definitions.map((definition) => definition.job),
     };
   }
 }

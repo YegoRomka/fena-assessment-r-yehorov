@@ -103,6 +103,14 @@ export class OrderPaymentsService {
     return true;
   }
 
+  static async schedulePendingPaymentCheck(manager: EntityManager, orderIds: string[]): Promise<void> {
+    await manager.update(
+      Payment,
+      { orderId: In(orderIds), status: PaymentStatus.Pending },
+      { nextAttemptAt: getDatabaseNow },
+    );
+  }
+
   static async markOrderRefunded(
     manager: EntityManager,
     orderId: string,

@@ -1,9 +1,9 @@
 import { DataSource } from 'typeorm';
 
-import { loadEnv } from '#config/env.js';
+import { loadEnvFile } from '#config/env.js';
 
-import { dataSourceOptions } from './data-source.js';
+import { getDataSourceOptions } from './data-source.js';
 
-loadEnv();
+loadEnvFile();
 
-export default new DataSource(dataSourceOptions());
+export default new DataSource(getDataSourceOptions());

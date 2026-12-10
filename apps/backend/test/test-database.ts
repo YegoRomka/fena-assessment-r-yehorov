@@ -1,13 +1,13 @@
 import { DataSource } from 'typeorm';
 
-import { loadEnv, requireEnv } from '#config/env.js';
-import { dataSourceOptions } from '#db/data-source.js';
+import { getRequiredEnv, loadEnvFile } from '#config/env.js';
+import { getDataSourceOptions } from '#db/data-source.js';
 import { seedReferenceData } from '#db/seed.js';
 
 export async function prepareTestDatabase(): Promise<string> {
-  loadEnv();
+  loadEnvFile();
 
-  const url = new URL(process.env.TEST_DATABASE_URL ?? requireEnv('DATABASE_URL'));
+  const url = new URL(process.env.TEST_DATABASE_URL ?? getRequiredEnv('DATABASE_URL'));
   if (!process.env.TEST_DATABASE_URL) {
     url.pathname = `${url.pathname}_test`;
   }
@@ -28,7 +28,7 @@ export async function prepareTestDatabase(): Promise<string> {
     await admin.destroy();
   }
 
-  const dataSource = new DataSource(dataSourceOptions(url.toString()));
+  const dataSource = new DataSource(getDataSourceOptions(url.toString()));
 
   await dataSource.initialize();
   try {

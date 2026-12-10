@@ -4,7 +4,7 @@ import { Column, CreateDateColumn, Entity, PrimaryColumn } from 'typeorm';
 import { ORDER_CURRENCIES } from '#common/constants/order-currencies.js';
 import { PaymentStatus } from '#common/enums/payment-status.js';
 import type { OrderCurrency } from '#common/types/order-currency.js';
-import { bigintToNumber } from '#db/bigint.transformer.js';
+import { bigintTransformer } from '#db/transformers/bigint.transformer.js';
 
 @Entity('payments')
 export class Payment {
@@ -32,7 +32,7 @@ export class Payment {
   status!: PaymentStatus;
 
   @ApiProperty({ description: 'Amount in minor units, including VAT' })
-  @Column({ name: 'amount_minor', type: 'bigint', transformer: bigintToNumber })
+  @Column({ name: 'amount_minor', type: 'bigint', transformer: bigintTransformer })
   amountMinor!: number;
 
   @ApiProperty({ enum: ORDER_CURRENCIES })

@@ -2,12 +2,14 @@ import { ApiProperty } from '@nestjs/swagger';
 import { OrderStatus } from '@orders/shared';
 import { Column, CreateDateColumn, Entity, OneToMany, PrimaryGeneratedColumn, type Relation } from 'typeorm';
 
+import { COUPON_CODE_LENGTH } from '#common/constants/coupon-code.js';
 import { DELIVERY_COUNTRIES } from '#common/constants/delivery-countries.js';
 import { ORDER_CURRENCIES } from '#common/constants/order-currencies.js';
 import { PRODUCT_CATEGORIES } from '#common/constants/product-categories.js';
 import type { DeliveryCountry } from '#common/types/delivery-country.js';
 import type { OrderCurrency } from '#common/types/order-currency.js';
 import type { ProductCategory } from '#common/types/product-category.js';
+import { trimEndTransformer } from '#db/transformers/trim-end.transformer.js';
 
 import { OrderItem } from './order-item.entity.js';
 
@@ -34,7 +36,13 @@ export class Order {
   currency!: OrderCurrency;
 
   @ApiProperty({ type: String, nullable: true })
-  @Column({ name: 'coupon_code', type: 'char', length: 10, nullable: true })
+  @Column({
+    name: 'coupon_code',
+    type: 'char',
+    length: COUPON_CODE_LENGTH,
+    nullable: true,
+    transformer: trimEndTransformer,
+  })
   couponCode!: string | null;
 
   @ApiProperty({ enum: PRODUCT_CATEGORIES, nullable: true })

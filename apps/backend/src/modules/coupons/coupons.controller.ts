@@ -15,7 +15,7 @@ export class CouponsController {
 
   @Get()
   @ApiOkResponse({ type: [AvailableCoupon], description: 'Coupons of the customer that are not used yet' })
-  list(@CurrentCustomer() customer: Customer): Promise<AvailableCoupon[]> {
-    return this.couponsService.listAvailable(customer.id);
+  getAvailableCouponList(@CurrentCustomer() customer: Customer): Promise<AvailableCoupon[]> {
+    return this.couponsService.getAvailableCouponList(customer.id);
   }
 }

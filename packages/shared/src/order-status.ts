@@ -18,3 +18,9 @@ export const ALLOWED_TRANSITIONS: Record<OrderStatus, readonly OrderStatus[]> = 
 export function canTransition(from: OrderStatus, to: OrderStatus): boolean {
   return ALLOWED_TRANSITIONS[from].includes(to);
 }
+
+export function transitionSources(to: OrderStatus): OrderStatus[] {
+  return Object.entries(ALLOWED_TRANSITIONS)
+    .filter(([, targets]) => targets.includes(to))
+    .map(([from]) => Number(from) as OrderStatus);
+}

@@ -7,13 +7,13 @@ import { ErrorResponseDto } from '#common/errors/error-response.dto.js';
 
 import { CustomerByEmailPipe } from './customer-by-email.pipe.js';
 
-const CustomerEmail = createParamDecorator((_data: unknown, context: ExecutionContext): string | undefined => {
-  const value = context.switchToHttp().getRequest<IncomingMessage>().headers[CUSTOMER_EMAIL_HEADER];
+const CustomerEmailHeader = createParamDecorator((_data: unknown, context: ExecutionContext): string | undefined => {
+  const headerValue = context.switchToHttp().getRequest<IncomingMessage>().headers[CUSTOMER_EMAIL_HEADER];
 
-  return Array.isArray(value) ? value[0] : value;
+  return Array.isArray(headerValue) ? headerValue[0] : headerValue;
 });
 
-export const CurrentCustomer = (): ParameterDecorator => CustomerEmail(undefined, CustomerByEmailPipe);
+export const CurrentCustomer = (): ParameterDecorator => CustomerEmailHeader(undefined, CustomerByEmailPipe);
 
 export const ApiCustomerHeader = (): ClassDecorator & MethodDecorator =>
   applyDecorators(

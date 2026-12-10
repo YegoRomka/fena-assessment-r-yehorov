@@ -1,8 +1,7 @@
-import { Injectable } from '@nestjs/common';
 import type { EntityManager } from 'typeorm';
 
+import { Message } from '#common/entities/message.entity.js';
 import { MessageStatus } from '#common/enums/message-status.js';
-import { queryRows } from '#db/query.js';
 
 export interface MessageRequest {
   recipient: string;
@@ -11,15 +10,21 @@ export interface MessageRequest {
   idempotencyKey: string;
 }
 
-@Injectable()
 export class MessagesService {
-  async request(manager: EntityManager, message: MessageRequest): Promise<void> {
-    await queryRows(
-      manager,
-      `INSERT INTO messages (idempotency_key, recipient, subject, body, status)
-       VALUES ($1, $2, $3, $4, $5)
-       ON CONFLICT (idempotency_key) DO NOTHING`,
-      [message.idempotencyKey, message.recipient, message.subject, message.body, MessageStatus.Pending],
-    );
+  static async requestMessage(manager: EntityManager, message: MessageRequest): Promise<void> {
+    await manager
+      .createQueryBuilder()
+      .insert()
+      .into(Message)
+      .values({
+        idempotencyKey: message.idempotencyKey,
+        recipient: message.recipient,
+        subject: message.subject,
+        body: message.body,
+        status: MessageStatus.Pending,
+      })
+      .orIgnore()
+      .updateEntity(false)
+      .execute();
   }
 }

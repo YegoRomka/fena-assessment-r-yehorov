@@ -8,10 +8,10 @@ import { DomainError } from '#common/errors/domain-error.js';
 
 @Injectable()
 export class CustomersService {
-  constructor(@InjectRepository(Customer) private readonly customers: Repository<Customer>) {}
+  constructor(@InjectRepository(Customer) private readonly customerRepository: Repository<Customer>) {}
 
-  async getByEmail(email: string): Promise<Customer> {
-    const customer = await this.customers
+  async getCustomerByEmail(email: string): Promise<Customer> {
+    const customer = await this.customerRepository
       .createQueryBuilder('c')
       .where('lower(c.email) = :email', { email: email.trim().toLowerCase() })
       .getOne();

@@ -1,7 +1,7 @@
 import { HttpStatus } from '@nestjs/common';
 import { ErrorCode } from '@orders/shared';
 
-export const ERROR_STATUS: Record<ErrorCode, HttpStatus> = {
+export const HTTP_STATUS_BY_ERROR_CODE: Record<ErrorCode, HttpStatus> = {
   [ErrorCode.ValidationFailed]: HttpStatus.BAD_REQUEST,
   [ErrorCode.CustomerEmailRequired]: HttpStatus.BAD_REQUEST,
   [ErrorCode.CustomerNotFound]: HttpStatus.NOT_FOUND,

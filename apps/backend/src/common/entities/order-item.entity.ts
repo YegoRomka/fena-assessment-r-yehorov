@@ -3,7 +3,7 @@ import { Column, Entity, JoinColumn, ManyToOne, PrimaryColumn, type Relation } f
 
 import { PRODUCT_CATEGORIES } from '#common/constants/product-categories.js';
 import type { ProductCategory } from '#common/types/product-category.js';
-import { bigintToNumber } from '#db/bigint.transformer.js';
+import { bigintTransformer } from '#db/transformers/bigint.transformer.js';
 
 import { Order } from './order.entity.js';
 
@@ -30,7 +30,7 @@ export class OrderItem {
   quantity!: number;
 
   @ApiProperty({ description: 'Unit price in minor units, excluding VAT, at the time of ordering', example: 45000 })
-  @Column({ name: 'price_minor', type: 'bigint', transformer: bigintToNumber })
+  @Column({ name: 'price_minor', type: 'bigint', transformer: bigintTransformer })
   priceMinor!: number;
 
   @ApiHideProperty()

@@ -45,4 +45,19 @@ export default tseslint.config(
       ],
     },
   },
+  {
+    rules: {
+      'class-methods-use-this': 'off',
+      '@typescript-eslint/class-methods-use-this': [
+        'error',
+        { ignoreClassesThatImplementAnInterface: 'public-fields' },
+      ],
+    },
+  },
+  {
+    files: ['**/*.controller.ts'],
+    rules: {
+      '@typescript-eslint/class-methods-use-this': 'off',
+    },
+  },
 );

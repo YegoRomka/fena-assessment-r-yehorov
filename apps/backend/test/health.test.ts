@@ -7,16 +7,18 @@ import { after, before, describe, it } from 'node:test';
 import type { INestApplication } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 
-import { HealthModule } from '#modules/health/health.module.js';
+import { AppModule } from '#modules/app.module.js';
 
 import { configureApp } from '../src/app.setup.js';
+import { prepareTestDatabase } from './test-database.js';
 
 describe('health API', () => {
   let app: INestApplication;
   let baseUrl: string;
 
   before(async () => {
-    app = await NestFactory.create(HealthModule, { logger: false });
+    process.env.DATABASE_URL = await prepareTestDatabase();
+    app = await NestFactory.create(AppModule, { logger: false });
     configureApp(app);
     await app.listen(0);
 
@@ -29,10 +31,14 @@ describe('health API', () => {
     await app?.close();
   });
 
-  it('reports that the service is up', async () => {
+  it('reports that the service and the database are up', async () => {
     const response = await fetch(`${baseUrl}/health`);
 
     assert.equal(response.status, 200);
-    assert.deepEqual(await response.json(), { status: 'ok' });
+
+    const body = (await response.json()) as { status: string; info: { database: { status: string } } };
+
+    assert.equal(body.status, 'ok');
+    assert.equal(body.info.database.status, 'up');
   });
 });

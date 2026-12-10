@@ -1,17 +1,18 @@
 import { Controller, Get } from '@nestjs/common';
-import { ApiOkResponse, ApiProperty, ApiTags } from '@nestjs/swagger';
-
-class HealthResponse {
-  @ApiProperty({ enum: ['ok'] })
-  status!: 'ok';
-}
+import { ApiTags } from '@nestjs/swagger';
+import { HealthCheck, HealthCheckService, TypeOrmHealthIndicator } from '@nestjs/terminus';
 
 @ApiTags('health')
 @Controller('health')
 export class HealthController {
+  constructor(
+    private readonly healthCheckService: HealthCheckService,
+    private readonly typeOrmHealthIndicator: TypeOrmHealthIndicator,
+  ) {}
+
   @Get()
-  @ApiOkResponse({ type: HealthResponse, description: 'The process is up and serving requests' })
-  check(): HealthResponse {
-    return { status: 'ok' };
+  @HealthCheck()
+  getHealthStatus(): ReturnType<HealthCheckService['check']> {
+    return this.healthCheckService.check([() => this.typeOrmHealthIndicator.pingCheck('database')]);
   }
 }

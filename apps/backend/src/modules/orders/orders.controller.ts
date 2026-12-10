@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post, Put } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Post, Put } from '@nestjs/common';
 import {
   ApiConflictResponse,
   ApiCreatedResponse,
@@ -6,21 +6,20 @@ import {
   ApiTags,
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
-import { ErrorCode } from '@orders/shared';
 
+import { OrderIdParam } from '#common/decorators/uuid-param.js';
 import type { Customer } from '#common/entities/customer.entity.js';
-import { DomainError } from '#common/errors/domain-error.js';
 import { ErrorResponseDto } from '#common/errors/error-response.dto.js';
 import { ApiCustomerHeader, CurrentCustomer } from '#modules/customers/current-customer.decorator.js';
 
-import { CreateOrderBody, OrderDetails, OrderItemsBody, OrderSummary, SetCouponBody } from './orders.dto.js';
+import {
+  ApplyOrderCouponBody,
+  CreateOrderBody,
+  OrderDetails,
+  OrderSummary,
+  ReplaceOrderItemsBody,
+} from './orders.dto.js';
 import { OrdersService } from './orders.service.js';
-
-const OrderId = (): ParameterDecorator =>
-  Param(
-    'id',
-    new ParseUUIDPipe({ exceptionFactory: () => new DomainError(ErrorCode.OrderNotFound, 'Order not found') }),
-  );
 
 @ApiTags('orders')
 @ApiCustomerHeader()
@@ -32,57 +31,57 @@ export class OrdersController {
   @ApiCreatedResponse({ type: OrderDetails })
   @ApiConflictResponse({ type: ErrorResponseDto, description: 'INSUFFICIENT_STOCK, COUPON_ALREADY_USED' })
   @ApiUnprocessableEntityResponse({ type: ErrorResponseDto, description: 'PRODUCT_PRICE_UNAVAILABLE' })
-  create(@CurrentCustomer() customer: Customer, @Body() body: CreateOrderBody): Promise<OrderDetails> {
-    return this.ordersService.create(customer, body);
+  createOrder(@CurrentCustomer() customer: Customer, @Body() body: CreateOrderBody): Promise<OrderDetails> {
+    return this.ordersService.createOrder(customer, body);
   }
 
   @Get()
   @ApiOkResponse({ type: [OrderSummary], description: 'New orders first, then the rest; newest first in each group' })
-  list(@CurrentCustomer() customer: Customer): Promise<OrderSummary[]> {
-    return this.ordersService.list(customer);
+  getCustomerOrderList(@CurrentCustomer() customer: Customer): Promise<OrderSummary[]> {
+    return this.ordersService.getCustomerOrderList(customer);
   }
 
-  @Get(':id')
+  @Get(':orderId')
   @ApiOkResponse({ type: OrderDetails })
-  get(@CurrentCustomer() customer: Customer, @OrderId() id: string): Promise<OrderDetails> {
-    return this.ordersService.get(customer, id);
+  getOrderDetails(@CurrentCustomer() customer: Customer, @OrderIdParam() orderId: string): Promise<OrderDetails> {
+    return this.ordersService.getOrderDetails(customer, orderId);
   }
 
-  @Put(':id/items')
+  @Put(':orderId/items')
   @ApiOkResponse({ type: OrderDetails, description: 'Replaces all items of a new order' })
   @ApiConflictResponse({ type: ErrorResponseDto, description: 'ORDER_NOT_EDITABLE, INSUFFICIENT_STOCK' })
   @ApiUnprocessableEntityResponse({ type: ErrorResponseDto, description: 'PRODUCT_PRICE_UNAVAILABLE' })
-  replaceItems(
+  replaceOrderItems(
     @CurrentCustomer() customer: Customer,
-    @OrderId() id: string,
-    @Body() body: OrderItemsBody,
+    @OrderIdParam() orderId: string,
+    @Body() body: ReplaceOrderItemsBody,
   ): Promise<OrderDetails> {
-    return this.ordersService.replaceItems(customer, id, body);
+    return this.ordersService.replaceOrderItems(customer, orderId, body);
   }
 
-  @Put(':id/coupon')
+  @Put(':orderId/coupon')
   @ApiOkResponse({ type: OrderDetails, description: 'Applies or replaces the coupon; the previous one is returned' })
   @ApiConflictResponse({ type: ErrorResponseDto, description: 'ORDER_NOT_EDITABLE, COUPON_ALREADY_USED' })
-  setCoupon(
+  applyOrderCoupon(
     @CurrentCustomer() customer: Customer,
-    @OrderId() id: string,
-    @Body() body: SetCouponBody,
+    @OrderIdParam() orderId: string,
+    @Body() body: ApplyOrderCouponBody,
   ): Promise<OrderDetails> {
-    return this.ordersService.setCoupon(customer, id, body);
+    return this.ordersService.applyOrderCoupon(customer, orderId, body);
   }
 
-  @Delete(':id/coupon')
+  @Delete(':orderId/coupon')
   @ApiOkResponse({ type: OrderDetails, description: 'Removes the coupon and returns it to the customer' })
   @ApiConflictResponse({ type: ErrorResponseDto, description: 'ORDER_NOT_EDITABLE' })
-  removeCoupon(@CurrentCustomer() customer: Customer, @OrderId() id: string): Promise<OrderDetails> {
-    return this.ordersService.removeCoupon(customer, id);
+  removeOrderCoupon(@CurrentCustomer() customer: Customer, @OrderIdParam() orderId: string): Promise<OrderDetails> {
+    return this.ordersService.removeOrderCoupon(customer, orderId);
   }
 
-  @Post(':id/cancel')
+  @Post(':orderId/cancel')
   @HttpCode(HttpStatus.OK)
   @ApiOkResponse({ type: OrderDetails })
   @ApiConflictResponse({ type: ErrorResponseDto, description: 'INVALID_STATUS_TRANSITION' })
-  cancel(@CurrentCustomer() customer: Customer, @OrderId() id: string): Promise<OrderDetails> {
-    return this.ordersService.cancel(customer, id);
+  cancelOrder(@CurrentCustomer() customer: Customer, @OrderIdParam() orderId: string): Promise<OrderDetails> {
+    return this.ordersService.cancelOrder(customer, orderId);
   }
 }

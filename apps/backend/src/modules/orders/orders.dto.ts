@@ -16,6 +16,7 @@ import {
   ValidateNested,
 } from 'class-validator';
 
+import { COUPON_CODE_LENGTH } from '#common/constants/coupon-code.js';
 import { DELIVERY_COUNTRIES } from '#common/constants/delivery-countries.js';
 import { ORDER_CURRENCIES } from '#common/constants/order-currencies.js';
 import { PRODUCT_CATEGORIES } from '#common/constants/product-categories.js';
@@ -23,35 +24,34 @@ import type { DeliveryCountry } from '#common/types/delivery-country.js';
 import type { OrderCurrency } from '#common/types/order-currency.js';
 import type { ProductCategory } from '#common/types/product-category.js';
 
-export const MAX_ORDER_LINES = 100;
-export const MAX_LINE_QUANTITY = 10_000;
-const COUPON_CODE_LENGTH = 10;
+const MAX_ORDER_ITEMS = 100;
+const MAX_ORDER_ITEM_QUANTITY = 10_000;
 
-export class OrderLineInput {
+export class OrderItemInput {
   @ApiProperty({ example: 'P001' })
   @IsString()
   @IsNotEmpty()
   productId!: string;
 
-  @ApiProperty({ minimum: 1, maximum: MAX_LINE_QUANTITY, example: 1 })
+  @ApiProperty({ minimum: 1, maximum: MAX_ORDER_ITEM_QUANTITY, example: 1 })
   @IsInt()
   @Min(1)
-  @Max(MAX_LINE_QUANTITY)
+  @Max(MAX_ORDER_ITEM_QUANTITY)
   quantity!: number;
 }
 
-export class OrderItemsBody {
-  @ApiProperty({ type: () => [OrderLineInput], minItems: 1, maxItems: MAX_ORDER_LINES })
+export class ReplaceOrderItemsBody {
+  @ApiProperty({ type: () => [OrderItemInput], minItems: 1, maxItems: MAX_ORDER_ITEMS })
   @IsArray()
   @ArrayMinSize(1)
-  @ArrayMaxSize(MAX_ORDER_LINES)
-  @ArrayUnique((line: OrderLineInput) => line.productId, { message: 'items must not repeat a product' })
+  @ArrayMaxSize(MAX_ORDER_ITEMS)
+  @ArrayUnique((item: OrderItemInput) => item.productId, { message: 'items must not repeat a product' })
   @ValidateNested({ each: true })
-  @Type(() => OrderLineInput)
-  items!: OrderLineInput[];
+  @Type(() => OrderItemInput)
+  items!: OrderItemInput[];
 }
 
-export class CreateOrderBody extends OrderItemsBody {
+export class CreateOrderBody extends ReplaceOrderItemsBody {
   @ApiPropertyOptional({ example: 'ALLITEMS10', maxLength: COUPON_CODE_LENGTH })
   @IsOptional()
   @IsString()
@@ -60,15 +60,15 @@ export class CreateOrderBody extends OrderItemsBody {
   couponCode?: string;
 }
 
-export class SetCouponBody {
+export class ApplyOrderCouponBody {
   @ApiProperty({ example: 'ALLITEMS10', maxLength: COUPON_CODE_LENGTH })
   @IsString()
   @IsNotEmpty()
   @MaxLength(COUPON_CODE_LENGTH)
-  code!: string;
+  couponCode!: string;
 }
 
-export class OrderLineView {
+export class OrderItemView {
   @ApiProperty({ example: 'P001' })
   productId!: string;
 
@@ -155,8 +155,8 @@ export class OrderDetails {
   @ApiProperty({ type: () => OrderCouponView, nullable: true })
   coupon!: OrderCouponView | null;
 
-  @ApiProperty({ type: () => [OrderLineView] })
-  items!: OrderLineView[];
+  @ApiProperty({ type: () => [OrderItemView] })
+  items!: OrderItemView[];
 
   @ApiProperty({ type: () => OrderTotals })
   totals!: OrderTotals;

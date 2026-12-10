@@ -6,7 +6,7 @@ import { Repository, type EntityManager } from 'typeorm';
 import { Coupon } from '#common/entities/coupon.entity.js';
 import { DomainError } from '#common/errors/domain-error.js';
 import type { ProductCategory } from '#common/types/product-category.js';
-import { queryRows } from '#db/query.js';
+import { trimEnd } from '#db/transformers/trim-end.transformer.js';
 
 import type { AvailableCoupon } from './coupons.dto.js';
 
@@ -16,7 +16,7 @@ export interface RedeemedCoupon {
   category: ProductCategory | null;
 }
 
-interface CouponRow {
+interface RedeemedCouponRow {
   code: string;
   discount_percentage: number;
   category: ProductCategory | null;
@@ -24,40 +24,45 @@ interface CouponRow {
 
 @Injectable()
 export class CouponsService {
-  constructor(@InjectRepository(Coupon) private readonly coupons: Repository<Coupon>) {}
+  constructor(@InjectRepository(Coupon) private readonly couponRepository: Repository<Coupon>) {}
 
-  listAvailable(customerId: string): Promise<AvailableCoupon[]> {
-    return this.coupons.find({
+  getAvailableCouponList(customerId: string): Promise<AvailableCoupon[]> {
+    return this.couponRepository.find({
       select: { code: true, discountPercentage: true, category: true },
       where: { customerId, expired: false },
       order: { code: 'ASC' },
     });
   }
 
-  async redeem(manager: EntityManager, customerId: string, code: string): Promise<RedeemedCoupon> {
-    const [row] = await queryRows<CouponRow>(
-      manager,
-      `UPDATE coupons SET expired = true
-       WHERE customer_id = $1 AND code = $2 AND NOT expired
-       RETURNING code, discount_percentage, category`,
-      [customerId, code],
-    );
-    if (row) {
-      return { code: row.code.trimEnd(), discountPercentage: row.discount_percentage, category: row.category };
+  static async redeemCoupon(manager: EntityManager, customerId: string, code: string): Promise<RedeemedCoupon> {
+    const updateResult = await manager
+      .createQueryBuilder()
+      .update(Coupon)
+      .set({ expired: true })
+      .where({ customerId, code, expired: false })
+      .returning(['code', 'discountPercentage', 'category'])
+      .updateEntity(false)
+      .execute();
+    const [redeemedCoupon] = updateResult.raw as RedeemedCouponRow[];
+
+    if (redeemedCoupon) {
+      return {
+        code: trimEnd(redeemedCoupon.code),
+        discountPercentage: redeemedCoupon.discount_percentage,
+        category: redeemedCoupon.category,
+      };
     }
 
-    const exists = await manager.existsBy(Coupon, { customerId, code });
-    if (exists) {
+    const couponExists = await manager.existsBy(Coupon, { customerId, code });
+
+    if (couponExists) {
       throw new DomainError(ErrorCode.CouponAlreadyUsed, `Coupon ${code} is already used`);
     }
 
     throw new DomainError(ErrorCode.CouponNotFound, `Coupon ${code} not found`);
   }
 
-  async release(manager: EntityManager, customerId: string, code: string): Promise<void> {
-    await queryRows(manager, `UPDATE coupons SET expired = false WHERE customer_id = $1 AND code = $2 AND expired`, [
-      customerId,
-      code,
-    ]);
+  static async releaseCoupon(manager: EntityManager, customerId: string, code: string): Promise<void> {
+    await manager.update(Coupon, { customerId, code, expired: true }, { expired: false });
   }
 }

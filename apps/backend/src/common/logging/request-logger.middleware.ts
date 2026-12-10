@@ -1,22 +1,25 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { Logger } from '@nestjs/common';
+import { HttpStatus, Logger } from '@nestjs/common';
 
 const logger = new Logger('HTTP');
 
-export function requestLogger(req: IncomingMessage, res: ServerResponse, next: () => void): void {
+export function logHttpRequest(request: IncomingMessage, response: ServerResponse, next: () => void): void {
   const startedAt = process.hrtime.bigint();
-  const url = (req as IncomingMessage & { originalUrl?: string }).originalUrl ?? req.url;
+  const url = (request as IncomingMessage & { originalUrl?: string }).originalUrl ?? request.url;
 
-  res.on('finish', () => {
+  response.on('finish', () => {
     const durationMs = Number(process.hrtime.bigint() - startedAt) / 1e6;
-    const line = `${req.method} ${url} ${res.statusCode} ${durationMs.toFixed(1)}ms`;
-    if (res.statusCode >= 500) {
-      logger.error(line);
-    } else if (res.statusCode >= 400) {
-      logger.warn(line);
+    const responseStatus = response.statusCode as HttpStatus;
+    const logLine = `${request.method} ${url} ${responseStatus} ${durationMs.toFixed(1)}ms`;
+
+    if (responseStatus >= HttpStatus.INTERNAL_SERVER_ERROR) {
+      logger.error(logLine);
+    } else if (responseStatus >= HttpStatus.BAD_REQUEST) {
+      logger.warn(logLine);
     } else {
-      logger.log(line);
+      logger.log(logLine);
     }
   });
+
   next();
 }

@@ -1,10 +1,10 @@
 import { Injectable, Logger, type BeforeApplicationShutdown, type OnApplicationBootstrap } from '@nestjs/common';
-import { DataSource, type EntityManager } from 'typeorm';
+import { DataSource, Raw, type EntityManager } from 'typeorm';
 
+import { Message } from '#common/entities/message.entity.js';
 import { MessageStatus } from '#common/enums/message-status.js';
-import { queryRows } from '#db/query.js';
 
-import { MailProvider, type OutgoingMail, type SendResult } from './mail-provider.js';
+import { MailProvider, type MailSendResult } from './mail-provider.js';
 import {
   MESSAGES_BATCH_SIZE,
   MESSAGES_MAX_ATTEMPTS,
@@ -12,11 +12,7 @@ import {
   MESSAGES_RETRY_BASE_DELAY_SECONDS,
 } from './messages.constants.js';
 
-interface DueMessage extends OutgoingMail {
-  attempts: number;
-}
-
-interface BatchSummary {
+interface DispatchSummary {
   sent: number;
   retried: number;
   failed: number;
@@ -25,31 +21,32 @@ interface BatchSummary {
 @Injectable()
 export class MessagesDispatcher implements OnApplicationBootstrap, BeforeApplicationShutdown {
   private readonly logger = new Logger(MessagesDispatcher.name);
-  private timer: NodeJS.Timeout | null = null;
-  private running: Promise<void> | null = null;
-  private stopped = false;
+  private nextBatchTimer: NodeJS.Timeout | null = null;
+  private runningBatch: Promise<void> | null = null;
+  private isStopped = false;
 
   constructor(
     private readonly dataSource: DataSource,
-    private readonly mail: MailProvider,
+    private readonly mailProvider: MailProvider,
   ) {}
 
   onApplicationBootstrap(): void {
     this.logger.log(`Polling every ${MESSAGES_POLL_INTERVAL_MS / 1000}s, batch size ${MESSAGES_BATCH_SIZE}`);
-    this.tick();
+    this.runBatchAndScheduleNext();
   }
 
   async beforeApplicationShutdown(): Promise<void> {
-    this.stopped = true;
-    if (this.timer) {
-      clearTimeout(this.timer);
+    this.isStopped = true;
+
+    if (this.nextBatchTimer) {
+      clearTimeout(this.nextBatchTimer);
     }
 
-    await this.running;
+    await this.runningBatch;
   }
 
-  private tick(): void {
-    this.running = this.dispatchBatch()
+  private runBatchAndScheduleNext(): void {
+    this.runningBatch = this.dispatchPendingMessages()
       .then((summary) => {
         if (summary.sent + summary.retried + summary.failed > 0) {
           this.logger.log(`Sent ${summary.sent}, retried ${summary.retried}, failed ${summary.failed}`);
@@ -59,76 +56,84 @@ export class MessagesDispatcher implements OnApplicationBootstrap, BeforeApplica
         this.logger.error(error instanceof Error ? (error.stack ?? error.message) : String(error));
       })
       .finally(() => {
-        this.running = null;
-        if (!this.stopped) {
-          this.timer = setTimeout(() => this.tick(), MESSAGES_POLL_INTERVAL_MS);
+        this.runningBatch = null;
+
+        if (!this.isStopped) {
+          this.nextBatchTimer = setTimeout(() => this.runBatchAndScheduleNext(), MESSAGES_POLL_INTERVAL_MS);
         }
       });
   }
 
-  async dispatchBatch(): Promise<BatchSummary> {
+  async dispatchPendingMessages(): Promise<DispatchSummary> {
     return this.dataSource.transaction(async (manager) => {
-      const messages = await queryRows<DueMessage>(
-        manager,
-        `SELECT id, recipient, subject, body, attempts FROM messages
-         WHERE status = $1 AND next_attempt_at <= now()
-         ORDER BY next_attempt_at
-         LIMIT $2
-         FOR UPDATE SKIP LOCKED`,
-        [MessageStatus.Pending, MESSAGES_BATCH_SIZE],
-      );
-      const summary: BatchSummary = { sent: 0, retried: 0, failed: 0 };
+      const pendingMessages = await manager.find(Message, {
+        select: { id: true, recipient: true, subject: true, body: true, attempts: true },
+        where: { status: MessageStatus.Pending, nextAttemptAt: Raw((column) => `${column} <= now()`) },
+        order: { nextAttemptAt: 'ASC' },
+        take: MESSAGES_BATCH_SIZE,
+        lock: { mode: 'pessimistic_write', onLocked: 'skip_locked' },
+      });
+      const summary: DispatchSummary = { sent: 0, retried: 0, failed: 0 };
 
-      for (const message of messages) {
-        const result = await this.send(message);
-        const outcome = await this.record(manager, message, result);
+      for (const message of pendingMessages) {
+        const sendResult = await this.trySendMessage(message);
+        const sendOutcome = await MessagesDispatcher.recordSendResult(manager, message, sendResult);
 
-        summary[outcome] += 1;
+        summary[sendOutcome] += 1;
       }
 
       return summary;
     });
   }
 
-  private async send(message: DueMessage): Promise<SendResult> {
+  private async trySendMessage(message: Message): Promise<MailSendResult> {
     try {
-      return await this.mail.send(message);
+      return await this.mailProvider.sendMail(message);
     } catch (error) {
       return { ok: false, permanent: false, error: error instanceof Error ? error.message : String(error) };
     }
   }
 
-  private async record(manager: EntityManager, message: DueMessage, result: SendResult): Promise<keyof BatchSummary> {
-    if (result.ok) {
-      await queryRows(
-        manager,
-        `UPDATE messages SET status = $2, attempts = attempts + 1, sent_at = now(), last_error = NULL WHERE id = $1`,
-        [message.id, MessageStatus.Sent],
+  private static async recordSendResult(
+    manager: EntityManager,
+    message: Message,
+    sendResult: MailSendResult,
+  ): Promise<keyof DispatchSummary> {
+    if (sendResult.ok) {
+      await manager.update(
+        Message,
+        { id: message.id },
+        { status: MessageStatus.Sent, attempts: () => 'attempts + 1', sentAt: () => 'now()', lastError: null },
       );
 
       return 'sent';
     }
 
-    const attempts = message.attempts + 1;
-    if (result.permanent || attempts >= MESSAGES_MAX_ATTEMPTS) {
-      await queryRows(
-        manager,
-        `UPDATE messages SET status = $2, attempts = attempts + 1, last_error = $3 WHERE id = $1`,
-        [message.id, MessageStatus.Failed, result.error],
+    const attemptNumber = message.attempts + 1;
+
+    if (sendResult.permanent || attemptNumber >= MESSAGES_MAX_ATTEMPTS) {
+      await manager.update(
+        Message,
+        { id: message.id },
+        { status: MessageStatus.Failed, attempts: () => 'attempts + 1', lastError: sendResult.error },
       );
 
       return 'failed';
     }
 
-    const delaySeconds = MESSAGES_RETRY_BASE_DELAY_SECONDS * 2 ** (attempts - 1);
+    const delaySeconds = MESSAGES_RETRY_BASE_DELAY_SECONDS * 2 ** (attemptNumber - 1);
 
-    await queryRows(
-      manager,
-      `UPDATE messages
-       SET attempts = attempts + 1, last_error = $2, next_attempt_at = now() + make_interval(secs => $3)
-       WHERE id = $1`,
-      [message.id, result.error, delaySeconds],
-    );
+    await manager
+      .createQueryBuilder()
+      .update(Message)
+      .set({
+        attempts: () => 'attempts + 1',
+        lastError: sendResult.error,
+        nextAttemptAt: () => 'now() + make_interval(secs => :delaySeconds)',
+      })
+      .where({ id: message.id })
+      .setParameter('delaySeconds', delaySeconds)
+      .execute();
 
     return 'retried';
   }

@@ -3,7 +3,7 @@ import { Column, Entity, PrimaryColumn } from 'typeorm';
 
 import { PRODUCT_CATEGORIES } from '#common/constants/product-categories.js';
 import type { ProductCategory } from '#common/types/product-category.js';
-import { bigintToNumber } from '#db/bigint.transformer.js';
+import { bigintTransformer } from '#db/transformers/bigint.transformer.js';
 
 @Entity('products')
 export class Product {
@@ -32,10 +32,10 @@ export class Product {
   category!: ProductCategory;
 
   @ApiProperty({ type: Number, nullable: true, description: 'Price in GBP minor units, excluding VAT', example: 45000 })
-  @Column({ name: 'gbp_minor', type: 'bigint', nullable: true, transformer: bigintToNumber })
+  @Column({ name: 'gbp_minor', type: 'bigint', nullable: true, transformer: bigintTransformer })
   gbpMinor!: number | null;
 
   @ApiProperty({ type: Number, nullable: true, description: 'Price in EUR minor units, excluding VAT', example: 52000 })
-  @Column({ name: 'eur_minor', type: 'bigint', nullable: true, transformer: bigintToNumber })
+  @Column({ name: 'eur_minor', type: 'bigint', nullable: true, transformer: bigintTransformer })
   eurMinor!: number | null;
 }

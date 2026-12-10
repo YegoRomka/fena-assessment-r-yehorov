@@ -2,52 +2,36 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { Injectable } from '@nestjs/common';
 
-import { findRepoRoot } from '#config/repo-root.js';
+import { escapeHtml } from '#common/helpers/escape-html.js';
+import { getMockMailConfig } from '#config/mail.js';
 
-import { MailProvider, type OutgoingMail, type SendResult } from './mail-provider.js';
-
-const FAILURE_MODES = ['none', 'temporary', 'permanent', 'random'] as const;
-
-type FailureMode = (typeof FAILURE_MODES)[number];
-
-function readFailureMode(): FailureMode {
-  const value = process.env.MOCK_MAIL_FAILURE ?? 'none';
-  if (!FAILURE_MODES.includes(value as FailureMode)) {
-    throw new Error(`MOCK_MAIL_FAILURE must be one of ${FAILURE_MODES.join(', ')}`);
-  }
-
-  return value as FailureMode;
-}
-
-function escapeHtml(value: string): string {
-  return value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
-}
+import { MailProvider, type MailSendResult, type OutgoingMail } from './mail-provider.js';
 
 @Injectable()
 export class MockMailProvider extends MailProvider {
-  private readonly outboxDir = process.env.MAIL_OUTBOX_DIR ?? join(findRepoRoot(), 'var', 'mail');
-  private readonly failureMode = readFailureMode();
+  private readonly config = getMockMailConfig();
 
-  async send(mail: OutgoingMail): Promise<SendResult> {
-    const failure = this.simulatedFailure();
-    if (failure) {
-      return failure;
+  async sendMail(mail: OutgoingMail): Promise<MailSendResult> {
+    const simulatedFailure = this.getSimulatedFailure();
+
+    if (simulatedFailure) {
+      return simulatedFailure;
     }
 
-    const html = [
+    const mailHtml = [
       '<!doctype html>',
       `<html><head><meta charset="utf-8"><title>${escapeHtml(mail.subject)}</title></head>`,
       `<body><p>To: ${escapeHtml(mail.recipient)}</p>${mail.body}</body></html>`,
     ].join('\n');
 
-    await mkdir(this.outboxDir, { recursive: true });
-    await writeFile(join(this.outboxDir, `${mail.id}.html`), html);
+    await mkdir(this.config.outboxDir, { recursive: true });
+    await writeFile(join(this.config.outboxDir, `${mail.id}.html`), mailHtml);
 
     return { ok: true };
   }
 
-  private simulatedFailure(): SendResult | null {
-    switch (this.failureMode) {
+  private getSimulatedFailure(): MailSendResult | null {
+    switch (this.config.failureMode) {
       case 'temporary':
         return { ok: false, permanent: false, error: 'Simulated temporary failure' };
       case 'permanent':

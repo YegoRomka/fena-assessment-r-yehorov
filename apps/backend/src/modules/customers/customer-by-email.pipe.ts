@@ -8,13 +8,13 @@ import { CustomersService } from './customers.service.js';
 
 @Injectable()
 export class CustomerByEmailPipe implements PipeTransform<string | undefined, Promise<Customer>> {
-  constructor(private readonly customers: CustomersService) {}
+  constructor(private readonly customersService: CustomersService) {}
 
   transform(email: string | undefined): Promise<Customer> {
     if (!email?.trim()) {
       throw new DomainError(ErrorCode.CustomerEmailRequired, 'Customer email header is required');
     }
 
-    return this.customers.getByEmail(email);
+    return this.customersService.getCustomerByEmail(email);
   }
 }

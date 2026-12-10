@@ -34,6 +34,11 @@ Orders module for an e-commerce assessment (UK and Ireland market). Full brief: 
 - Inside the same folder and its subfolders, use `./`.
 - An alias resolves to `src` for TypeScript (`types` condition) and to `dist/src` for Node (`default` condition).
 
+## Class methods
+
+- A method that does not use `this` is either `static` or a function in the `helpers` folder of its module (`src/modules/{module-name}/helpers`). Enforced by `@typescript-eslint/class-methods-use-this`; controllers and members required by an interface (for example migrations) are exempt.
+- `static` when only its own class uses it; `helpers` when several classes of the module use it.
+
 ## Migrations
 
 - One migration per operation. Creating tables and filling lookup tables are separate migrations.

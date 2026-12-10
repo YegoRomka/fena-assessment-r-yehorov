@@ -1,16 +1,18 @@
 import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
-export function findRepoRoot(start = process.cwd()): string {
-  let dir = start;
-  while (!existsSync(join(dir, 'pnpm-workspace.yaml'))) {
-    const parent = dirname(dir);
-    if (parent === dir) {
-      throw new Error(`Repository root not found from ${start}`);
+export function findRepoRoot(startDir = process.cwd()): string {
+  let currentDir = startDir;
+
+  while (!existsSync(join(currentDir, 'pnpm-workspace.yaml'))) {
+    const parentDir = dirname(currentDir);
+
+    if (parentDir === currentDir) {
+      throw new Error(`Repository root not found from ${startDir}`);
     }
 
-    dir = parent;
+    currentDir = parentDir;
   }
 
-  return dir;
+  return currentDir;
 }

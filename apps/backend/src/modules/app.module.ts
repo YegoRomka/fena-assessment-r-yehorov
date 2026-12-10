@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 
-import { dataSourceOptions } from '#db/data-source.js';
+import { getDataSourceOptions } from '#db/data-source.js';
 
 import { CouponsModule } from './coupons/coupons.module.js';
 import { HealthModule } from './health/health.module.js';
@@ -10,7 +10,7 @@ import { ProductsModule } from './products/products.module.js';
 
 @Module({
   imports: [
-    TypeOrmModule.forRootAsync({ useFactory: () => dataSourceOptions() }),
+    TypeOrmModule.forRootAsync({ useFactory: () => getDataSourceOptions() }),
     HealthModule,
     ProductsModule,
     CouponsModule,

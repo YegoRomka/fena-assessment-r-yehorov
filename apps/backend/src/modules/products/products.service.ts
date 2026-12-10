@@ -10,10 +10,10 @@ import type { ProductPage } from './products.dto.js';
 
 @Injectable()
 export class ProductsService {
-  constructor(@InjectRepository(Product) private readonly products: Repository<Product>) {}
+  constructor(@InjectRepository(Product) private readonly productRepository: Repository<Product>) {}
 
-  async list(page: number, limit: number): Promise<ProductPage> {
-    const [items, total] = await this.products.findAndCount({
+  async getProductListPage(page: number, limit: number): Promise<ProductPage> {
+    const [items, total] = await this.productRepository.findAndCount({
       select: { id: true, name: true },
       order: { id: 'ASC' },
       skip: (page - 1) * limit,
@@ -23,10 +23,11 @@ export class ProductsService {
     return { items, total, page, limit };
   }
 
-  async get(id: string): Promise<Product> {
-    const product = await this.products.findOneBy({ id });
+  async getProductById(productId: string): Promise<Product> {
+    const product = await this.productRepository.findOneBy({ id: productId });
+
     if (!product) {
-      throw new DomainError(ErrorCode.ProductNotFound, `Product ${id} not found`);
+      throw new DomainError(ErrorCode.ProductNotFound, `Product ${productId} not found`);
     }
 
     return product;

@@ -3,21 +3,21 @@ import { HttpAdapterHost } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 
 import { AllExceptionsFilter } from '#common/errors/all-exceptions.filter.js';
-import { validationExceptionFactory } from '#common/errors/validation-exception.factory.js';
-import { requestLogger } from '#common/logging/request-logger.middleware.js';
+import { getValidationFailedError } from '#common/errors/validation-exception.factory.js';
+import { logHttpRequest } from '#common/logging/request-logger.middleware.js';
 
 export const API_PREFIX = 'api';
 export const SWAGGER_PATH = `${API_PREFIX}/docs`;
 
 export function configureApp(app: INestApplication): void {
-  app.use(requestLogger);
+  app.use(logHttpRequest);
   app.setGlobalPrefix(API_PREFIX);
   app.useGlobalPipes(
     new ValidationPipe({
       transform: true,
       whitelist: true,
       forbidNonWhitelisted: true,
-      exceptionFactory: validationExceptionFactory,
+      exceptionFactory: getValidationFailedError,
     }),
   );
   app.useGlobalFilters(new AllExceptionsFilter(app.get(HttpAdapterHost)));

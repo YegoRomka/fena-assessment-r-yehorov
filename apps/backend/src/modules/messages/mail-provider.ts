@@ -5,8 +5,8 @@ export interface OutgoingMail {
   body: string;
 }
 
-export type SendResult = { ok: true } | { ok: false; permanent: boolean; error: string };
+export type MailSendResult = { ok: true } | { ok: false; permanent: boolean; error: string };
 
 export abstract class MailProvider {
-  abstract send(mail: OutgoingMail): Promise<SendResult>;
+  abstract sendMail(mail: OutgoingMail): Promise<MailSendResult>;
 }

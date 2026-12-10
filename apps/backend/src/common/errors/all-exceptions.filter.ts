@@ -3,41 +3,44 @@ import type { HttpAdapterHost } from '@nestjs/core';
 import { ErrorCode, type ErrorResponse } from '@orders/shared';
 
 import { DomainError } from './domain-error.js';
-import { ERROR_STATUS } from './error-status.js';
+import { HTTP_STATUS_BY_ERROR_CODE } from './error-status.js';
 
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
   private readonly logger = new Logger('Exceptions');
 
-  constructor(private readonly adapterHost: HttpAdapterHost) {}
+  constructor(private readonly httpAdapterHost: HttpAdapterHost) {}
 
   catch(exception: unknown, host: ArgumentsHost): void {
-    const [status, body] = this.toResponse(exception);
-    if (status >= 500) {
+    const [responseStatus, responseBody] = AllExceptionsFilter.toErrorResponse(exception);
+
+    if (responseStatus >= HttpStatus.INTERNAL_SERVER_ERROR) {
       this.logger.error(exception instanceof Error ? (exception.stack ?? exception.message) : String(exception));
     }
 
-    this.adapterHost.httpAdapter.reply(host.switchToHttp().getResponse(), body, status);
+    this.httpAdapterHost.httpAdapter.reply(host.switchToHttp().getResponse(), responseBody, responseStatus);
   }
 
-  private toResponse(exception: unknown): [number, ErrorResponse] {
+  private static toErrorResponse(exception: unknown): [HttpStatus, ErrorResponse] {
     if (exception instanceof DomainError) {
-      const body: ErrorResponse = { code: exception.code, message: exception.message };
+      const responseBody: ErrorResponse = { code: exception.code, message: exception.message };
+
       if (exception.details !== undefined) {
-        body.details = exception.details;
+        responseBody.details = exception.details;
       }
 
-      return [ERROR_STATUS[exception.code], body];
+      return [HTTP_STATUS_BY_ERROR_CODE[exception.code], responseBody];
     }
 
     if (exception instanceof HttpException) {
-      const status: number = exception.getStatus();
-      if (status === (HttpStatus.NOT_FOUND as number)) {
-        return [status, { code: ErrorCode.NotFound, message: exception.message }];
+      const responseStatus = exception.getStatus() as HttpStatus;
+
+      if (responseStatus === HttpStatus.NOT_FOUND) {
+        return [responseStatus, { code: ErrorCode.NotFound, message: exception.message }];
       }
 
-      if (status < 500) {
-        return [status, { code: ErrorCode.ValidationFailed, message: exception.message }];
+      if (responseStatus < HttpStatus.INTERNAL_SERVER_ERROR) {
+        return [responseStatus, { code: ErrorCode.ValidationFailed, message: exception.message }];
       }
     }
 

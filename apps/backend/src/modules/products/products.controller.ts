@@ -4,7 +4,7 @@ import { ApiNotFoundResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { Product } from '#common/entities/product.entity.js';
 import { ErrorResponseDto } from '#common/errors/error-response.dto.js';
 
-import { ListProductsQuery, ProductPage } from './products.dto.js';
+import { ProductPage, ProductPageQuery } from './products.dto.js';
 import { ProductsService } from './products.service.js';
 
 @ApiTags('products')
@@ -14,14 +14,14 @@ export class ProductsController {
 
   @Get()
   @ApiOkResponse({ type: ProductPage })
-  list(@Query() query: ListProductsQuery): Promise<ProductPage> {
-    return this.productsService.list(query.page, query.limit);
+  getProductListPage(@Query() query: ProductPageQuery): Promise<ProductPage> {
+    return this.productsService.getProductListPage(query.page, query.limit);
   }
 
-  @Get(':id')
+  @Get(':productId')
   @ApiOkResponse({ type: Product })
   @ApiNotFoundResponse({ type: ErrorResponseDto })
-  get(@Param('id') id: string): Promise<Product> {
-    return this.productsService.get(id);
+  getProduct(@Param('productId') productId: string): Promise<Product> {
+    return this.productsService.getProductById(productId);
   }
 }

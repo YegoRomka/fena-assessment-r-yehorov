@@ -110,7 +110,7 @@ describe('products API', () => {
     };
 
     assert.ok(document.paths['/api/products']);
-    assert.ok(document.paths['/api/products/{id}']);
+    assert.ok(document.paths['/api/products/{productId}']);
     assert.deepEqual(Object.keys(document.components.schemas.Product.properties).sort(), [
       'allowSellingWhenOutOfStock',
       'category',

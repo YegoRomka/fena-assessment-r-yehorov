@@ -1,36 +1,50 @@
 import { Injectable } from '@nestjs/common';
-import { canTransition, ErrorCode, OrderStatus } from '@orders/shared';
-import { DataSource, type EntityManager } from 'typeorm';
+import { ErrorCode, OrderStatus, transitionSources } from '@orders/shared';
+import { DataSource, In, type EntityManager } from 'typeorm';
 
 import type { Customer } from '#common/entities/customer.entity.js';
 import { OrderItem } from '#common/entities/order-item.entity.js';
 import { Order } from '#common/entities/order.entity.js';
-import { VatRate } from '#common/entities/vat-rate.entity.js';
 import { DomainError } from '#common/errors/domain-error.js';
-import type { DeliveryCountry } from '#common/types/delivery-country.js';
+import { getDatabaseNow } from '#common/helpers/database-now.js';
+import { trimEnd } from '#db/transformers/trim-end.transformer.js';
 import { CouponsService } from '#modules/coupons/coupons.service.js';
 import { MessagesService } from '#modules/messages/messages.service.js';
-import { StockService, type ProductSnapshot, type StockLine } from '#modules/stock/stock.service.js';
+import { StockService } from '#modules/stock/stock.service.js';
 
-import { orderCanceledMessage, orderCreatedMessage } from './order-messages.js';
-import { priceOrder } from './order-pricing.js';
-import type { CreateOrderBody, OrderDetails, OrderItemsBody, OrderSummary, SetCouponBody } from './orders.dto.js';
+import { calculateOrderTotalMinor, toOrderDetails } from './helpers/order-details.js';
+import { getOrderNotFoundError } from './helpers/order-errors.js';
+import { toOrderItems } from './helpers/order-items.js';
+import { buildOrderCanceledMessage, buildOrderCreatedMessage } from './helpers/order-messages.js';
+import { calculateOrderAmounts } from './helpers/order-pricing.js';
+import { getOrderWithItemsQuery } from './helpers/order-queries.js';
+import { getCurrentVatRate } from './helpers/order-vat-rate.js';
+import type {
+  ApplyOrderCouponBody,
+  CreateOrderBody,
+  OrderDetails,
+  OrderSummary,
+  ReplaceOrderItemsBody,
+} from './orders.dto.js';
+
+interface CanceledOrderRow {
+  coupon_code: string | null;
+}
 
 @Injectable()
 export class OrdersService {
-  constructor(
-    private readonly dataSource: DataSource,
-    private readonly stock: StockService,
-    private readonly coupons: CouponsService,
-    private readonly messages: MessagesService,
-  ) {}
+  constructor(private readonly dataSource: DataSource) {}
 
-  async create(customer: Customer, body: CreateOrderBody): Promise<OrderDetails> {
+  async createOrder(customer: Customer, body: CreateOrderBody): Promise<OrderDetails> {
     const orderId = await this.dataSource.transaction(async (manager) => {
-      const vatRatePercentage = await this.currentVatRate(manager, customer.deliveryCountry);
-      const snapshots = await this.stock.replaceReservation(manager, customer.orderCurrency, [], body.items);
-      const coupon = body.couponCode ? await this.coupons.redeem(manager, customer.id, body.couponCode) : null;
-
+      const vatRatePercentage = await getCurrentVatRate(manager, customer.deliveryCountry);
+      const productSnapshots = await StockService.replaceStockReservation(
+        manager,
+        customer.orderCurrency,
+        [],
+        body.items,
+      );
+      const coupon = body.couponCode ? await CouponsService.redeemCoupon(manager, customer.id, body.couponCode) : null;
       const order = await manager.save(
         manager.create(Order, {
           customerId: customer.id,
@@ -43,49 +57,54 @@ export class OrdersService {
           vatRatePercentage,
         }),
       );
-      const lines = this.toItems(order.id, body.items, snapshots);
+      const orderItems = toOrderItems(order.id, body.items, productSnapshots);
 
-      await manager.insert(OrderItem, lines);
+      await manager.insert(OrderItem, orderItems);
 
-      const { totalMinor } = priceOrder(lines, coupon, vatRatePercentage);
+      const { totalMinor } = calculateOrderAmounts(orderItems, coupon, vatRatePercentage);
 
-      await this.messages.request(
+      await MessagesService.requestMessage(
         manager,
-        orderCreatedMessage(customer.email, order.id, totalMinor, customer.orderCurrency),
+        buildOrderCreatedMessage(customer.email, order.id, totalMinor, customer.orderCurrency),
       );
 
       return order.id;
     });
 
-    return this.get(customer, orderId);
+    return this.getOrderDetails(customer, orderId);
   }
 
-  async replaceItems(customer: Customer, orderId: string, body: OrderItemsBody): Promise<OrderDetails> {
+  async replaceOrderItems(customer: Customer, orderId: string, body: ReplaceOrderItemsBody): Promise<OrderDetails> {
     await this.dataSource.transaction(async (manager) => {
-      const order = await this.lockEditable(manager, customer.id, orderId);
-      const current = await manager.findBy(OrderItem, { orderId });
-      const snapshots = await this.stock.replaceReservation(manager, order.currency, current, body.items);
+      const order = await OrdersService.lockOrderForEdit(manager, customer.id, orderId);
+      const currentItems = await manager.findBy(OrderItem, { orderId });
+      const productSnapshots = await StockService.replaceStockReservation(
+        manager,
+        order.currency,
+        currentItems,
+        body.items,
+      );
 
       await manager.delete(OrderItem, { orderId });
-      await manager.insert(OrderItem, this.toItems(orderId, body.items, snapshots));
-      await manager.update(Order, { id: orderId }, { updatedAt: () => 'now()' });
+      await manager.insert(OrderItem, toOrderItems(orderId, body.items, productSnapshots));
+      await manager.update(Order, { id: orderId }, { updatedAt: getDatabaseNow });
     });
 
-    return this.get(customer, orderId);
+    return this.getOrderDetails(customer, orderId);
   }
 
-  async setCoupon(customer: Customer, orderId: string, body: SetCouponBody): Promise<OrderDetails> {
+  async applyOrderCoupon(customer: Customer, orderId: string, body: ApplyOrderCouponBody): Promise<OrderDetails> {
     await this.dataSource.transaction(async (manager) => {
-      const order = await this.lockEditable(manager, customer.id, orderId);
+      const order = await OrdersService.lockOrderForEdit(manager, customer.id, orderId);
 
-      if (order.couponCode?.trimEnd() === body.code) {
+      if (order.couponCode === body.couponCode) {
         return;
       }
 
-      const coupon = await this.coupons.redeem(manager, customer.id, body.code);
+      const coupon = await CouponsService.redeemCoupon(manager, customer.id, body.couponCode);
 
       if (order.couponCode !== null) {
-        await this.coupons.release(manager, customer.id, order.couponCode);
+        await CouponsService.releaseCoupon(manager, customer.id, order.couponCode);
       }
 
       await manager.update(
@@ -95,66 +114,62 @@ export class OrdersService {
           couponCode: coupon.code,
           couponCategory: coupon.category,
           couponDiscountPercentage: coupon.discountPercentage,
-          updatedAt: () => 'now()',
+          updatedAt: getDatabaseNow,
         },
       );
     });
 
-    return this.get(customer, orderId);
+    return this.getOrderDetails(customer, orderId);
   }
 
-  async removeCoupon(customer: Customer, orderId: string): Promise<OrderDetails> {
+  async removeOrderCoupon(customer: Customer, orderId: string): Promise<OrderDetails> {
     await this.dataSource.transaction(async (manager) => {
-      const order = await this.lockEditable(manager, customer.id, orderId);
+      const order = await OrdersService.lockOrderForEdit(manager, customer.id, orderId);
 
       if (order.couponCode === null) {
         return;
       }
 
-      await this.coupons.release(manager, customer.id, order.couponCode);
+      await CouponsService.releaseCoupon(manager, customer.id, order.couponCode);
       await manager.update(
         Order,
         { id: orderId },
-        { couponCode: null, couponCategory: null, couponDiscountPercentage: null, updatedAt: () => 'now()' },
+        { couponCode: null, couponCategory: null, couponDiscountPercentage: null, updatedAt: getDatabaseNow },
       );
     });
 
-    return this.get(customer, orderId);
+    return this.getOrderDetails(customer, orderId);
   }
 
-  async cancel(customer: Customer, orderId: string): Promise<OrderDetails> {
+  async cancelOrder(customer: Customer, orderId: string): Promise<OrderDetails> {
     await this.dataSource.transaction(async (manager) => {
-      const order = await this.lockOwned(manager, customer.id, orderId);
+      const updateResult = await manager
+        .createQueryBuilder()
+        .update(Order)
+        .set({ status: OrderStatus.Canceled, updatedAt: getDatabaseNow })
+        .where({ id: orderId, customerId: customer.id, status: In(transitionSources(OrderStatus.Canceled)) })
+        .returning(['couponCode'])
+        .updateEntity(false)
+        .execute();
+      const [canceledOrder] = updateResult.raw as CanceledOrderRow[];
 
-      if (!canTransition(order.status, OrderStatus.Canceled)) {
-        throw new DomainError(ErrorCode.InvalidStatusTransition, `Order ${orderId} cannot be canceled`, {
-          status: order.status,
-        });
+      if (!canceledOrder) {
+        throw await OrdersService.getOrderNotCancelableError(manager, customer.id, orderId);
       }
 
-      const result = await manager.update(
-        Order,
-        { id: orderId, status: order.status },
-        { status: OrderStatus.Canceled, updatedAt: () => 'now()' },
-      );
+      await StockService.releaseReservedStock(manager, await manager.findBy(OrderItem, { orderId }));
 
-      if (result.affected !== 1) {
-        throw new DomainError(ErrorCode.InvalidStatusTransition, `Order ${orderId} cannot be canceled`);
+      if (canceledOrder.coupon_code !== null) {
+        await CouponsService.releaseCoupon(manager, customer.id, trimEnd(canceledOrder.coupon_code));
       }
 
-      await this.stock.release(manager, await manager.findBy(OrderItem, { orderId }));
-
-      if (order.couponCode !== null) {
-        await this.coupons.release(manager, customer.id, order.couponCode);
-      }
-
-      await this.messages.request(manager, orderCanceledMessage(customer.email, orderId));
+      await MessagesService.requestMessage(manager, buildOrderCanceledMessage(customer.email, orderId));
     });
 
-    return this.get(customer, orderId);
+    return this.getOrderDetails(customer, orderId);
   }
 
-  async list(customer: Customer): Promise<OrderSummary[]> {
+  async getCustomerOrderList(customer: Customer): Promise<OrderSummary[]> {
     const orders = await this.dataSource
       .getRepository(Order)
       .createQueryBuilder('o')
@@ -164,48 +179,43 @@ export class OrdersService {
       .addOrderBy('o.createdAt', 'DESC')
       .getMany();
 
-    return orders.map((order) => {
-      const { totals } = this.toDetails(order);
-
-      return {
-        id: order.id,
-        status: order.status,
-        currency: order.currency,
-        totalMinor: totals.totalMinor,
-        createdAt: order.createdAt,
-      };
-    });
+    return orders.map((order) => ({
+      id: order.id,
+      status: order.status,
+      currency: order.currency,
+      totalMinor: calculateOrderTotalMinor(order),
+      createdAt: order.createdAt,
+    }));
   }
 
-  async get(customer: Customer, orderId: string): Promise<OrderDetails> {
-    const order = await this.dataSource.getRepository(Order).findOne({
-      where: { id: orderId, customerId: customer.id },
-      relations: { items: true },
-      order: { items: { productId: 'ASC' } },
-    });
+  async getOrderDetails(customer: Customer, orderId: string): Promise<OrderDetails> {
+    const manager = this.dataSource.manager;
+    const order = await getOrderWithItemsQuery(manager, orderId)
+      .andWhere('o.customerId = :customerId', { customerId: customer.id })
+      .getOne();
 
     if (!order) {
-      throw this.notFound(orderId);
+      throw getOrderNotFoundError(orderId);
     }
 
-    return this.toDetails(order);
+    return toOrderDetails(order);
   }
 
-  private async lockOwned(manager: EntityManager, customerId: string, orderId: string): Promise<Order> {
+  private static async lockCustomerOrder(manager: EntityManager, customerId: string, orderId: string): Promise<Order> {
     const order = await manager.findOne(Order, {
       where: { id: orderId, customerId },
       lock: { mode: 'pessimistic_write' },
     });
 
     if (!order) {
-      throw this.notFound(orderId);
+      throw getOrderNotFoundError(orderId);
     }
 
     return order;
   }
 
-  private async lockEditable(manager: EntityManager, customerId: string, orderId: string): Promise<Order> {
-    const order = await this.lockOwned(manager, customerId, orderId);
+  private static async lockOrderForEdit(manager: EntityManager, customerId: string, orderId: string): Promise<Order> {
+    const order = await OrdersService.lockCustomerOrder(manager, customerId, orderId);
 
     if (order.status !== OrderStatus.New) {
       throw new DomainError(ErrorCode.OrderNotEditable, `Order ${orderId} can no longer be changed`, {
@@ -216,77 +226,19 @@ export class OrdersService {
     return order;
   }
 
-  private async currentVatRate(manager: EntityManager, country: DeliveryCountry): Promise<number> {
-    const rate = await manager
-      .getRepository(VatRate)
-      .createQueryBuilder('v')
-      .where('v.country = :country', { country })
-      .andWhere('v.validFrom <= now()')
-      .orderBy('v.validFrom', 'DESC')
-      .getOne();
+  private static async getOrderNotCancelableError(
+    manager: EntityManager,
+    customerId: string,
+    orderId: string,
+  ): Promise<DomainError> {
+    const order = await manager.findOneBy(Order, { id: orderId, customerId });
 
-    if (!rate) {
-      throw new Error(`No VAT rate in effect for ${country}`);
+    if (!order) {
+      return getOrderNotFoundError(orderId);
     }
 
-    return rate.ratePercentage;
-  }
-
-  private toItems(orderId: string, lines: StockLine[], snapshots: ProductSnapshot[]): OrderItem[] {
-    return lines.map((line, index) => {
-      const snapshot = snapshots[index];
-
-      return Object.assign(new OrderItem(), {
-        orderId,
-        productId: line.productId,
-        name: snapshot.name,
-        category: snapshot.category,
-        quantity: line.quantity,
-        priceMinor: snapshot.priceMinor,
-      });
-    });
-  }
-
-  private toDetails(order: Order): OrderDetails {
-    const coupon =
-      order.couponCode !== null && order.couponDiscountPercentage !== null
-        ? {
-            code: order.couponCode.trimEnd(),
-            discountPercentage: order.couponDiscountPercentage,
-            category: order.couponCategory,
-          }
-        : null;
-    const amounts = priceOrder(order.items, coupon, order.vatRatePercentage);
-
-    return {
-      id: order.id,
+    return new DomainError(ErrorCode.InvalidStatusTransition, `Order ${orderId} cannot be canceled`, {
       status: order.status,
-      currency: order.currency,
-      deliveryCountry: order.deliveryCountry,
-      vatRatePercentage: order.vatRatePercentage,
-      coupon,
-      items: order.items.map((item, index) => ({
-        productId: item.productId,
-        name: item.name,
-        category: item.category,
-        quantity: item.quantity,
-        unitPriceMinor: item.priceMinor,
-        subtotalMinor: amounts.lines[index].subtotalMinor,
-        discountMinor: amounts.lines[index].discountMinor,
-      })),
-      totals: {
-        subtotalMinor: amounts.subtotalMinor,
-        discountMinor: amounts.discountMinor,
-        afterDiscountMinor: amounts.afterDiscountMinor,
-        vatMinor: amounts.vatMinor,
-        totalMinor: amounts.totalMinor,
-      },
-      createdAt: order.createdAt,
-      updatedAt: order.updatedAt,
-    };
-  }
-
-  private notFound(orderId: string): DomainError {
-    return new DomainError(ErrorCode.OrderNotFound, `Order ${orderId} not found`);
+    });
   }
 }

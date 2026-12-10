@@ -27,7 +27,7 @@ import { OrdersService } from './orders.service.js';
 export class OrdersController {
   constructor(private readonly ordersService: OrdersService) {}
 
-  @Post()
+  @Post('create')
   @ApiCreatedResponse({ type: OrderDetails })
   @ApiConflictResponse({ type: ErrorResponseDto, description: 'INSUFFICIENT_STOCK, COUPON_ALREADY_USED' })
   @ApiUnprocessableEntityResponse({ type: ErrorResponseDto, description: 'PRODUCT_PRICE_UNAVAILABLE' })

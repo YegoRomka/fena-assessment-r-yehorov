@@ -6,7 +6,7 @@ Deferred work. Each item says what to do and why. Sections are in the order of w
 
 ### Customer refund
 
-`POST /orders/:orderId/refund`:
+`POST /orders/:orderId/refunds/create`:
 
 - the order must be paid, otherwise `ORDER_NOT_REFUNDABLE`; a refund in progress gives `REFUND_IN_PROGRESS` (codes exist);
 - lock the order first, then create the refund of its succeeded payment;
@@ -81,7 +81,7 @@ When the database is down, terminus answers 503, but `AllExceptionsFilter` turns
 
 ### Swagger responses
 
-Document the new rejection reasons of `POST /orders/:orderId/payments`: `ORDER_NOT_PAYABLE` with `payment_in_progress` for another provider.
+Document the new rejection reasons of `POST /orders/:orderId/payments/create`: `ORDER_NOT_PAYABLE` with `payment_in_progress` for another provider.
 
 ### Configuration at startup
 

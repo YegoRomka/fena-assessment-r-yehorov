@@ -7,7 +7,7 @@ import { ErrorResponseDto } from '#common/errors/error-response.dto.js';
 import { ApiCustomerHeader, CurrentCustomer } from '#modules/customers/current-customer.decorator.js';
 import { PaymentView } from '#modules/orders/orders.dto.js';
 
-import { PaymentCheckout, StartOrderPaymentBody } from './payments.dto.js';
+import { CreateOrderPaymentBody, PaymentCheckout } from './payments.dto.js';
 import { PaymentsService } from './payments.service.js';
 
 @ApiTags('payments')
@@ -16,23 +16,23 @@ import { PaymentsService } from './payments.service.js';
 export class PaymentsController {
   constructor(private readonly paymentsService: PaymentsService) {}
 
-  @Post()
+  @Post('create')
   @HttpCode(HttpStatus.OK)
   @ApiOkResponse({
     type: PaymentCheckout,
-    description: 'Starts a payment, or continues the one in progress: a repeated request returns the same payment',
+    description: 'Creates a payment, or continues the one in progress: a repeated request returns the same payment',
   })
   @ApiConflictResponse({ type: ErrorResponseDto, description: 'ORDER_NOT_PAYABLE' })
   @ApiServiceUnavailableResponse({
     type: ErrorResponseDto,
     description: 'PAYMENT_PROVIDER_UNAVAILABLE; repeat the request',
   })
-  startOrderPayment(
+  createOrderPayment(
     @CurrentCustomer() customer: Customer,
     @OrderIdParam() orderId: string,
-    @Body() body: StartOrderPaymentBody,
+    @Body() body: CreateOrderPaymentBody,
   ): Promise<PaymentCheckout> {
-    return this.paymentsService.startOrderPayment(customer, orderId, body);
+    return this.paymentsService.createOrderPayment(customer, orderId, body);
   }
 
   @Post(':paymentId/cancel')

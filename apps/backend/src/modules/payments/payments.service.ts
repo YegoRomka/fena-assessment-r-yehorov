@@ -16,7 +16,7 @@ import {
   translateProviderErrors,
 } from './helpers/provider-calls.js';
 import { PaymentEventsService, type AppliedPayment } from './payment-events.service.js';
-import type { PaymentCheckout, StartOrderPaymentBody } from './payments.dto.js';
+import type { CreateOrderPaymentBody, PaymentCheckout } from './payments.dto.js';
 import { PaymentProviderRegistry } from './providers/payment-provider-registry.js';
 import type { PaymentProvider, ProviderPayment } from './providers/payment-provider.js';
 
@@ -28,7 +28,11 @@ export class PaymentsService {
     private readonly paymentEventsService: PaymentEventsService,
   ) {}
 
-  async startOrderPayment(customer: Customer, orderId: string, body: StartOrderPaymentBody): Promise<PaymentCheckout> {
+  async createOrderPayment(
+    customer: Customer,
+    orderId: string,
+    body: CreateOrderPaymentBody,
+  ): Promise<PaymentCheckout> {
     const requestedProvider = this.getRequestedPaymentProvider(body.provider);
 
     const payment = await this.dataSource.transaction(async (manager) => {

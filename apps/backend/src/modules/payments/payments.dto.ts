@@ -4,7 +4,7 @@ import { IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
 import { PAYMENT_PROVIDER_NAME_MAX_LENGTH } from '#common/constants/payment-provider-name.js';
 import { PaymentView } from '#modules/orders/orders.dto.js';
 
-export class StartOrderPaymentBody {
+export class CreateOrderPaymentBody {
   @ApiPropertyOptional({ example: 'mock_a', description: 'Payment provider; the default one when omitted' })
   @IsOptional()
   @IsString()

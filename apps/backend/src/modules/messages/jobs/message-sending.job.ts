@@ -4,14 +4,14 @@ import { DataSource, Raw, type EntityManager } from 'typeorm';
 import { Message } from '#common/entities/message.entity.js';
 import { MessageStatus } from '#common/enums/message-status.js';
 import { PollingJob } from '#common/jobs/polling-job.js';
+import { MailProvider, type MailSendResult } from '#modules/messages/providers/mail-provider.js';
 
-import { MailProvider, type MailSendResult } from './mail-provider.js';
 import {
   MESSAGES_BATCH_SIZE,
   MESSAGES_MAX_ATTEMPTS,
   MESSAGES_POLL_INTERVAL_MS,
   MESSAGES_RETRY_BASE_DELAY_SECONDS,
-} from './messages.constants.js';
+} from './message-sending.constants.js';
 
 interface DispatchSummary {
   sent: number;
@@ -20,8 +20,8 @@ interface DispatchSummary {
 }
 
 @Injectable()
-export class MessagesDispatcher extends PollingJob {
-  protected readonly logger = new Logger(MessagesDispatcher.name);
+export class MessageSendingJob extends PollingJob {
+  protected readonly logger = new Logger(MessageSendingJob.name);
   protected readonly pollIntervalMs = MESSAGES_POLL_INTERVAL_MS;
 
   constructor(
@@ -52,7 +52,7 @@ export class MessagesDispatcher extends PollingJob {
 
       for (const message of pendingMessages) {
         const sendResult = await this.trySendMessage(message);
-        const sendOutcome = await MessagesDispatcher.recordSendResult(manager, message, sendResult);
+        const sendOutcome = await MessageSendingJob.recordSendResult(manager, message, sendResult);
 
         summary[sendOutcome] += 1;
       }

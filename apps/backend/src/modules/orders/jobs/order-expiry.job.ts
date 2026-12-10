@@ -9,9 +9,9 @@ import { Order } from '#common/entities/order.entity.js';
 import { getDatabaseNow } from '#common/helpers/database-now.js';
 import { PollingJob } from '#common/jobs/polling-job.js';
 import { MessagesService } from '#modules/messages/messages.service.js';
+import { buildOrderExpiredMessage } from '#modules/orders/helpers/order-messages.js';
 import { StockService, type StockReservationLine } from '#modules/stock/stock.service.js';
 
-import { buildOrderExpiredMessage } from './helpers/order-messages.js';
 import { ORDER_EXPIRY_BATCH_SIZE, ORDER_EXPIRY_POLL_INTERVAL_MS } from './order-expiry.constants.js';
 
 interface ExpiredOrderRow {

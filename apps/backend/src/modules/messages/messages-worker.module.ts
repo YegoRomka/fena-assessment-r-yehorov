@@ -1,10 +1,10 @@
 import { Module } from '@nestjs/common';
 
-import { MailProvider } from './mail-provider.js';
-import { MessagesDispatcher } from './messages.dispatcher.js';
-import { MockMailProvider } from './mock-mail.provider.js';
+import { MessageSendingJob } from './jobs/message-sending.job.js';
+import { MailProvider } from './providers/mail-provider.js';
+import { MockMailProvider } from './providers/mock-mail.provider.js';
 
 @Module({
-  providers: [MessagesDispatcher, { provide: MailProvider, useClass: MockMailProvider }],
+  providers: [MessageSendingJob, { provide: MailProvider, useClass: MockMailProvider }],
 })
 export class MessagesWorkerModule {}

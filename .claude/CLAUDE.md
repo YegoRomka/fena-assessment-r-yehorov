@@ -13,7 +13,7 @@ Orders module for an e-commerce assessment (UK and Ireland market). Full brief: 
 
 ## Layout
 
-- `apps/backend` — HTTP API (`src/main.ts`) and worker (`src/worker.ts`, separate process: order expiry, messages sending, payment reconciliation). Each job lives in the module it belongs to; `src/modules/worker.module.ts` wires the jobs
+- `apps/backend` — HTTP API (`src/main.ts`) and worker (`src/worker.ts`, separate process: order expiry, messages sending, payment reconciliation). Each job lives in the module it belongs to, in `{module-name}/jobs/{name}.job.ts`, and extends `PollingJob` (`src/common/jobs/polling-job.ts`); `src/modules/worker.module.ts` wires the jobs
 - `apps/payment-provider` — mock of an external payment provider (plain `node:http`, in-memory, no shared code with the app)
 - `apps/frontend` — frontend
 - `packages/shared` — order statuses and allowed transitions, API error codes; the only source of truth for them

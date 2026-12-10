@@ -1,12 +1,27 @@
 import { OrderStatus } from '@orders/shared';
 
 import { ORDER_PAYMENT_WINDOW_MINUTES } from '#common/constants/order-payment-window.js';
+import type { OrderItem } from '#common/entities/order-item.entity.js';
 import type { Order } from '#common/entities/order.entity.js';
 import type { Payment } from '#common/entities/payment.entity.js';
 import type { Refund } from '#common/entities/refund.entity.js';
 
-import type { OrderCouponView, OrderDetails, PaymentView, RefundView } from '../orders.dto.js';
+import type {
+  OrderCouponView,
+  OrderDetails,
+  OrderItemView,
+  OrderTotals,
+  PaymentView,
+  RefundView,
+} from '../orders.dto.js';
 import { calculateOrderAmounts } from './order-pricing.js';
+
+export type OrderPricingItem = Pick<OrderItem, 'productId' | 'name' | 'category' | 'quantity' | 'priceMinor'>;
+
+export interface OrderPricingView {
+  items: OrderItemView[];
+  totals: OrderTotals;
+}
 
 export function toRefundView(refund: Refund): RefundView {
   return {
@@ -53,18 +68,15 @@ export function calculateOrderExpiresAt(order: Pick<Order, 'status' | 'createdAt
   return new Date(order.createdAt.getTime() + ORDER_PAYMENT_WINDOW_MINUTES * 60_000);
 }
 
-export function toOrderDetails(order: Order, payments: PaymentView[], paymentProviders: string[]): OrderDetails {
-  const coupon = toOrderCoupon(order);
-  const orderAmounts = calculateOrderAmounts(order.items, coupon, order.vatRatePercentage);
+export function toOrderPricingView(
+  items: OrderPricingItem[],
+  coupon: OrderCouponView | null,
+  vatRatePercentage: number,
+): OrderPricingView {
+  const orderAmounts = calculateOrderAmounts(items, coupon, vatRatePercentage);
 
   return {
-    id: order.id,
-    status: order.status,
-    currency: order.currency,
-    deliveryCountry: order.deliveryCountry,
-    vatRatePercentage: order.vatRatePercentage,
-    coupon,
-    items: order.items.map((item, index) => ({
+    items: items.map((item, index) => ({
       productId: item.productId,
       name: item.name,
       category: item.category,
@@ -79,6 +91,20 @@ export function toOrderDetails(order: Order, payments: PaymentView[], paymentPro
       vatMinor: orderAmounts.vatMinor,
       totalMinor: orderAmounts.totalMinor,
     },
+  };
+}
+
+export function toOrderDetails(order: Order, payments: PaymentView[], paymentProviders: string[]): OrderDetails {
+  const coupon = toOrderCoupon(order);
+
+  return {
+    id: order.id,
+    status: order.status,
+    currency: order.currency,
+    deliveryCountry: order.deliveryCountry,
+    vatRatePercentage: order.vatRatePercentage,
+    coupon,
+    ...toOrderPricingView(order.items, coupon, order.vatRatePercentage),
     payments,
     paymentProviders,
     expiresAt: calculateOrderExpiresAt(order),

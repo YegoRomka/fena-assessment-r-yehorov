@@ -33,6 +33,7 @@ Positive and negative flows of the Orders module, at all levels (UI, API, databa
 | B15 | Rounding | P011 ×3 with ALLITEMS10, GB and IE | Discount and VAT per line, VAT on the line after discount; half-up rounding to whole minor units per line; totals equal the sums of the lines |
 | B16 | Repeated create request | any | A second order is created (accepted risk, ADR 0007); a repeated coupon is rejected |
 | B18 | Message on creation | any | Message queued in the same transaction |
+| B19 | Order preview | C001, P001 + P011 ×3 + P005 + P008 + unknown product, ALLITEMS10 | Priced lines and totals equal those of the order created from the same available items; P005, P008 and the unknown product listed as unavailable with their codes; stock and coupon unchanged; used or unknown coupon rejected |
 
 ## C. Order creation — negative
 

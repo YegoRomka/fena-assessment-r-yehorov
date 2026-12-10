@@ -52,16 +52,34 @@ export class CouponsService {
       };
     }
 
-    const couponExists = await manager.existsBy(Coupon, { customerId, code });
+    throw await CouponsService.getCouponUnavailableError(manager, customerId, code);
+  }
 
-    if (couponExists) {
-      throw new DomainError(ErrorCode.CouponAlreadyUsed, `Coupon ${code} is already used`);
+  static async getUnusedCoupon(manager: EntityManager, customerId: string, code: string): Promise<RedeemedCoupon> {
+    const coupon = await manager.findOneBy(Coupon, { customerId, code, expired: false });
+
+    if (!coupon) {
+      throw await CouponsService.getCouponUnavailableError(manager, customerId, code);
     }
 
-    throw new DomainError(ErrorCode.CouponNotFound, `Coupon ${code} not found`);
+    return { code: coupon.code, discountPercentage: coupon.discountPercentage, category: coupon.category };
   }
 
   static async releaseCoupon(manager: EntityManager, customerId: string, code: string): Promise<void> {
     await manager.update(Coupon, { customerId, code, expired: true }, { expired: false });
+  }
+
+  private static async getCouponUnavailableError(
+    manager: EntityManager,
+    customerId: string,
+    code: string,
+  ): Promise<DomainError> {
+    const couponExists = await manager.existsBy(Coupon, { customerId, code });
+
+    if (couponExists) {
+      return new DomainError(ErrorCode.CouponAlreadyUsed, `Coupon ${code} is already used`);
+    }
+
+    return new DomainError(ErrorCode.CouponNotFound, `Coupon ${code} not found`);
   }
 }

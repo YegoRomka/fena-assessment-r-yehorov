@@ -16,7 +16,9 @@ import {
   ApplyOrderCouponBody,
   CreateOrderBody,
   OrderDetails,
+  OrderPreview,
   OrderSummary,
+  PreviewOrderBody,
   ReplaceOrderItemsBody,
 } from './orders.dto.js';
 import { OrdersService } from './orders.service.js';
@@ -33,6 +35,18 @@ export class OrdersController {
   @ApiUnprocessableEntityResponse({ type: ErrorResponseDto, description: 'PRODUCT_PRICE_UNAVAILABLE' })
   createOrder(@CurrentCustomer() customer: Customer, @Body() body: CreateOrderBody): Promise<OrderDetails> {
     return this.ordersService.createOrder(customer, body);
+  }
+
+  @Post('preview')
+  @HttpCode(HttpStatus.OK)
+  @ApiOkResponse({
+    type: OrderPreview,
+    description:
+      'Prices a cart like an order would be priced now, without creating it, reserving stock or using the coupon',
+  })
+  @ApiConflictResponse({ type: ErrorResponseDto, description: 'COUPON_ALREADY_USED' })
+  previewOrder(@CurrentCustomer() customer: Customer, @Body() body: PreviewOrderBody): Promise<OrderPreview> {
+    return this.ordersService.previewOrder(customer, body);
   }
 
   @Get()

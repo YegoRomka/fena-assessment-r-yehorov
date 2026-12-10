@@ -1,5 +1,5 @@
 import { ErrorCode } from '@orders/shared';
-import type { EntityManager } from 'typeorm';
+import { In, type EntityManager } from 'typeorm';
 
 import { Product } from '#common/entities/product.entity.js';
 import { DomainError } from '#common/errors/domain-error.js';
@@ -18,6 +18,18 @@ export interface ProductSnapshot {
   priceMinor: number;
 }
 
+export type StockCheckErrorCode =
+  typeof ErrorCode.ProductNotFound | typeof ErrorCode.ProductPriceUnavailable | typeof ErrorCode.InsufficientStock;
+
+export interface UnavailableStockLine extends StockReservationLine {
+  code: StockCheckErrorCode;
+}
+
+export interface StockCheck {
+  productSnapshots: Map<string, ProductSnapshot>;
+  unavailableLines: UnavailableStockLine[];
+}
+
 interface ReservedProductRow {
   id: string;
   name: string;
@@ -28,6 +40,7 @@ interface ReservedProductRow {
 type PriceColumn = 'gbp_minor' | 'eur_minor';
 
 const PRICE_COLUMN_BY_CURRENCY: Record<OrderCurrency, PriceColumn> = { GBP: 'gbp_minor', EUR: 'eur_minor' };
+const PRICE_FIELD_BY_CURRENCY: Record<OrderCurrency, 'gbpMinor' | 'eurMinor'> = { GBP: 'gbpMinor', EUR: 'eurMinor' };
 
 export class StockService {
   static async replaceStockReservation(
@@ -78,6 +91,39 @@ export class StockService {
     }
 
     return productSnapshots;
+  }
+
+  static async checkStockReservation(
+    manager: EntityManager,
+    currency: OrderCurrency,
+    lines: StockReservationLine[],
+  ): Promise<StockCheck> {
+    const products = await manager.findBy(Product, { id: In(lines.map((line) => line.productId)) });
+    const productById = new Map(products.map((product) => [product.id, product]));
+    const productSnapshots = new Map<string, ProductSnapshot>();
+    const unavailableLines: UnavailableStockLine[] = [];
+
+    for (const line of lines) {
+      const product = productById.get(line.productId);
+      const priceMinor = product ? product[PRICE_FIELD_BY_CURRENCY[currency]] : null;
+
+      if (!product) {
+        unavailableLines.push({ ...line, code: ErrorCode.ProductNotFound });
+      } else if (priceMinor === null) {
+        unavailableLines.push({ ...line, code: ErrorCode.ProductPriceUnavailable });
+      } else if (product.inStock < line.quantity && !product.allowSellingWhenOutOfStock) {
+        unavailableLines.push({ ...line, code: ErrorCode.InsufficientStock });
+      } else {
+        productSnapshots.set(line.productId, {
+          productId: line.productId,
+          name: product.name,
+          category: product.category,
+          priceMinor,
+        });
+      }
+    }
+
+    return { productSnapshots, unavailableLines };
   }
 
   static async releaseReservedStock(manager: EntityManager, lines: StockReservationLine[]): Promise<void> {

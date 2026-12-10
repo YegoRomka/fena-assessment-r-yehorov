@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { OrderStatus, PaymentStatus, RefundStatus } from '@orders/shared';
+import { ErrorCode, OrderStatus, PaymentStatus, RefundStatus } from '@orders/shared';
 import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
@@ -23,6 +23,7 @@ import { REFUND_REASONS } from '#common/constants/refund-reasons.js';
 import type { DeliveryCountry } from '#common/types/delivery-country.js';
 import type { OrderCurrency } from '#common/types/order-currency.js';
 import type { RefundReason } from '#common/types/refund-reason.js';
+import type { StockCheckErrorCode } from '#modules/stock/stock.service.js';
 
 const MAX_ORDER_ITEMS = 100;
 const MAX_ORDER_ITEM_QUANTITY = 10_000;
@@ -59,6 +60,8 @@ export class CreateOrderBody extends ReplaceOrderItemsBody {
   @MaxLength(COUPON_CODE_LENGTH)
   couponCode?: string;
 }
+
+export class PreviewOrderBody extends CreateOrderBody {}
 
 export class ApplyOrderCouponBody {
   @ApiProperty({ example: 'ALLITEMS10', maxLength: COUPON_CODE_LENGTH })
@@ -263,4 +266,44 @@ export class OrderDetails {
 
   @ApiProperty()
   updatedAt!: Date;
+}
+
+export class UnavailableOrderItem {
+  @ApiProperty({ example: 'P008' })
+  productId!: string;
+
+  @ApiProperty({ example: 1 })
+  quantity!: number;
+
+  @ApiProperty({
+    enum: [ErrorCode.ProductNotFound, ErrorCode.ProductPriceUnavailable, ErrorCode.InsufficientStock],
+    description: 'Why the item cannot be ordered now',
+  })
+  code!: StockCheckErrorCode;
+}
+
+export class OrderPreview {
+  @ApiProperty({ enum: ORDER_CURRENCIES })
+  currency!: OrderCurrency;
+
+  @ApiProperty({ enum: DELIVERY_COUNTRIES })
+  deliveryCountry!: DeliveryCountry;
+
+  @ApiProperty({ example: 20 })
+  vatRatePercentage!: number;
+
+  @ApiProperty({ type: () => OrderCouponView, nullable: true })
+  coupon!: OrderCouponView | null;
+
+  @ApiProperty({ type: () => [OrderItemView], description: 'Items that can be ordered now, by product id' })
+  items!: OrderItemView[];
+
+  @ApiProperty({
+    type: () => [UnavailableOrderItem],
+    description: 'Items that cannot be ordered now; they are not included in the totals',
+  })
+  unavailableItems!: UnavailableOrderItem[];
+
+  @ApiProperty({ type: () => OrderTotals, description: 'Totals of the items that can be ordered now' })
+  totals!: OrderTotals;
 }

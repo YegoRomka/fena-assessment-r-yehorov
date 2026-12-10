@@ -15,7 +15,12 @@ import { MessagesService } from '#modules/messages/messages.service.js';
 import { PaymentProviderRegistry } from '#modules/payments/providers/payment-provider-registry.js';
 import { StockService } from '#modules/stock/stock.service.js';
 
-import { calculateOrderExpiresAt, calculateOrderTotalMinor, toOrderDetails } from './helpers/order-details.js';
+import {
+  calculateOrderExpiresAt,
+  calculateOrderTotalMinor,
+  toOrderDetails,
+  toOrderPricingView,
+} from './helpers/order-details.js';
 import { getOrderNotFoundError } from './helpers/order-errors.js';
 import { toOrderItems } from './helpers/order-items.js';
 import { buildOrderCanceledMessage, buildOrderCreatedMessage } from './helpers/order-messages.js';
@@ -27,7 +32,9 @@ import type {
   ApplyOrderCouponBody,
   CreateOrderBody,
   OrderDetails,
+  OrderPreview,
   OrderSummary,
+  PreviewOrderBody,
   ReplaceOrderItemsBody,
 } from './orders.dto.js';
 
@@ -175,6 +182,32 @@ export class OrdersService {
     });
 
     return this.getOrderDetails(customer, orderId);
+  }
+
+  async previewOrder(customer: Customer, body: PreviewOrderBody): Promise<OrderPreview> {
+    const manager = this.dataSource.manager;
+    const vatRatePercentage = await getCurrentVatRate(manager, customer.deliveryCountry);
+    const coupon = body.couponCode ? await CouponsService.getUnusedCoupon(manager, customer.id, body.couponCode) : null;
+    const lines = [...body.items].sort((a, b) => (a.productId < b.productId ? -1 : 1));
+    const { productSnapshots, unavailableLines } = await StockService.checkStockReservation(
+      manager,
+      customer.orderCurrency,
+      lines,
+    );
+    const items = lines.flatMap((line) => {
+      const productSnapshot = productSnapshots.get(line.productId);
+
+      return productSnapshot ? [{ ...productSnapshot, quantity: line.quantity }] : [];
+    });
+
+    return {
+      currency: customer.orderCurrency,
+      deliveryCountry: customer.deliveryCountry,
+      vatRatePercentage,
+      coupon,
+      ...toOrderPricingView(items, coupon, vatRatePercentage),
+      unavailableItems: unavailableLines,
+    };
   }
 
   async getCustomerOrderList(customer: Customer): Promise<OrderSummary[]> {

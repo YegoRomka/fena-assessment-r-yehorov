@@ -1,0 +1,19 @@
+{
+  "appName": "Everyday Goods",
+  "navigation": {
+    "shop": "Shop",
+    "departments": "Departments",
+    "orders": "Orders",
+    "basket": "Basket",
+    "account": "Account"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "backToShop": "Back to the shop"
+  },
+  "apiStatus": {
+    "checking": "Checking the API…",
+    "available": "API is available",
+    "unavailable": "API is not available"
+  }
+}

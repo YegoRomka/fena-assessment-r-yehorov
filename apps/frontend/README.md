@@ -1,0 +1,88 @@
+# Frontend
+
+React (Vite) app of the shop: HeroUI v3, Tailwind CSS v4, React Router, TanStack Query, Zustand, i18next, openapi-fetch.
+
+This file is the source of truth for how the frontend is built. Update it when a rule changes.
+
+## Commands
+
+Run from the repository root:
+
+```
+pnpm dev:web                                 # dev server on http://localhost:5173, proxies /api to http://localhost:3000
+pnpm --filter @orders/frontend build         # type check and production build
+pnpm --filter @orders/frontend api:types     # regenerate API types (see below)
+pnpm lint                                    # ESLint for the whole repository
+```
+
+`@orders/shared` is consumed from its build output; `pnpm build` (or `pnpm --filter @orders/shared build`) must have run once.
+
+## Folder structure
+
+```
+src/
+  main.tsx
+  app/                  app shell: providers, router, layout
+  pages/{page}/         one folder per route
+    {page}-page.tsx
+    use-{page}-page.ts
+    components/         components used only by this page
+  modules/{module}/     domain code shared by pages (products, customers, basket, orders, payments)
+    {module}.api.ts     queries and mutations
+    {module}.store.ts   client state (Zustand)
+    components/         domain components used by two or more pages
+    helpers/
+  ui/                   UI kit: wrappers over HeroUI and own components; knows nothing about the domain
+  common/
+    api/                HTTP client, API errors, generated API types
+    i18n/               i18next setup and locales
+    styles/             Tailwind entry, HeroUI styles, color schemes
+    theme/              color scheme selection
+    helpers/
+```
+
+- Imports go `pages → modules → ui, common`. `ui` and `common` never import from `modules` or `pages`; modules never import from pages.
+- A component used by one page lives in that page's `components/`. Once a second page needs it, it moves to a module (domain component) or to `ui/` (no domain knowledge).
+- Between top-level folders, import through the aliases from `package.json#imports`: `#app/*`, `#pages/*`, `#modules/*`, `#ui/*`, `#common/*`. Inside a folder, use `./`. Never use `../` across top-level folders.
+- Always write the file extension in imports (`.ts`, `.tsx`); TypeScript does not resolve subpath imports without it.
+- File names are kebab-case.
+
+## Components and logic
+
+- A `.tsx` file contains only markup. Logic goes into a hook next to it: `use-{page}-page.ts` for a page, `use-{component}.ts` for a component. Logic is state, queries and mutations, handlers, derived values and conditions beyond simple rendering.
+- Translating with `t` from `useTranslation` is markup and may stay in `.tsx`.
+- Pages are loaded lazily: register a page in `app/router.ts` with `lazy`, never with a static import.
+
+## HeroUI
+
+- Only `ui/` imports from `@heroui/react` (enforced by ESLint). Pages and modules use the components of `ui/`.
+- HeroUI styles are not loaded as a whole (the full stylesheet is about 480 kB). When a component of `ui/` starts using a HeroUI component, add that component's stylesheet to `src/common/styles/heroui-components.css`:
+
+  ```css
+  @import '@heroui/styles/components/{component}.css' layer(components);
+  ```
+
+  Some HeroUI components are built from others (for example a field uses `label`, `description` and `field-error`): add their stylesheets too. Shared components go first, in the order of `node_modules/@heroui/styles/dist/components/index.css`.
+
+- A missing stylesheet does not fail the build: the component renders unstyled. Check a new component in the browser.
+
+## Styles and theme
+
+- All styles are Tailwind classes. No CSS modules, no inline `style` except for values computed at runtime.
+- Sizes are in rem: 1rem = 16px, spacing unit 0.25rem (`p-4` = 1rem). Use the Tailwind scale; add a token in `common/styles/app.css` for a value that repeats and is not on the scale.
+- Colors are semantic tokens, never named after a hue: `background`, `foreground`, `muted`, `surface`, `surface-secondary`, `surface-tertiary`, `accent`, `border`, `focus`, `danger`, `warning`, `success` (each with `-soft` and `-foreground`), plus our own `heading`, `highlight`, `media-overlay`, `info`, `disabled`, `tile-1` … `tile-4`.
+- HeroUI theme variables are reused; our own tokens are declared in `common/styles/app.css` (`@theme inline`) and get their values from the color scheme.
+- A color scheme is a file in `common/styles/themes/{name}.css` with a `[data-theme="{name}"]` block that sets every variable, plus an entry in `common/theme/themes.ts`. The selected scheme is stored by `common/theme/theme.store.ts` and applied to `<html data-theme>`. Only `light` exists.
+- Fonts are system fonts: `font-sans` (Arial) and `font-serif` (Georgia). Text sizes beyond the Tailwind scale: `text-eyebrow`, `text-section`, `text-section-accent`, `text-hero`, `text-hero-mobile`, `text-hero-accent`, `text-hero-accent-mobile`.
+
+## Texts
+
+- Every text shown to the user comes from i18next: `src/common/i18n/locales/{language}/{namespace}.json`. Only `en` exists.
+- Namespaces: `common`, `errors` (one message per API `ErrorCode`; the type check fails if a code is missing), `payment-providers` (button labels per provider id).
+- Keys are typed: a missing key fails the type check.
+
+## API
+
+- `src/common/api/http-client.ts` is a typed `openapi-fetch` client. It adds the `X-Customer-Email` header from the source set with `setCustomerEmailSource`, and throws `ApiError` (HTTP status and `ErrorCode`) for every error response.
+- Queries and mutations are written in the `{module}.api.ts` files of modules, with TanStack Query. Requests are not retried on 4xx.
+- API types are generated from the backend's OpenAPI document into `src/common/api/schema.ts`, which is committed. After a backend API change, start the API with `DEV_ENDPOINTS_ENABLED=true` (so that dev endpoints are included), run `pnpm --filter @orders/frontend api:types` (set `API_DOCS_URL` for an address other than `http://localhost:3000/api/docs-json`) and commit the result. Never edit `schema.ts` by hand.

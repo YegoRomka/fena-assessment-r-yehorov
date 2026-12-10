@@ -1,0 +1,2 @@
+/* Styles of the HeroUI components in use. Shared components (close-button, description, error-message, …) go first, in the order of @heroui/styles/dist/components/index.css. */
+@import '@heroui/styles/components/button.css' layer(components);

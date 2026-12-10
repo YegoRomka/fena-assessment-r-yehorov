@@ -7,7 +7,7 @@ Orders module for an e-commerce assessment (UK and Ireland market). Full brief: 
 ## Stack
 
 - Backend: Node.js 24, TypeScript (strict), NestJS, TypeORM, PostgreSQL 19
-- Frontend: React (Vite), in `apps/frontend`
+- Frontend: React (Vite), HeroUI v3, Tailwind CSS v4, React Router, TanStack Query, Zustand, i18next, openapi-fetch; in `apps/frontend`
 - Workspace: pnpm monorepo (`apps/*`, `packages/*`)
 - Validation: class-validator on DTOs
 
@@ -32,6 +32,10 @@ Orders module for an e-commerce assessment (UK and Ireland market). Full brief: 
 - Between top-level folders of `apps/backend/src`, import through the aliases from `package.json#imports`: `#common/*`, `#config/*`, `#db/*`, `#modules/*`. Never use `../`.
 - Inside the same folder and its subfolders, use `./`.
 - An alias resolves to `src` for TypeScript (`types` condition) and to `dist/src` for Node (`default` condition).
+
+## Frontend
+
+- Rules for the frontend (structure, imports, components and hooks, HeroUI styles, theme, texts, API types) are in `apps/frontend/README.md`. Read it before any frontend task and keep it up to date when a rule changes.
 
 ## Class methods
 

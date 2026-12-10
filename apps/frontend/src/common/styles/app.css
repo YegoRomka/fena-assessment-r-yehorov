@@ -1,0 +1,51 @@
+@import 'tailwindcss';
+@import '@heroui/styles/base/base.css' layer(base);
+@import '@heroui/styles/base/scrollbar.css' layer(base);
+@import '@heroui/styles/themes/default' layer(theme);
+@import '@heroui/styles/utilities';
+@import '@heroui/styles/variants';
+@import './heroui-components.css';
+@import './themes/light.css';
+
+@theme inline {
+  --color-heading: var(--heading);
+  --color-highlight: var(--highlight);
+  --color-highlight-foreground: var(--highlight-foreground);
+  --color-media-overlay: var(--media-overlay);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-disabled: var(--disabled);
+  --color-disabled-foreground: var(--disabled-foreground);
+  --color-tile-1: var(--tile-1);
+  --color-tile-2: var(--tile-2);
+  --color-tile-3: var(--tile-3);
+  --color-tile-4: var(--tile-4);
+}
+
+@theme {
+  --font-sans: Arial, Helvetica, sans-serif;
+  --font-serif: Georgia, 'Times New Roman', serif;
+
+  --text-eyebrow: 0.625rem;
+  --text-eyebrow--line-height: 1rem;
+  --text-section: 2.25rem;
+  --text-section--line-height: 1.15;
+  --text-section-accent: 2.375rem;
+  --text-section-accent--line-height: 1.15;
+  --text-hero: 5.125rem;
+  --text-hero--line-height: 1;
+  --text-hero-mobile: 2.625rem;
+  --text-hero-mobile--line-height: 1.05;
+  --text-hero-accent: 5.25rem;
+  --text-hero-accent--line-height: 1;
+  --text-hero-accent-mobile: 2.75rem;
+  --text-hero-accent-mobile--line-height: 1.05;
+
+  --radius-banner: 1.125rem;
+}
+
+@layer base {
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+  }
+}

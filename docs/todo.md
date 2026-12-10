@@ -2,9 +2,10 @@
 
 Deferred work. Each item says what to do and why. Sections are in the order of work agreed on 2026-12-10.
 
-## 1. Catalogue and messages
+## 1. Catalogue
 
 - `GET /products` ignores the customer (test cases A1–A3): hide products without a price in the customer's currency and show prices in that currency.
+- Categories endpoint for the frontend: the distinct categories of the products, read from the database (categories are an open list owned by the products team, not an enum of ours).
 
 ## 2. Frontend (brief 7.1–7.5)
 

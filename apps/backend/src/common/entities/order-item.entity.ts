@@ -1,8 +1,6 @@
 import { ApiHideProperty, ApiProperty } from '@nestjs/swagger';
 import { Column, Entity, JoinColumn, ManyToOne, PrimaryColumn, type Relation } from 'typeorm';
 
-import { PRODUCT_CATEGORIES } from '#common/constants/product-categories.js';
-import type { ProductCategory } from '#common/types/product-category.js';
 import { bigintTransformer } from '#db/transformers/bigint.transformer.js';
 
 import { Order } from './order.entity.js';
@@ -21,9 +19,12 @@ export class OrderItem {
   @Column({ type: 'text' })
   name!: string;
 
-  @ApiProperty({ enum: PRODUCT_CATEGORIES, description: 'Product category at the time of ordering' })
-  @Column({ type: 'varchar', length: 20 })
-  category!: ProductCategory;
+  @ApiProperty({
+    example: 'furniture',
+    description: 'Product category at the time of ordering; values come from the products',
+  })
+  @Column({ type: 'text' })
+  category!: string;
 
   @ApiProperty({ example: 2 })
   @Column({ type: 'int' })

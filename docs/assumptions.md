@@ -22,6 +22,7 @@ They describe business rules and requirements, not implementation. Names, number
 - Considered alternative: a coupon code exists in a single copy, and once one customer uses it, nobody else can. Until the customer answers, coupons of different customers are treated as independent: each customer has their own copy of a code.
 - A coupon is returned to the customer when its order is canceled before payment. It is not returned in other cases (expiry, refund), pending customer confirmation.
 - Every product has a category. A product without a category in the source data gets an explicit `other` category, so that coupon behaviour is unambiguous. Asked the customer; no answer yet.
+- Categories are an open list owned by the products team: a new category can appear at any time without a change on our side. Orders treat a category as a plain string; order items and orders store it as text, so a longer category name does not break order creation.
 - A coupon with `category: null` applies to all products. The alternative (only products without a category) is not confirmed.
 - The discount is applied before VAT.
 - The discount is computed for each order line separately, because an order can contain items outside the coupon's category. Alternative: one discount on the sum of all matching lines. The choice belongs to the business; per line is an assumption.

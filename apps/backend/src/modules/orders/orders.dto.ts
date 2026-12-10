@@ -19,11 +19,9 @@ import {
 import { COUPON_CODE_LENGTH } from '#common/constants/coupon-code.js';
 import { DELIVERY_COUNTRIES } from '#common/constants/delivery-countries.js';
 import { ORDER_CURRENCIES } from '#common/constants/order-currencies.js';
-import { PRODUCT_CATEGORIES } from '#common/constants/product-categories.js';
 import { REFUND_REASONS } from '#common/constants/refund-reasons.js';
 import type { DeliveryCountry } from '#common/types/delivery-country.js';
 import type { OrderCurrency } from '#common/types/order-currency.js';
-import type { ProductCategory } from '#common/types/product-category.js';
 import type { RefundReason } from '#common/types/refund-reason.js';
 
 const MAX_ORDER_ITEMS = 100;
@@ -77,8 +75,8 @@ export class OrderItemView {
   @ApiProperty({ description: 'Product name at the time of ordering' })
   name!: string;
 
-  @ApiProperty({ enum: PRODUCT_CATEGORIES })
-  category!: ProductCategory;
+  @ApiProperty({ example: 'furniture', description: 'Product category; values come from the products' })
+  category!: string;
 
   @ApiProperty({ example: 2 })
   quantity!: number;
@@ -100,8 +98,13 @@ export class OrderCouponView {
   @ApiProperty({ example: 10 })
   discountPercentage!: number;
 
-  @ApiProperty({ enum: PRODUCT_CATEGORIES, nullable: true, description: 'NULL means all products' })
-  category!: ProductCategory | null;
+  @ApiProperty({
+    type: String,
+    example: 'furniture',
+    nullable: true,
+    description: 'Product category; NULL means all products',
+  })
+  category!: string | null;
 }
 
 export class OrderTotals {

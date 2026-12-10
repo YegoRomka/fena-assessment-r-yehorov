@@ -5,7 +5,6 @@ import { Repository, type EntityManager } from 'typeorm';
 
 import { Coupon } from '#common/entities/coupon.entity.js';
 import { DomainError } from '#common/errors/domain-error.js';
-import type { ProductCategory } from '#common/types/product-category.js';
 import { trimEnd } from '#db/transformers/trim-end.transformer.js';
 
 import type { AvailableCoupon } from './coupons.dto.js';
@@ -13,13 +12,13 @@ import type { AvailableCoupon } from './coupons.dto.js';
 export interface RedeemedCoupon {
   code: string;
   discountPercentage: number;
-  category: ProductCategory | null;
+  category: string | null;
 }
 
 interface RedeemedCouponRow {
   code: string;
   discount_percentage: number;
-  category: ProductCategory | null;
+  category: string | null;
 }
 
 @Injectable()

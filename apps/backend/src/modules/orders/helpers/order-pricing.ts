@@ -1,13 +1,11 @@
-import type { ProductCategory } from '#common/types/product-category.js';
-
 export interface PricingLine {
-  category: ProductCategory;
+  category: string;
   quantity: number;
   priceMinor: number;
 }
 
 export interface PricingCoupon {
-  category: ProductCategory | null;
+  category: string | null;
   discountPercentage: number;
 }
 

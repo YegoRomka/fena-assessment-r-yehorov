@@ -1,8 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { Column, Entity, PrimaryColumn } from 'typeorm';
 
-import { PRODUCT_CATEGORIES } from '#common/constants/product-categories.js';
-import type { ProductCategory } from '#common/types/product-category.js';
 import { bigintTransformer } from '#db/transformers/bigint.transformer.js';
 
 @Entity('products')
@@ -27,9 +25,9 @@ export class Product {
   @Column({ name: 'allow_selling_when_out_of_stock', type: 'boolean' })
   allowSellingWhenOutOfStock!: boolean;
 
-  @ApiProperty({ enum: PRODUCT_CATEGORIES })
+  @ApiProperty({ example: 'furniture', description: 'Product category; values come from the products' })
   @Column({ type: 'varchar', length: 20 })
-  category!: ProductCategory;
+  category!: string;
 
   @ApiProperty({ type: Number, nullable: true, description: 'Price in GBP minor units, excluding VAT', example: 45000 })
   @Column({ name: 'gbp_minor', type: 'bigint', nullable: true, transformer: bigintTransformer })

@@ -14,6 +14,7 @@ import { UpdateUuidDefaults1796897929000 } from './179689792900-update-uuid-defa
 import { UpdateRefundsTable1796913256000 } from './179691325600-update-refunds-table.js';
 import { UpdatePaymentsTable1796913861000 } from './179691386100-update-payments-table.js';
 import { UpdateRefundsDueIndex1796913861001 } from './179691386101-update-refunds-due-index.js';
+import { UpdateOrdersTables1796916376000 } from './179691637600-update-orders-tables.js';
 
 export const MIGRATIONS = [
   CreateCustomersTables1796832621000,
@@ -32,4 +33,5 @@ export const MIGRATIONS = [
   UpdateRefundsTable1796913256000,
   UpdatePaymentsTable1796913861000,
   UpdateRefundsDueIndex1796913861001,
+  UpdateOrdersTables1796916376000,
 ];

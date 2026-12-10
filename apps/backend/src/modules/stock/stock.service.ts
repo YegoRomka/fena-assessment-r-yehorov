@@ -4,7 +4,6 @@ import type { EntityManager } from 'typeorm';
 import { Product } from '#common/entities/product.entity.js';
 import { DomainError } from '#common/errors/domain-error.js';
 import type { OrderCurrency } from '#common/types/order-currency.js';
-import type { ProductCategory } from '#common/types/product-category.js';
 import { parseBigint } from '#db/transformers/bigint.transformer.js';
 
 export interface StockReservationLine {
@@ -15,14 +14,14 @@ export interface StockReservationLine {
 export interface ProductSnapshot {
   productId: string;
   name: string;
-  category: ProductCategory;
+  category: string;
   priceMinor: number;
 }
 
 interface ReservedProductRow {
   id: string;
   name: string;
-  category: ProductCategory;
+  category: string;
   price_minor: string;
 }
 

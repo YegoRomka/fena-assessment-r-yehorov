@@ -2,8 +2,6 @@ import { ApiProperty } from '@nestjs/swagger';
 import { Column, Entity, PrimaryColumn } from 'typeorm';
 
 import { COUPON_CODE_LENGTH } from '#common/constants/coupon-code.js';
-import { PRODUCT_CATEGORIES } from '#common/constants/product-categories.js';
-import type { ProductCategory } from '#common/types/product-category.js';
 import { trimEndTransformer } from '#db/transformers/trim-end.transformer.js';
 
 @Entity('coupons')
@@ -24,7 +22,12 @@ export class Coupon {
   @Column({ name: 'discount_percentage', type: 'int' })
   discountPercentage!: number;
 
-  @ApiProperty({ enum: PRODUCT_CATEGORIES, nullable: true, description: 'NULL means all products' })
+  @ApiProperty({
+    type: String,
+    example: 'furniture',
+    nullable: true,
+    description: 'Product category; NULL means all products',
+  })
   @Column({ type: 'varchar', length: 20, nullable: true })
-  category!: ProductCategory | null;
+  category!: string | null;
 }

@@ -5,10 +5,8 @@ import { Column, CreateDateColumn, Entity, OneToMany, PrimaryGeneratedColumn, ty
 import { COUPON_CODE_LENGTH } from '#common/constants/coupon-code.js';
 import { DELIVERY_COUNTRIES } from '#common/constants/delivery-countries.js';
 import { ORDER_CURRENCIES } from '#common/constants/order-currencies.js';
-import { PRODUCT_CATEGORIES } from '#common/constants/product-categories.js';
 import type { DeliveryCountry } from '#common/types/delivery-country.js';
 import type { OrderCurrency } from '#common/types/order-currency.js';
-import type { ProductCategory } from '#common/types/product-category.js';
 import { trimEndTransformer } from '#db/transformers/trim-end.transformer.js';
 
 import { OrderItem } from './order-item.entity.js';
@@ -45,9 +43,14 @@ export class Order {
   })
   couponCode!: string | null;
 
-  @ApiProperty({ enum: PRODUCT_CATEGORIES, nullable: true })
-  @Column({ name: 'coupon_category', type: 'varchar', length: 20, nullable: true })
-  couponCategory!: ProductCategory | null;
+  @ApiProperty({
+    type: String,
+    example: 'furniture',
+    nullable: true,
+    description: 'Product category; NULL means all products',
+  })
+  @Column({ name: 'coupon_category', type: 'text', nullable: true })
+  couponCategory!: string | null;
 
   @ApiProperty({ type: Number, nullable: true })
   @Column({ name: 'coupon_discount_percentage', type: 'int', nullable: true })

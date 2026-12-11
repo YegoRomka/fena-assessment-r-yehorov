@@ -21,4 +21,4 @@
 | 4 | `temporary` on every attempt | Failed after attempt 3, reason `provider_unavailable`; a further run changes nothing |
 | 5 | Request the same message twice (same key `order:{id}:paid`) | One message row |
 
-How the provider's answers map to temporary and permanent failures, and a response lost on the network, depend on the mail provider; they are covered by contract tests of a real mail adapter ([todo](../todo.md#3-contract-tests-of-provider-adapters)). A permanent failure as the customer sees it is in [13-resend-failed-messages](13-resend-failed-messages.md).
+How the provider's answers map to temporary and permanent failures, and a response lost on the network, depend on the mail provider; they are covered by contract tests of a real mail adapter ([todo](../todo.md#contract-tests-of-provider-adapters)). A permanent failure as the customer sees it is in [13-resend-failed-messages](13-resend-failed-messages.md).

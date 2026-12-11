@@ -142,7 +142,7 @@ flowchart LR
 Polling intervals, batch sizes, leases and retry delays are constants in the code, chosen so that the behaviour is easy to observe and test locally. In production they come from configuration, are tuned per job without a release, and react to monitoring: queue lag, provider latency and error rates drive the batch size, the polling rate and the number of replicas (autoscaling on queue depth).
 
 - Each job is selected by `WORKER_JOBS` and can run as its own deployment with its own number of replicas.
-- Replicas take different rows: expiry and messages with `FOR UPDATE SKIP LOCKED`, payment and refund checks with a lease (the next attempt time moved forward), so their provider calls run outside a database lock. The messages job still sends inside its batch transaction; this is a known gap ([todo](todo.md)).
+- Replicas take different rows: expiry and messages with `FOR UPDATE SKIP LOCKED`, payment and refund checks with a lease (the next attempt time moved forward), so their provider calls run outside a database lock. The messages job still sends inside its batch transaction; this is a known gap ([todo](todo.md#messages-job-transaction)).
 - A crashed replica leaves no work behind: an expiry rolls back, a lease runs out, a message stays pending.
 - Expiry does not depend on the worker alone: any request that touches an order past its 10 minutes expires it first.
 

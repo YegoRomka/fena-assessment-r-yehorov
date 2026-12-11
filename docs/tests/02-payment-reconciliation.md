@@ -23,4 +23,4 @@
 | 9 | Same as 8 with `cancelFails` | Payment stays Pending with its provider payment id; Canceled on the next check once the provider recovers |
 | 10 | Order canceled; the customer completed the payment meanwhile; the cancel answers 409 | The check reads the payment: Succeeded; order stays Canceled; automatic refund `order_canceled` |
 
-A create response lost on the network depends on how the provider adapter treats a broken connection; it is covered by contract tests of a real provider adapter ([todo](../todo.md#3-contract-tests-of-provider-adapters)).
+A create response lost on the network depends on how the provider adapter treats a broken connection; it is covered by contract tests of a real provider adapter ([todo](../todo.md#contract-tests-of-provider-adapters)).

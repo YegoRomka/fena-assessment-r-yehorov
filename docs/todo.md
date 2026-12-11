@@ -1,25 +1,17 @@
 # TODO
 
-Deferred work. Each item says what to do and why. Sections are in the order of work agreed on 2026-12-10.
+Work left after the assessment. Each item says what to do and why.
 
-## 1. Automated tests (brief 8.5)
+## Contract tests of provider adapters
 
-Written tests and the critical paths still uncovered: `docs/tests.md`. Scenarios: `docs/tests`.
+To do when the mock payment and mail providers are replaced by real integrations. The behaviour below depends on the provider's protocol, so it is not tested against the mocks.
 
-## 2. Documentation (brief 8.2–8.7)
-
-Setup instructions in the README, architecture diagram (implemented, simulated, needed for production), key decisions and known limitations, production readiness, AI log. Known limitations and production needs are collected from the `Risk` items in `docs/assumptions.md` and the consequences in `docs/decisions`.
-
-## 3. Contract tests of provider adapters
-
-Agreed on 2026-12-11, to do when the mock payment and mail providers are replaced by real integrations. The behaviour below depends on the provider's protocol, so it is not tested against the mocks; the tests were removed from the integration suite.
-
-- Payment webhooks: signature check (missing, malformed, wrong secret, changed body, outside the tolerance), a body that is not JSON or has no data, an unsupported event type, an unknown provider in the URL (former steps 1–4 of `docs/tests/01-webhook-edge-cases.md`).
-- Payment create response lost on the network: the payment is failed and a later check finds it by its idempotency key (former step 6 of `02-payment-reconciliation.md`); the same for a refund (former `lost_response` variant of step 5 of `04-refund-retries.md`).
-- Mail provider answers: which statuses are temporary and which are permanent, and with which failure reason; a lost response is retried with the same idempotency key and the provider keeps one mail (former steps 5–6 of `05-message-delivery-retries.md`).
+- Payment webhooks: signature check (missing, malformed, wrong secret, changed body, outside the tolerance), a body that is not JSON or has no data, an unsupported event type, an unknown provider in the URL.
+- Payment create response lost on the network: the payment is failed and a later check finds it by its idempotency key; the same for a refund.
+- Mail provider answers: which statuses are temporary and which are permanent, and with which failure reason; a lost response is retried with the same idempotency key and the provider keeps one mail.
 - The integration tests drive the domain through in-process HTTP fakes that speak the mock protocol (`apps/backend/test/support/fakes`). Replace them with in-memory implementations of `PaymentProvider` and `MailProvider`, so the domain scenarios do not depend on any provider's protocol.
 
-## Known gaps: implement if time allows, otherwise document as limitations
+## Known gaps
 
 ### Messages job transaction
 

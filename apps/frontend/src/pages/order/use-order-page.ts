@@ -5,6 +5,7 @@ import { useLocation, useNavigate, useParams, useSearchParams } from 'react-rout
 
 import { toErrorCode } from '#common/api/to-error-code.ts';
 import { useNow } from '#common/hooks/use-now.ts';
+import { usePageRestore } from '#common/hooks/use-page-restore.ts';
 import { NO_COUPON } from '#modules/coupons/coupons.constants.ts';
 import { toCouponCode } from '#modules/coupons/helpers/to-coupon-code.ts';
 import { toCouponOptions } from '#modules/coupons/helpers/to-coupon-options.ts';
@@ -67,6 +68,11 @@ export function useOrderPage() {
   const resetActions = () => {
     mutations.forEach((mutation) => mutation.reset());
   };
+
+  usePageRestore(() => {
+    resetActions();
+    void order.refetch();
+  });
 
   const handlePay = (provider: string) => {
     resetActions();

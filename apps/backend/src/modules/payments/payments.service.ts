@@ -6,6 +6,8 @@ import type { Customer } from '#common/entities/customer.entity.js';
 import { Order } from '#common/entities/order.entity.js';
 import { Payment } from '#common/entities/payment.entity.js';
 import { getDatabaseNow } from '#common/helpers/database-now.js';
+import { failAfterCommit, runTransaction } from '#common/helpers/run-transaction.js';
+import { OrderExpiryService } from '#modules/orders/order-expiry.service.js';
 import { OrderPaymentsService } from '#modules/orders/order-payments.service.js';
 import type { PaymentView } from '#modules/orders/orders.dto.js';
 
@@ -46,12 +48,15 @@ export class PaymentsService {
     orderId: string,
     body: CreateOrderPaymentBody,
   ): Promise<PaymentCheckout> {
-    const requestedProvider = this.getRequestedPaymentProvider(body.provider);
-    const payment = await this.dataSource.transaction(async (manager) => {
+    const payment = await runTransaction(this.dataSource, async (manager) => {
       const order = await OrderPaymentsService.lockOrderForPayment(manager, orderId, customer.id);
 
-      if (order.status !== OrderStatus.New || !order.withinPaymentWindow) {
+      if (order.status !== OrderStatus.New) {
         throw new OrderNotPayableError(orderId, order.status);
+      }
+
+      if (await OrderExpiryService.expireOrderIfDue(manager, orderId)) {
+        return failAfterCommit(new OrderNotPayableError(orderId, OrderStatus.Expired));
       }
 
       if (order.totalMinor === 0) {
@@ -59,6 +64,8 @@ export class PaymentsService {
 
         return null;
       }
+
+      const requestedProvider = this.getRequestedPaymentProvider(body.provider);
 
       if (order.pendingPayment) {
         if (body.provider !== undefined && order.pendingPayment.provider !== requestedProvider.name) {

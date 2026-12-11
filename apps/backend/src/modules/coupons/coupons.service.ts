@@ -3,7 +3,6 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, type EntityManager } from 'typeorm';
 
 import { Coupon } from '#common/entities/coupon.entity.js';
-import { trimEnd } from '#db/transformers/trim-end.transformer.js';
 
 import type { AvailableCoupon } from './coupons.dto.js';
 import { CouponAlreadyUsedError, CouponNotFoundError } from './coupons.errors.js';
@@ -34,7 +33,7 @@ export class CouponsService {
 
     if (redeemedCoupon) {
       return {
-        code: trimEnd(redeemedCoupon.code),
+        code: redeemedCoupon.code,
         discountPercentage: redeemedCoupon.discount_percentage,
         category: redeemedCoupon.category,
       };

@@ -98,6 +98,9 @@ Every rejection leaves no trace: no order, stock and coupons unchanged.
 | F7 | Two worker replicas | Each order expired once; stock returned once |
 | F8 | Expiry of an order with negative stock (P009) | Stock returned from negative |
 | F9 | Expiry uses database time | Application clock is not used |
+| F10 | Order past its 10 minutes is read before the job ran | Details, list, status counts and unpaid count expire it first and show it expired |
+| F11 | Payment started after the 10 minutes, before the job ran | Order expired by the request; rejected, `invalid_status` |
+| F12 | Success applied after the 10 minutes, before the job ran | Order expired in the same transaction; automatic refund `order_expired` |
 
 ## G. Cancel
 
@@ -110,7 +113,7 @@ Every rejection leaves no trace: no order, stock and coupons unchanged.
 | G4 | Cancel an order that is not new | Rejected |
 | G5 | Repeated cancel | No change; stock returned once |
 | G6 | Cancel and expiry at the same moment | One wins; stock returned once |
-| G8 | Cancel after the payment window, before the expiry job ran | Rejected, `payment_window_closed`; coupon not returned |
+| G8 | Cancel after the 10 minutes, before the expiry job ran | Order expired by the request (stock returned, message queued); cancel rejected as for an expired order; coupon not returned |
 
 ## H. Refund
 
@@ -168,7 +171,7 @@ Every rejection leaves no trace: coupons unchanged.
 | K5 | Change the coupon of an order that is not new | canceled, paid, expired | Rejected |
 | K6 | Expiry time after a coupon change | any change | Still 10 minutes from creation |
 | K7 | Coupon change and cancel at the same moment | | One waits for the other; coupons consistent |
-| K8 | Change the coupon after the payment window, before the expiry job ran | any change | Rejected, `payment_window_closed` |
+| K8 | Change the coupon after the 10 minutes, before the expiry job ran | any change | Order expired by the request; change rejected as for an expired order |
 
 ## Open questions
 

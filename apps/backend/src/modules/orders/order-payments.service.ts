@@ -14,7 +14,7 @@ import {
   buildOrderRefundedMessage,
   buildPaymentRefundedMessage,
 } from './helpers/order-messages.js';
-import { getOrderWithItemsQuery, selectWithinPaymentWindow } from './helpers/order-queries.js';
+import { getOrderWithItemsQuery } from './helpers/order-queries.js';
 import type {
   LockedOrder,
   OrderWithPendingPayment,
@@ -24,7 +24,7 @@ import type {
 } from './order-payments.types.js';
 import type { PaymentView } from './orders.dto.js';
 import { OrderNotFoundError } from './orders.errors.js';
-import type { OrderReference, PaymentWindowRow } from './orders.types.js';
+import type { OrderReference } from './orders.types.js';
 
 export class OrderPaymentsService {
   static async lockOrder(manager: EntityManager, orderId: string, customerId?: string): Promise<LockedOrder> {
@@ -53,22 +53,16 @@ export class OrderPaymentsService {
     customerId?: string,
   ): Promise<PayableOrder> {
     const lockedOrder = await OrderPaymentsService.lockOrder(manager, orderId, customerId);
-    const { entities, raw } = await selectWithinPaymentWindow(
-      getOrderWithItemsQuery(manager, orderId).leftJoinAndMapOne(
-        'o.pendingPayment',
-        Payment,
-        'p',
-        'p.orderId = o.id AND p.status = :pendingStatus',
-        { pendingStatus: PaymentStatus.Pending },
-      ),
-    ).getRawAndEntities<PaymentWindowRow>();
-    const order = entities[0] as OrderWithPendingPayment;
+    const order = (await getOrderWithItemsQuery(manager, orderId)
+      .leftJoinAndMapOne('o.pendingPayment', Payment, 'p', 'p.orderId = o.id AND p.status = :pendingStatus', {
+        pendingStatus: PaymentStatus.Pending,
+      })
+      .getOne()) as OrderWithPendingPayment;
 
     return {
       ...lockedOrder,
       currency: order.currency,
       totalMinor: calculateOrderTotalMinor(order),
-      withinPaymentWindow: raw[0].withinPaymentWindow,
       pendingPayment: order.pendingPayment ?? null,
     };
   }

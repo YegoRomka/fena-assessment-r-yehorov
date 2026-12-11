@@ -87,9 +87,8 @@ export class OrdersController {
   @ApiConflictResponse({
     type: ErrorResponseDto,
     description:
-      'ORDER_NOT_EDITABLE: the order is not new (details.status), a payment is in progress ' +
-      '(details.reason payment_in_progress) or the payment window is over (details.reason payment_window_closed); ' +
-      'COUPON_ALREADY_USED',
+      'ORDER_NOT_EDITABLE: the order is not new (details.status; an order whose 10 minutes have passed is expired ' +
+      'by this request) or a payment is in progress (details.reason payment_in_progress); COUPON_ALREADY_USED',
   })
   changeOrderCoupon(
     @CurrentCustomer() customer: Customer,
@@ -105,8 +104,8 @@ export class OrdersController {
   @ApiConflictResponse({
     type: ErrorResponseDto,
     description:
-      'INVALID_STATUS_TRANSITION: the order is not new (details.status) or its payment window is over ' +
-      '(details.reason payment_window_closed)',
+      'INVALID_STATUS_TRANSITION: the order is not new (details.status; an order whose 10 minutes have passed is ' +
+      'expired by this request)',
   })
   cancelOrder(@CurrentCustomer() customer: Customer, @OrderIdParam() orderId: string): Promise<OrderDetails> {
     return this.ordersService.cancelOrder(customer, orderId);

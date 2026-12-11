@@ -66,7 +66,8 @@ The provider keeps idempotency keys for a limited time (for example 24 hours at 
 
 - When an order expires, its open payment is canceled at the provider.
 - If a payment still succeeds for an expired order, it is refunded automatically and the customer is notified.
-- Only the expiry job moves an order to expired. A success that arrives while the order is still new is accepted, even if 10 minutes have already passed, because the job may run with a delay.
+- The rule "10 minutes have passed" lives in one place in the orders module and is applied by everything that touches a new order: the expiry job, every API request that reads or changes it, and the application of a provider result. Whoever meets an order past its window first expires it, with the same effects as the job (stock returned, open payment scheduled for cancellation, message queued). The job remains for orders nobody touches.
+- A success that arrives after the 10 minutes is applied to an expired order and refunded automatically, even if the job has not run yet. The outcome no longer depends on when the job ran. Risk, accepted: a customer who completes the checkout just before the deadline can get a refund when the webhook arrives late; the payment check of the worker can shift the result by its delay too.
 
 ### Refunds
 

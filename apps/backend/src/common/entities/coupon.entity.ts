@@ -2,7 +2,6 @@ import { ApiProperty } from '@nestjs/swagger';
 import { Column, Entity, PrimaryColumn } from 'typeorm';
 
 import { COUPON_CODE_LENGTH } from '#common/constants/coupon-code.js';
-import { trimEndTransformer } from '#db/transformers/trim-end.transformer.js';
 
 @Entity('coupons')
 export class Coupon {
@@ -11,7 +10,7 @@ export class Coupon {
   customerId!: string;
 
   @ApiProperty({ example: 'ALLITEMS10' })
-  @PrimaryColumn({ type: 'char', length: COUPON_CODE_LENGTH, transformer: trimEndTransformer })
+  @PrimaryColumn({ type: 'varchar', length: COUPON_CODE_LENGTH })
   code!: string;
 
   @ApiProperty({ description: 'Read as "already used"' })

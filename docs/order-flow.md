@@ -2,7 +2,7 @@
 
 How an order moves from creation to its final status, what can happen at each step and what every transition does. The source for the test cases in `test-cases.md`: every edge is a positive case, every forbidden edge and every failure point is a negative case.
 
-Timings are the current values: payment window 10 minutes, expiry, payment and refund checks every 10 seconds, messages every 60 seconds.
+Timings are the current values: payment window 10 minutes, expiry, payment and refund checks every 10 seconds, messages every 60 seconds. An order past its 10 minutes is expired by whoever touches it first: the expiry job, an API request or a provider result.
 
 ## 1. Order
 
@@ -22,10 +22,10 @@ stateDiagram-v2
 | Transition | Trigger | Checks | Side effects, in the same transaction |
 |---|---|---|---|
 | → New | `POST /orders/create` | Customer exists; 1–100 items, no product twice, quantity 1–10 000; every product has a price in the customer's currency; stock is enough unless the product allows selling out of stock; the coupon belongs to the customer and is unused | Stock reserved; coupon marked used; prices, VAT rate, currency and coupon copied into the order; "order created" email queued |
-| New → New | `PUT /orders/:id/coupon` | Order is New; within the payment window; no payment in progress | Old coupon returned, new coupon marked used; totals recalculated |
+| New → New | `PUT /orders/:id/coupon` | Order is New and not past its 10 minutes; no payment in progress | Old coupon returned, new coupon marked used; totals recalculated |
 | New → Paid | Payment succeeded (webhook, payment check, API response); `POST /payments` for a zero total | Order is New; charged amount and currency match the payment | "Order confirmed" email with the order details queued |
-| New → Canceled | `POST /orders/:id/cancel` | Order is New; within the payment window | Stock released; coupon returned; payment in progress scheduled for cancellation at the provider; "order canceled" email queued |
-| New → Expired | Expiry job | Order is New and created at least 10 minutes ago (database time) | Stock released; coupon not returned; payment in progress scheduled for cancellation; "order expired" email queued |
+| New → Canceled | `POST /orders/:id/cancel` | Order is New and not past its 10 minutes | Stock released; coupon returned; payment in progress scheduled for cancellation at the provider; "order canceled" email queued |
+| New → Expired | Expiry job; any request that reads or changes the order; applying a provider result | Order is New and created at least 10 minutes ago (database time) | Stock released; coupon not returned; payment in progress scheduled for cancellation; "order expired" email queued |
 | Paid → Refunded | Customer refund succeeded (webhook or refund check); refund of a zero total order at once | Order is Paid | "Order refunded" email queued |
 
 Forbidden: any transition from Canceled, Expired or Refunded; Paid → Canceled or Expired; New → Refunded. Every request for one of them is rejected, and every asynchronous event that would cause one is ignored or ends in an automatic refund (section 2).
@@ -141,7 +141,7 @@ Every change of an order, its payments and its refunds runs under the order row 
 |---|---|
 | Two orders take the last unit of a product | One succeeds, the other gets `INSUFFICIENT_STOCK` |
 | Two orders use the same coupon | One succeeds, the other gets `COUPON_ALREADY_USED` |
-| Payment success and expiry at the 10-minute boundary | Either Paid, or Expired with an automatic refund; never both, never a lost payment |
+| Payment success and expiry at the 10-minute boundary | Paid if applied within the 10 minutes, otherwise Expired with an automatic refund; never both, never a lost payment |
 | Payment success and customer cancel | Either Paid (cancel rejected), or Canceled with an automatic refund |
 | Two clicks on Pay | One payment; the second request returns it |
 | Pay with A while a payment with B is in progress | Rejected, `payment_in_progress` |
@@ -151,4 +151,5 @@ Every change of an order, its payments and its refunds runs under the order row 
 
 ## 6. Gaps found while drawing
 
-- Fixed: coupon change and cancel did not check the payment window on the backend, only the frontend hid them when the countdown ended. Between the end of the window and the next expiry run the customer could still change the coupon or cancel the order through the API, and a cancel there returned the coupon, while an expiry does not. Both now reject the request with `payment_window_closed`, as creating a payment does.
+- Fixed: the order became Expired only when the expiry job ran. Until then an order past its 10 minutes was still New: the API let the customer cancel it (getting the coupon back, which an expiry keeps) or change its coupon, the order list showed it as New, its stock stayed reserved, and a late payment success marked it Paid. When the worker is down, this lasted indefinitely. Now the expiry rule lives in one place (`OrderExpiryService`) and is applied by the job, by every request that reads or changes the order, and by the application of a provider result; whoever comes first expires the order.
+- Fixed: a zero-total order offered the provider `free`, but creating a payment with it was rejected as an unknown provider, so the order could not be paid from the interface. The provider is now resolved after the zero-total check.

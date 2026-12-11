@@ -8,7 +8,6 @@ import { ORDER_CURRENCIES } from '#common/constants/order-currencies.js';
 import type { DeliveryCountry } from '#common/types/delivery-country.js';
 import type { OrderCurrency } from '#common/types/order-currency.js';
 import { bigintTransformer } from '#db/transformers/bigint.transformer.js';
-import { trimEndTransformer } from '#db/transformers/trim-end.transformer.js';
 
 import { OrderItem } from './order-item.entity.js';
 
@@ -39,13 +38,7 @@ export class Order {
   currency!: OrderCurrency;
 
   @ApiProperty({ type: String, nullable: true })
-  @Column({
-    name: 'coupon_code',
-    type: 'char',
-    length: COUPON_CODE_LENGTH,
-    nullable: true,
-    transformer: trimEndTransformer,
-  })
+  @Column({ name: 'coupon_code', type: 'varchar', length: COUPON_CODE_LENGTH, nullable: true })
   couponCode!: string | null;
 
   @ApiProperty({

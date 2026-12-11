@@ -11,7 +11,6 @@ export interface LockedOrder {
 export interface PayableOrder extends LockedOrder {
   currency: Order['currency'];
   totalMinor: number;
-  withinPaymentWindow: boolean;
   pendingPayment: Payment | null;
 }
 

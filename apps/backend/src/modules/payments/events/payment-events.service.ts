@@ -6,6 +6,7 @@ import { ORDER_CURRENCIES } from '#common/constants/order-currencies.js';
 import { PaymentProviderEvent } from '#common/entities/payment-provider-event.entity.js';
 import { Payment } from '#common/entities/payment.entity.js';
 import { getDatabaseNow } from '#common/helpers/database-now.js';
+import { OrderExpiryService } from '#modules/orders/order-expiry.service.js';
 import { OrderPaymentsService } from '#modules/orders/order-payments.service.js';
 import type { LockedOrder } from '#modules/orders/order-payments.types.js';
 import { PaymentProviderRegistry } from '#modules/payments/providers/payment-provider-registry.js';
@@ -240,16 +241,19 @@ export class PaymentEventsService {
     lockedOrder: LockedOrder,
     payment: Payment,
   ): Promise<void> {
-    if (await OrderPaymentsService.markOrderPaid(manager, lockedOrder.id)) {
+    const isExpired = await OrderExpiryService.expireOrderIfDue(manager, lockedOrder.id);
+
+    if (!isExpired && (await OrderPaymentsService.markOrderPaid(manager, lockedOrder.id))) {
       return;
     }
 
-    const refundReason = REFUND_REASON_BY_ORDER_STATUS[lockedOrder.status] ?? 'duplicate_payment';
+    const orderStatus = isExpired ? OrderStatus.Expired : lockedOrder.status;
+    const refundReason = REFUND_REASON_BY_ORDER_STATUS[orderStatus] ?? 'duplicate_payment';
 
     await insertPendingRefund(manager, payment.id, refundReason);
 
     this.logger.warn(
-      `Payment ${payment.id} succeeded for order ${lockedOrder.id} in status ${OrderStatus[lockedOrder.status]}; refund (${refundReason}) requested`,
+      `Payment ${payment.id} succeeded for order ${lockedOrder.id} in status ${OrderStatus[orderStatus]}; refund (${refundReason}) requested`,
     );
   }
 }

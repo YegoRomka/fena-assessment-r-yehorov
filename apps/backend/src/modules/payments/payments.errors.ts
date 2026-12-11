@@ -19,7 +19,7 @@ export class OrderNotPayableError extends DomainError {
   constructor(orderId: string, status: OrderStatus) {
     super(ErrorCode.OrderNotPayable, `Order ${orderId} cannot be paid`, {
       status,
-      reason: status === OrderStatus.New ? 'payment_window_closed' : 'invalid_status',
+      reason: 'invalid_status',
     });
   }
 }

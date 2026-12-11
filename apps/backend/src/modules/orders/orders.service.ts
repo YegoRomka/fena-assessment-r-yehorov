@@ -2,16 +2,15 @@ import { Injectable } from '@nestjs/common';
 import { OrderStatus, PaymentStatus, transitionSources } from '@orders/shared';
 import { DataSource, In, type EntityManager } from 'typeorm';
 
-import { ORDER_PAYMENT_WINDOW_MINUTES } from '#common/constants/order-payment-window.js';
 import type { Customer } from '#common/entities/customer.entity.js';
 import { OrderItem } from '#common/entities/order-item.entity.js';
 import { Order } from '#common/entities/order.entity.js';
 import { Payment } from '#common/entities/payment.entity.js';
 import { getDatabaseNow } from '#common/helpers/database-now.js';
+import { failAfterCommit, runTransaction } from '#common/helpers/run-transaction.js';
 import { sortByProductId } from '#common/helpers/sort-by-product-id.js';
 import { getCurrentVatRate } from '#common/helpers/vat-rate.js';
 import { parseBigint } from '#db/transformers/bigint.transformer.js';
-import { trimEnd } from '#db/transformers/trim-end.transformer.js';
 import { CouponsService } from '#modules/coupons/coupons.service.js';
 import { MessagesService } from '#modules/messages/messages.service.js';
 import { PaymentProviderRegistry } from '#modules/payments/providers/payment-provider-registry.js';
@@ -32,6 +31,8 @@ import {
 } from './helpers/order-messages.js';
 import { toAvailablePaymentProviders } from './helpers/order-payment-providers.js';
 import { getOrderWithItemsQuery, selectWithinPaymentWindow } from './helpers/order-queries.js';
+import { OrderExpiryService } from './order-expiry.service.js';
+import type { OrderExpiryScope } from './order-expiry.types.js';
 import { OrderPaymentsService } from './order-payments.service.js';
 import { ORDER_STATUSES } from './orders.constants.js';
 import type {
@@ -46,9 +47,7 @@ import type {
   UnpaidOrderCount,
 } from './orders.dto.js';
 import {
-  OrderCancelWindowClosedError,
   OrderEditBlockedByPaymentError,
-  OrderEditWindowClosedError,
   OrderNotCancelableError,
   OrderNotEditableError,
   OrderNotFoundError,
@@ -93,12 +92,20 @@ export class OrdersService {
       return order.id;
     });
 
-    return this.getOrderDetails(customer, orderId);
+    return this.readOrderDetails(customer, orderId);
   }
 
   async changeOrderCoupon(customer: Customer, orderId: string, body: ChangeOrderCouponBody): Promise<OrderDetails> {
-    await this.dataSource.transaction(async (manager) => {
+    await runTransaction(this.dataSource, async (manager) => {
       const order = await OrdersService.lockOrderForEdit(manager, customer.id, orderId);
+
+      if (await OrderExpiryService.expireOrderIfDue(manager, orderId)) {
+        return failAfterCommit(new OrderNotEditableError(orderId, OrderStatus.Expired));
+      }
+
+      if (await manager.existsBy(Payment, { orderId, status: PaymentStatus.Pending })) {
+        throw new OrderEditBlockedByPaymentError(orderId);
+      }
 
       if (order.couponCode === body.couponCode) {
         return;
@@ -122,40 +129,35 @@ export class OrdersService {
       );
     });
 
-    return this.getOrderDetails(customer, orderId);
+    return this.readOrderDetails(customer, orderId);
   }
 
   async cancelOrder(customer: Customer, orderId: string): Promise<OrderDetails> {
-    await this.dataSource.transaction(async (manager) => {
+    await runTransaction(this.dataSource, async (manager) => {
+      const lockedOrder = await OrderPaymentsService.lockOrder(manager, orderId, customer.id);
+
+      if (await OrderExpiryService.expireOrderIfDue(manager, orderId)) {
+        return failAfterCommit(new OrderNotCancelableError(orderId, OrderStatus.Expired));
+      }
+
       const updateResult = await manager
         .createQueryBuilder()
         .update(Order)
         .set({ status: OrderStatus.Canceled, updatedAt: getDatabaseNow })
         .where({ id: orderId, customerId: customer.id, status: In(transitionSources(OrderStatus.Canceled)) })
-        .andWhere('created_at > now() - make_interval(mins => :paymentWindow)', {
-          paymentWindow: ORDER_PAYMENT_WINDOW_MINUTES,
-        })
         .returning(['couponCode', 'number'])
         .updateEntity(false)
         .execute();
       const [canceledOrder] = updateResult.raw as CanceledOrderRow[];
 
       if (!canceledOrder) {
-        const order = await manager.findOneBy(Order, { id: orderId, customerId: customer.id });
-
-        if (!order) {
-          throw new OrderNotFoundError(orderId);
-        }
-
-        throw order.status === OrderStatus.New
-          ? new OrderCancelWindowClosedError(orderId)
-          : new OrderNotCancelableError(orderId, order.status);
+        throw new OrderNotCancelableError(orderId, lockedOrder.status);
       }
 
       await StockService.releaseReservedStock(manager, await manager.findBy(OrderItem, { orderId }));
 
       if (canceledOrder.coupon_code !== null) {
-        await CouponsService.releaseCoupon(manager, customer.id, trimEnd(canceledOrder.coupon_code));
+        await CouponsService.releaseCoupon(manager, customer.id, canceledOrder.coupon_code);
       }
 
       await OrderPaymentsService.schedulePendingPaymentCheck(manager, [orderId]);
@@ -165,7 +167,7 @@ export class OrdersService {
       );
     });
 
-    return this.getOrderDetails(customer, orderId);
+    return this.readOrderDetails(customer, orderId);
   }
 
   async previewOrder(customer: Customer, body: PreviewOrderBody): Promise<OrderPreview> {
@@ -200,6 +202,8 @@ export class OrdersService {
   }
 
   async getUnpaidOrderCount(customer: Customer): Promise<UnpaidOrderCount> {
+    await this.expireDueOrders({ customerId: customer.id });
+
     const count = await this.dataSource
       .getRepository(Order)
       .countBy({ customerId: customer.id, status: OrderStatus.New });
@@ -208,6 +212,8 @@ export class OrdersService {
   }
 
   async getOrderStatusCounts(customer: Customer): Promise<OrderStatusCount[]> {
+    await this.expireDueOrders({ customerId: customer.id });
+
     const rows = await this.dataSource
       .getRepository(Order)
       .createQueryBuilder('o')
@@ -222,6 +228,8 @@ export class OrdersService {
   }
 
   async getCustomerOrderList(customer: Customer): Promise<OrderSummary[]> {
+    await this.expireDueOrders({ customerId: customer.id });
+
     const orders = await this.dataSource
       .getRepository(Order)
       .createQueryBuilder('o')
@@ -243,6 +251,12 @@ export class OrdersService {
   }
 
   async getOrderDetails(customer: Customer, orderId: string): Promise<OrderDetails> {
+    await this.expireDueOrders({ orderId, customerId: customer.id });
+
+    return this.readOrderDetails(customer, orderId);
+  }
+
+  private async readOrderDetails(customer: Customer, orderId: string): Promise<OrderDetails> {
     const manager = this.dataSource.manager;
     const { entities, raw } = await selectWithinPaymentWindow(
       getOrderWithItemsQuery(manager, orderId).andWhere('o.customerId = :customerId', { customerId: customer.id }),
@@ -309,14 +323,15 @@ export class OrdersService {
     return getOrderMessageKeys(orderId, paymentIds);
   }
 
+  private async expireDueOrders(scope: OrderExpiryScope): Promise<void> {
+    await this.dataSource.transaction((manager) => OrderExpiryService.expireDueOrders(manager, scope));
+  }
+
   private static async lockOrderForEdit(manager: EntityManager, customerId: string, orderId: string): Promise<Order> {
-    const { entities, raw } = await selectWithinPaymentWindow(
-      manager
-        .createQueryBuilder(Order, 'o')
-        .where('o.id = :orderId AND o.customerId = :customerId', { orderId, customerId })
-        .setLock('pessimistic_write'),
-    ).getRawAndEntities<PaymentWindowRow>();
-    const [order] = entities;
+    const order = await manager.findOne(Order, {
+      where: { id: orderId, customerId },
+      lock: { mode: 'pessimistic_write' },
+    });
 
     if (!order) {
       throw new OrderNotFoundError(orderId);
@@ -324,14 +339,6 @@ export class OrdersService {
 
     if (order.status !== OrderStatus.New) {
       throw new OrderNotEditableError(orderId, order.status);
-    }
-
-    if (!raw[0].withinPaymentWindow) {
-      throw new OrderEditWindowClosedError(orderId);
-    }
-
-    if (await manager.existsBy(Payment, { orderId, status: PaymentStatus.Pending })) {
-      throw new OrderEditBlockedByPaymentError(orderId);
     }
 
     return order;

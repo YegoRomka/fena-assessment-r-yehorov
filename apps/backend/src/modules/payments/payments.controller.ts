@@ -27,8 +27,8 @@ export class PaymentsController {
   @ApiConflictResponse({
     type: ErrorResponseDto,
     description:
-      'ORDER_NOT_PAYABLE; details.reason: invalid_status (the order is not new), ' +
-      'payment_window_closed (the order is new, but its 10 minutes have passed), ' +
+      'ORDER_NOT_PAYABLE; details.reason: invalid_status (the order is not new; an order whose 10 minutes have ' +
+      'passed is expired by this request), ' +
       'payment_in_progress (another provider has a payment in progress, named in details.provider; cancel it first)',
   })
   @ApiServiceUnavailableResponse({

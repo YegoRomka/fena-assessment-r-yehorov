@@ -47,9 +47,10 @@ They describe business rules and requirements, not implementation. Names, number
 - An order has two identifiers. The id (UUID) is used in URLs and the API. The number is a database identity starting at 100000001, unique and never reused. It is shown to customers as `xxx_xxx_xxx`. Emails show the number in the subject and the first line, and the id separately in the body. A gap in numbers (a rolled-back creation) is acceptable.
 - An unpaid order expires 10 minutes after creation, measured by database time. Acceptable delay of the expiry: up to 30 seconds.
 - The expiry job checks every 10 seconds and expires up to 100 orders per check in each replica. Several replicas take different orders.
+- Any API request that reads or changes an order past its 10 minutes expires it first, with the same effects as the job: the order details, the list, the status counts and the unpaid count expire the customer's due orders; creating a payment, changing the coupon and canceling expire the order and answer as for an expired order. A customer sees the expiry at once even when the worker is late or down. The job still expires orders nobody looks at.
 - An expired order cannot become paid. On expiry, the open payment is canceled at the provider. A payment that still succeeds after expiry is refunded automatically and the customer is notified.
 - Items of an order cannot be changed after creation; the brief does not ask for it. To change them, the customer cancels the order (its coupon is returned) and creates a new one.
-- The coupon of a new order can be applied, replaced or removed until it is paid, canceled or expired, and not after its payment window ends, even if the expiry job has not run yet. A replaced or removed coupon is returned to the customer. The frontend offers this on the order page: the customer picks another of their unused coupons or no coupon.
+- The coupon of a new order can be applied, replaced or removed until it is paid, canceled or expired. A replaced or removed coupon is returned to the customer. The frontend offers this on the order page: the customer picks another of their unused coupons or no coupon.
 - The coupon of a new order cannot be changed while a payment is in progress, because the amount sent to the provider would no longer match the order. The customer cancels the payment first.
 - A change does not extend the expiry time: it is still counted from creation.
 - No message is sent on a change, because the status does not change.
@@ -58,7 +59,6 @@ They describe business rules and requirements, not implementation. Names, number
 - Risk, accepted: a repeated create request (double click, retry after a timeout) creates a duplicate order. It holds its stock until it expires after 10 minutes and counts as abandoned. Money cannot be charged twice (ADR 0007).
 - The amount and currency the provider reports for a payment are compared with the ones we sent, on every path (webhook, reconciliation, API). A payment that succeeds with a different amount does not pay the order: it is refunded automatically, its record takes the charged amount, and an error is logged. The order stays new; the customer can pay again or it expires. Typical e-commerce systems put such an order on hold for manual review instead; an on-hold status is not implemented and is needed in production. Our backend computes the amount and creates the payment, so a mismatch means a bug on our side or the provider's, not a fee: provider fees are reported separately and do not change the charged amount.
 - Refunds are not compared: a refund is always full and carries no amount at the provider.
-- A new order can be canceled only within its payment window. After it the order waits for the expiry job, so a late cancel cannot return the coupon that an expiry keeps.
 - An order with a payment in progress can be canceled. The order is canceled at once and the payment is canceled at the provider asynchronously. If the payment still succeeds, it is refunded automatically, as after expiry.
 
 ## Stock
@@ -76,7 +76,7 @@ They describe business rules and requirements, not implementation. Names, number
 - Order details list the names of the payment providers the customer can use now, taken from configuration (a provider is not checked before it is offered): none when the order cannot be paid, only the provider of the payment in progress if there is one, only `free` when the total is zero. `free` is accepted only for a zero total; for a zero total any provider is ignored.
 - A repeated request to start a payment returns the payment in progress. A request for another provider while a payment is in progress is rejected (`ORDER_NOT_PAYABLE`, reason `payment_in_progress`); the customer cancels the payment first.
 - An order is paid by one payment. Any other payment that the provider still confirms is refunded automatically.
-- A success that arrives while the order is still new is accepted, even after its 10 minutes have passed: only the expiry job expires orders.
+- A success that arrives after the 10 minutes of the order is refunded automatically (`order_expired`), even if the expiry job has not expired the order yet: applying the result expires it first.
 - A failed automatic refund is retried up to 3 attempts in total, then logged as an error for manual handling. Risk: until someone acts on that error, the customer's money is not returned.
 - A customer can request a refund of a paid order. The order stays paid until the provider confirms the refund, then becomes refunded and the customer is notified. A second request while a refund is in progress is rejected (`REFUND_IN_PROGRESS`).
 - A failed customer refund is not retried automatically: the order stays paid and the customer can request a new refund.

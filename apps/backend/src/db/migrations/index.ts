@@ -19,6 +19,8 @@ import { CreatePgTrgmExtension1796919129000 } from './179691912900-create-pg-trg
 import { CreateProductsNameSearchIndex1796919129001 } from './179691912901-create-products-name-search-index.js';
 import { UpdateOrdersNumber1796947922000 } from './179694792200-update-orders-number.js';
 import { UpdateMessagesTable1796992361000 } from './179699236100-update-messages-table.js';
+import { UpdateCouponsTable1796995697000 } from './179699569700-update-coupons-table.js';
+import { UpdateOrdersCouponCode1796995697001 } from './179699569701-update-orders-coupon-code.js';
 
 export const MIGRATIONS = [
   CreateCustomersTables1796832621000,
@@ -42,4 +44,6 @@ export const MIGRATIONS = [
   CreateProductsNameSearchIndex1796919129001,
   UpdateOrdersNumber1796947922000,
   UpdateMessagesTable1796992361000,
+  UpdateCouponsTable1796995697000,
+  UpdateOrdersCouponCode1796995697001,
 ];

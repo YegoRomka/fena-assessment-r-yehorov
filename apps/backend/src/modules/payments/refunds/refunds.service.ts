@@ -36,18 +36,22 @@ export class RefundsService {
 
   async createOrderRefund(customer: Customer, orderId: string): Promise<OrderRefund> {
     const refundId = await this.dataSource.transaction(async (manager) => {
-      const lockedOrder = await OrderPaymentsService.lockOrder(manager, orderId, customer.id);
+      const order = await OrderPaymentsService.lockOrderForPayment(manager, orderId, customer.id);
 
-      if (lockedOrder.status !== OrderStatus.Paid) {
-        throw new OrderNotRefundableError(orderId, lockedOrder.status);
+      if (order.status !== OrderStatus.Paid) {
+        throw new OrderNotRefundableError(orderId, order.status);
+      }
+
+      if (order.totalMinor === 0) {
+        await OrderPaymentsService.markOrderRefunded(manager, orderId, { amountMinor: 0, currency: order.currency });
+
+        return null;
       }
 
       const orderPayment = await RefundsService.findOrderPayment(manager, orderId);
 
       if (!orderPayment) {
-        await RefundsService.refundUnpaidOrder(manager, orderId);
-
-        return null;
+        throw new Error(`Paid order ${orderId} with total ${order.totalMinor} has no succeeded payment`);
       }
 
       if (await manager.existsBy(Refund, { paymentId: orderPayment.id, status: RefundStatus.Pending })) {
@@ -195,16 +199,6 @@ export class RefundsService {
     this.logger.warn(
       `Automatic refund ${refund.id} of payment ${refund.paymentId} failed (${failureReason}); retry ${retryRefundId} requested`,
     );
-  }
-
-  private static async refundUnpaidOrder(manager: EntityManager, orderId: string): Promise<void> {
-    const { currency, totalMinor } = await OrderPaymentsService.lockOrderForPayment(manager, orderId);
-
-    if (totalMinor !== 0) {
-      throw new Error(`Paid order ${orderId} with total ${totalMinor} has no succeeded payment`);
-    }
-
-    await OrderPaymentsService.markOrderRefunded(manager, orderId, { amountMinor: 0, currency });
   }
 
   private static findOrderPayment(manager: EntityManager, orderId: string): Promise<Payment | null> {

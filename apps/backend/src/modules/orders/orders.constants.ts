@@ -14,3 +14,5 @@ export const MAIL_STYLE = {
   heading: 'margin:24px 0 0;font-size:16px',
   reference: 'margin:24px 0 0;color:#505d53;font-size:12px',
 } as const;
+
+export const PAYMENT_WINDOW_START_SQL = 'now() - make_interval(mins => :paymentWindow)';

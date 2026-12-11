@@ -3,3 +3,8 @@ export interface ExpiredOrderRow {
   customer_id: string;
   number: string;
 }
+
+export interface OrderExpiryScope {
+  orderId?: string;
+  customerId?: string;
+}

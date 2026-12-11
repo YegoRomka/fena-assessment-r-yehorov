@@ -203,6 +203,20 @@
         "description": "You can pay again while the order is awaiting payment."
       }
     },
+    "emailNotice": {
+      "title_one": "An email about this order was not sent",
+      "title_other": "{{count}} emails about this order were not sent",
+      "reason": {
+        "recipient_rejected": "The email service rejected the address {{recipient}}. Check that it is correct, or contact support to change it.",
+        "provider_unavailable": "The email service did not accept them after several attempts. It may be down for a while: try sending them again.",
+        "internal": "Something went wrong on our side. Try sending them again later."
+      },
+      "resend": "Send again",
+      "resent": {
+        "title": "Sending the emails again",
+        "description": "They should arrive in a few minutes. If they fail again, this page will tell you."
+      }
+    },
     "actions": {
       "payWith": "Pay with {{provider}}",
       "cancelPayment": "Cancel payment",

@@ -47,6 +47,17 @@ function getOrderStatementMessageKey(orderId: string): string {
   return `order:${orderId}:statement:${randomUUID()}`;
 }
 
+export function getOrderMessageKeys(orderId: string, paymentIds: string[]): string[] {
+  return [
+    getOrderCreatedMessageKey(orderId),
+    getOrderCanceledMessageKey(orderId),
+    getOrderExpiredMessageKey(orderId),
+    getOrderPaidMessageKey(orderId),
+    getOrderRefundedMessageKey(orderId),
+    ...paymentIds.map((paymentId) => getPaymentRefundedMessageKey(paymentId)),
+  ];
+}
+
 function formatMailDate(date: Date): string {
   return dateFormat.format(date);
 }

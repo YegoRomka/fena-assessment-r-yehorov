@@ -260,6 +260,38 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/orders/{orderId}/failed-messages': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['OrdersController_getFailedOrderMessages'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/orders/{orderId}/failed-messages/resend': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['OrdersController_resendFailedOrderMessages'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/orders/{orderId}/payments/create': {
     parameters: {
       query?: never;
@@ -738,6 +770,22 @@ export interface components {
        * @example ALLITEMS10
        */
       couponCode: string | null;
+    };
+    FailedOrderMessage: {
+      /** @example Order 100000245 confirmed */
+      subject: string;
+      /** @example alice@example.com */
+      recipient: string;
+      /**
+       * @description recipient_rejected: the email provider refused the address; provider_unavailable: the provider did not accept the message after all retries; internal: an error on our side
+       * @enum {string|null}
+       */
+      failureReason: 'recipient_rejected' | 'provider_unavailable' | 'internal' | null;
+      /**
+       * Format: date-time
+       * @description When the message was requested
+       */
+      createdAt: string;
     };
     CreateOrderPaymentBody: {
       /**
@@ -1443,6 +1491,90 @@ export interface operations {
     requestBody?: never;
     responses: {
       /** @description Queues an email with the order statement to the customer; each call sends one */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description VALIDATION_FAILED, CUSTOMER_EMAIL_REQUIRED */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+      /** @description CUSTOMER_NOT_FOUND and resource not found codes */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+    };
+  };
+  OrdersController_getFailedOrderMessages: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Customer email */
+        'x-customer-email': string;
+      };
+      path: {
+        orderId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Emails about the order that were not sent after all retries, oldest first; statements are not included */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['FailedOrderMessage'][];
+        };
+      };
+      /** @description VALIDATION_FAILED, CUSTOMER_EMAIL_REQUIRED */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+      /** @description CUSTOMER_NOT_FOUND and resource not found codes */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+    };
+  };
+  OrdersController_resendFailedOrderMessages: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Customer email */
+        'x-customer-email': string;
+      };
+      path: {
+        orderId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Queues the failed emails about the order again with a fresh retry budget; does nothing when none failed */
       202: {
         headers: {
           [name: string]: unknown;

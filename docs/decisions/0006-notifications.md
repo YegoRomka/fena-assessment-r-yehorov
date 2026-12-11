@@ -23,7 +23,10 @@ Accepted.
   - temporary errors (for example timeout or provider 5xx): a limited number of attempts with increasing delay, then failed;
   - permanent errors (for example invalid address): failed at once.
 - "Sent" means accepted by the email provider. Actual delivery to the mailbox (delivery and bounce webhooks) is out of scope.
-- If a message failed or is missing, the customer can request a statement of the order at any time (see `assumptions.md`). Showing the delivery status of messages in the order details is possible but not planned now.
+- A failed message keeps a coarse failure reason next to the raw error: the provider refused the recipient, the provider stayed unavailable after all retries, or an error on our side.
+- The order details show the messages about the order that failed, with the reason in customer terms, and let the customer send them again. Orders finds its messages by their deterministic idempotency keys; the messages module still knows nothing about orders.
+- Sending again puts the same message back in the queue with a fresh retry budget and counts the resend. The message keeps its id, so the provider's idempotency check prevents a duplicate when an earlier attempt was in fact accepted but its response was lost. The history of attempts is kept only in the worker log.
+- If a message is missing, the customer can request a statement of the order at any time (see `assumptions.md`).
 
 ### Mock email provider
 - The email provider is simulated by a separate process with an HTTP API, like the mock payment provider (ADR 0004). The worker sends each message to it over HTTP, so a real provider can replace the mock without changing the queue or the retries.
@@ -33,6 +36,8 @@ Accepted.
 - An admin page of the mock switches failure modes (temporary error, permanent rejection, lost response) to demonstrate retries and the failed state, and shows the accepted messages and the log of send requests.
 
 ## Alternatives considered
+- Sending again as a copy of the failed message: keeps each attempt as a row, but the copy has a new id, so a message whose response was lost reaches the customer twice; the copies also need artificial idempotency keys.
+- A table of send attempts next to the reset message: full history in the database; not needed for the assessment, the worker log is enough.
 - Outbox of domain events in Orders, with a handler that turns events into emails. Two queues for one email; an event table is not needed while emails are the only side effect.
 - The messages module stores nothing and only sends; callers retry through their own outbox. Every calling module would need its own outbox and retry logic.
 

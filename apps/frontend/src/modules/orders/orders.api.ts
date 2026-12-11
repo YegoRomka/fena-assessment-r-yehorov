@@ -1,6 +1,7 @@
 import type {
   ChangeOrderCouponBody,
   CreateOrderBody,
+  FailedOrderMessage,
   OrderDetails,
   OrderStatusCount,
   OrderSummary,
@@ -18,6 +19,8 @@ export const ordersQueryKeys = {
   statusCounts: (email: string) => [...ordersQueryKeys.lists(), 'status-counts', email] as const,
   details: () => [...ordersQueryKeys.all, 'detail'] as const,
   detail: (email: string, orderId: string) => [...ordersQueryKeys.details(), email, orderId] as const,
+  failedMessages: (email: string, orderId: string) =>
+    [...ordersQueryKeys.detail(email, orderId), 'failed-messages'] as const,
   previews: () => [...ordersQueryKeys.all, 'preview'] as const,
   preview: (email: string, body: PreviewOrderBody) => [...ordersQueryKeys.previews(), email, body] as const,
 };
@@ -79,6 +82,20 @@ export async function cancelOrder(email: string, orderId: string): Promise<Order
 
 export async function requestOrderStatement(email: string, orderId: string) {
   await httpClient.POST('/api/orders/{orderId}/statement', {
+    params: { header: toCustomerHeader(email), path: { orderId } },
+  });
+}
+
+export async function getFailedOrderMessages(email: string, orderId: string): Promise<FailedOrderMessage[]> {
+  return requireData(
+    await httpClient.GET('/api/orders/{orderId}/failed-messages', {
+      params: { header: toCustomerHeader(email), path: { orderId } },
+    }),
+  );
+}
+
+export async function resendFailedOrderMessages(email: string, orderId: string) {
+  await httpClient.POST('/api/orders/{orderId}/failed-messages/resend', {
     params: { header: toCustomerHeader(email), path: { orderId } },
   });
 }

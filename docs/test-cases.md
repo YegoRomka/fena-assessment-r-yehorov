@@ -139,6 +139,10 @@ Every rejection leaves no trace: no order, stock and coupons unchanged.
 | I10 | Statement requested twice | Two messages |
 | I11 | Statement of another customer's order | Rejected: order not found |
 | I9 | Customer changed email | Next messages go to the new email |
+| I12 | Message about the order failed | Listed in the order with the reason; statements are not listed |
+| I13 | Send failed messages again | Back in the queue with attempts reset and the resend counted; sent on the next run; no duplicate at the provider |
+| I14 | Send again with nothing failed | 202; nothing changes |
+| I15 | Failed messages of another customer's order | Rejected: order not found |
 
 ## J. Order views
 

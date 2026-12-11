@@ -24,6 +24,7 @@ export type OrderTotals = components['schemas']['OrderTotals'];
 export type OrderCouponView = components['schemas']['OrderCouponView'];
 export type ChangeOrderCouponBody = components['schemas']['ChangeOrderCouponBody'];
 export type CreateOrderPaymentBody = components['schemas']['CreateOrderPaymentBody'];
+export type FailedOrderMessage = components['schemas']['FailedOrderMessage'];
 export type RefundView = Omit<Schemas['RefundView'], 'status'> & { status: RefundStatus };
 export type PaymentView = Omit<Schemas['PaymentView'], 'status' | 'refunds'> & {
   status: PaymentStatus;

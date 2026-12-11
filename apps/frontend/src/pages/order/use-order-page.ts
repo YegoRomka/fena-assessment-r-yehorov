@@ -16,6 +16,7 @@ import { toPaymentProviderKey } from '#modules/payments/helpers/to-payment-provi
 import { hasPendingRefund } from './helpers/has-pending-refund.ts';
 import { isPaymentWindowOver } from './helpers/is-payment-window-over.ts';
 import { toCouponLineView } from './helpers/to-coupon-line-view.ts';
+import { toFailedMessagesView } from './helpers/to-failed-messages-view.ts';
 import { toOrderHeaderView } from './helpers/to-order-header-view.ts';
 import { toOrderItemLineViews } from './helpers/to-order-item-line-views.ts';
 import { toOrderPageStatus } from './helpers/to-order-page-status.ts';
@@ -23,7 +24,7 @@ import { toPaymentLineViews } from './helpers/to-payment-line-views.ts';
 import { toPaymentNoticeStatus } from './helpers/to-payment-notice-status.ts';
 import { toSelectableCoupons } from './helpers/to-selectable-coupons.ts';
 import { COUNTDOWN_TICK_MS, PAYMENT_ID_PARAM } from './order.constants.ts';
-import type { OrderActionsState, OrderErrorState, OrderSummaryState } from './order.types.ts';
+import type { EmailNoticeState, OrderActionsState, OrderErrorState, OrderSummaryState } from './order.types.ts';
 import {
   useAvailableCouponListData,
   useCancelOrderData,
@@ -31,8 +32,10 @@ import {
   useChangeCouponData,
   useCreatePaymentData,
   useCreateRefundData,
+  useFailedOrderMessagesData,
   useOrderData,
   useRequestStatementData,
+  useResendFailedMessagesData,
 } from './use-order-page.data.ts';
 
 const FIRST_LOCATION_KEY = 'default';
@@ -51,6 +54,8 @@ export function useOrderPage() {
   const createRefund = useCreateRefundData(email, orderId);
   const requestStatement = useRequestStatementData(email, orderId);
   const changeCoupon = useChangeCouponData(email, orderId);
+  const failedMessages = useFailedOrderMessagesData(email, orderId);
+  const resendMessages = useResendFailedMessagesData(email, orderId);
   const now = useNow(COUNTDOWN_TICK_MS, Boolean(order.data?.expiresAt));
 
   const details = order.data;
@@ -71,6 +76,8 @@ export function useOrderPage() {
 
   usePageRestore(() => {
     resetActions();
+    resendMessages.reset();
+    void failedMessages.refetch();
     void order.refetch();
   });
 
@@ -105,6 +112,10 @@ export function useOrderPage() {
   const handleSendStatement = () => {
     resetActions();
     requestStatement.mutate();
+  };
+
+  const handleResendMessages = () => {
+    resendMessages.mutate();
   };
 
   const handleCouponChange = (value: string) => {
@@ -172,6 +183,17 @@ export function useOrderPage() {
       }
     : null;
 
+  const failedMessagesView = toFailedMessagesView(failedMessages.data ?? []);
+  const emailNotice: EmailNoticeState | null = resendMessages.isSuccess
+    ? { status: 'resent' }
+    : failedMessagesView && {
+        status: 'failed',
+        failedMessages: failedMessagesView,
+        isResending: resendMessages.isPending,
+        errorCode: resendMessages.isError ? toErrorCode(resendMessages.error) : null,
+        onResend: handleResendMessages,
+      };
+
   const error: OrderErrorState = { errorCode: toErrorCode(order.error), onRetry: handleRetry };
 
   return {
@@ -180,6 +202,7 @@ export function useOrderPage() {
     items: details ? toOrderItemLineViews(details) : [],
     payments: details ? toPaymentLineViews(details.payments) : [],
     paymentNotice: details && searchParams.has(PAYMENT_ID_PARAM) ? toPaymentNoticeStatus(details) : null,
+    emailNotice: details ? emailNotice : null,
     summary,
     error,
     onBack: handleBack,

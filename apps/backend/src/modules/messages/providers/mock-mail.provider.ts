@@ -1,9 +1,10 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 
+import type { MessageFailureReason } from '#common/types/message-failure-reason.js';
 import { getMockMailProviderConfig } from '#config/mail.js';
 
 import { MailProvider, type MailSendResult, type OutgoingMail } from './mail-provider.js';
-import { TEMPORARY_FAILURE_STATUSES } from './mock-mail.constants.js';
+import { RECIPIENT_REJECTED_STATUS, TEMPORARY_FAILURE_STATUSES } from './mock-mail.constants.js';
 
 @Injectable()
 export class MockMailProvider extends MailProvider {
@@ -27,6 +28,7 @@ export class MockMailProvider extends MailProvider {
       return {
         ok: false,
         permanent: false,
+        reason: 'provider_unavailable',
         error: `Mail provider unreachable: ${MockMailProvider.describeCause(error)}`,
       };
     }
@@ -43,8 +45,17 @@ export class MockMailProvider extends MailProvider {
     return {
       ok: false,
       permanent: !isTemporary,
+      reason: MockMailProvider.toFailureReason(responseStatus, isTemporary),
       error: `Mail provider answered ${MockMailProvider.describeError(responseStatus, responseBody)}`,
     };
+  }
+
+  private static toFailureReason(responseStatus: HttpStatus, isTemporary: boolean): MessageFailureReason {
+    if (isTemporary) {
+      return 'provider_unavailable';
+    }
+
+    return responseStatus === RECIPIENT_REJECTED_STATUS ? 'recipient_rejected' : 'internal';
   }
 
   private static describeCause(error: unknown): string {

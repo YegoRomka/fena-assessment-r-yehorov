@@ -27,6 +27,7 @@ import {
   buildOrderCanceledMessage,
   buildOrderCreatedMessage,
   buildOrderStatementMessage,
+  getOrderMessageKeys,
 } from './helpers/order-messages.js';
 import { toAvailablePaymentProviders } from './helpers/order-payment-providers.js';
 import { getOrderWithItemsQuery, selectWithinPaymentWindow } from './helpers/order-queries.js';
@@ -35,6 +36,7 @@ import { ORDER_STATUSES } from './orders.constants.js';
 import type {
   ChangeOrderCouponBody,
   CreateOrderBody,
+  FailedOrderMessage,
   OrderDetails,
   OrderPreview,
   OrderStatusCount,
@@ -48,7 +50,7 @@ import {
   OrderNotEditableError,
   OrderNotFoundError,
 } from './orders.errors.js';
-import type { CanceledOrderRow, OrderStatusCountRow, PaymentWindowRow } from './orders.types.js';
+import type { CanceledOrderRow, OrderPaymentIdRow, OrderStatusCountRow, PaymentWindowRow } from './orders.types.js';
 
 @Injectable()
 export class OrdersService {
@@ -258,6 +260,41 @@ export class OrdersService {
     const order = await this.getOrderDetails(customer, orderId);
 
     await MessagesService.requestMessage(this.dataSource.manager, buildOrderStatementMessage(customer.email, order));
+  }
+
+  async getFailedOrderMessages(customer: Customer, orderId: string): Promise<FailedOrderMessage[]> {
+    const manager = this.dataSource.manager;
+    const messageKeys = await OrdersService.findOrderMessageKeys(manager, customer.id, orderId);
+
+    return MessagesService.findFailedMessages(manager, messageKeys);
+  }
+
+  async resendFailedOrderMessages(customer: Customer, orderId: string): Promise<void> {
+    const manager = this.dataSource.manager;
+    const messageKeys = await OrdersService.findOrderMessageKeys(manager, customer.id, orderId);
+
+    await MessagesService.resendFailedMessages(manager, messageKeys);
+  }
+
+  private static async findOrderMessageKeys(
+    manager: EntityManager,
+    customerId: string,
+    orderId: string,
+  ): Promise<string[]> {
+    const rows = await manager
+      .createQueryBuilder(Order, 'o')
+      .leftJoin(Payment, 'p', 'p.orderId = o.id')
+      .select('p.id', 'paymentId')
+      .where('o.id = :orderId AND o.customerId = :customerId', { orderId, customerId })
+      .getRawMany<OrderPaymentIdRow>();
+
+    if (rows.length === 0) {
+      throw new OrderNotFoundError(orderId);
+    }
+
+    const paymentIds = rows.flatMap((row) => (row.paymentId === null ? [] : [row.paymentId]));
+
+    return getOrderMessageKeys(orderId, paymentIds);
   }
 
   private static async lockOrderForEdit(manager: EntityManager, customerId: string, orderId: string): Promise<Order> {

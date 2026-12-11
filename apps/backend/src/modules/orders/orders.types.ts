@@ -70,3 +70,7 @@ export interface OrderStatusCountRow {
   status: OrderStatus;
   count: number;
 }
+
+export interface OrderPaymentIdRow {
+  paymentId: string | null;
+}

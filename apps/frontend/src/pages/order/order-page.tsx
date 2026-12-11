@@ -6,6 +6,7 @@ import { Button } from '#ui/button/button.ts';
 import { ArrowLeftIcon } from '#ui/icons/icons.tsx';
 import { MessagePanel } from '#ui/message-panel/message-panel.tsx';
 
+import { EmailNotice } from './components/email-notice/email-notice.tsx';
 import { OrderHeader } from './components/order-header/order-header.tsx';
 import { OrderItemList } from './components/order-item-list/order-item-list.tsx';
 import { OrderSkeleton } from './components/order-skeleton/order-skeleton.tsx';
@@ -45,6 +46,7 @@ export function OrderPage() {
       )}
       {page.header && <OrderHeader header={page.header} />}
       {page.paymentNotice && <PaymentNotice status={page.paymentNotice} />}
+      {page.emailNotice && <EmailNotice notice={page.emailNotice} />}
       {page.summary && (
         <div className={styles.layout()}>
           <div className={styles.main()}>

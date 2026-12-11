@@ -1,6 +1,6 @@
 import type { ErrorCode, OrderStatus } from '@orders/shared';
 
-import type { RefundView } from '#common/api/api-types.ts';
+import type { FailedOrderMessage, RefundView } from '#common/api/api-types.ts';
 import type { CouponSelectState } from '#modules/coupons/coupons.types.ts';
 import type { OrderTotalsView } from '#modules/orders/orders.types.ts';
 import type {
@@ -56,6 +56,29 @@ export interface PaymentLineView {
 }
 
 export type PaymentNoticeStatus = 'checking' | 'succeeded' | 'failed' | 'canceled';
+
+export type MessageFailureReason = NonNullable<FailedOrderMessage['failureReason']>;
+
+export interface FailedMessageLineView {
+  subject: string;
+  createdAt: string;
+}
+
+export interface FailedMessagesView {
+  reason: MessageFailureReason;
+  recipient: string;
+  messages: FailedMessageLineView[];
+}
+
+export type EmailNoticeState =
+  | {
+      status: 'failed';
+      failedMessages: FailedMessagesView;
+      isResending: boolean;
+      errorCode: ErrorCode | null;
+      onResend: () => void;
+    }
+  | { status: 'resent' };
 
 export interface PayOption {
   provider: string;

@@ -49,6 +49,10 @@ export class MessageSendingJob extends PollingJob {
         const sendResult = await this.trySendMessage(message);
         const sendOutcome = await MessageSendingJob.recordSendResult(manager, message, sendResult);
 
+        if (!sendResult.ok) {
+          this.logger.warn(`Message ${message.id}, attempt ${message.attempts + 1}: ${sendResult.error}`);
+        }
+
         summary[sendOutcome] += 1;
       }
 
@@ -60,7 +64,12 @@ export class MessageSendingJob extends PollingJob {
     try {
       return await this.mailProvider.sendMail(message);
     } catch (error) {
-      return { ok: false, permanent: false, error: error instanceof Error ? error.message : String(error) };
+      return {
+        ok: false,
+        permanent: false,
+        reason: 'internal',
+        error: error instanceof Error ? error.message : String(error),
+      };
     }
   }
 
@@ -73,7 +82,13 @@ export class MessageSendingJob extends PollingJob {
       await manager.update(
         Message,
         { id: message.id },
-        { status: MessageStatus.Sent, attempts: () => 'attempts + 1', sentAt: () => 'now()', lastError: null },
+        {
+          status: MessageStatus.Sent,
+          attempts: () => 'attempts + 1',
+          sentAt: () => 'now()',
+          lastError: null,
+          failureReason: null,
+        },
       );
 
       return 'sent';
@@ -85,7 +100,12 @@ export class MessageSendingJob extends PollingJob {
       await manager.update(
         Message,
         { id: message.id },
-        { status: MessageStatus.Failed, attempts: () => 'attempts + 1', lastError: sendResult.error },
+        {
+          status: MessageStatus.Failed,
+          attempts: () => 'attempts + 1',
+          lastError: sendResult.error,
+          failureReason: sendResult.reason,
+        },
       );
 
       return 'failed';
@@ -99,6 +119,7 @@ export class MessageSendingJob extends PollingJob {
       .set({
         attempts: () => 'attempts + 1',
         lastError: sendResult.error,
+        failureReason: sendResult.reason,
         nextAttemptAt: () => 'now() + make_interval(secs => :delaySeconds)',
       })
       .where({ id: message.id })

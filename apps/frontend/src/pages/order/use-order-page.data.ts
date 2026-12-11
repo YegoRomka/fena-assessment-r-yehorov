@@ -5,9 +5,11 @@ import { couponsQueryKeys, getAvailableCouponList } from '#modules/coupons/coupo
 import {
   cancelOrder,
   changeOrderCoupon,
+  getFailedOrderMessages,
   getOrder,
   ordersQueryKeys,
   requestOrderStatement,
+  resendFailedOrderMessages,
 } from '#modules/orders/orders.api.ts';
 import { cancelOrderPayment, createOrderPayment, createOrderRefund } from '#modules/payments/payments.api.ts';
 import { productsQueryKeys } from '#modules/products/products.api.ts';
@@ -126,5 +128,23 @@ export function useCreateRefundData(email: string | null, orderId: string) {
 export function useRequestStatementData(email: string | null, orderId: string) {
   return useMutation({
     mutationFn: () => requestOrderStatement(requireEmail(email), orderId),
+  });
+}
+
+export function useFailedOrderMessagesData(email: string | null, orderId: string) {
+  return useQuery({
+    queryKey: ordersQueryKeys.failedMessages(email ?? '', orderId),
+    queryFn: email ? () => getFailedOrderMessages(email, orderId) : skipToken,
+  });
+}
+
+export function useResendFailedMessagesData(email: string | null, orderId: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: () => resendFailedOrderMessages(requireEmail(email), orderId),
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: ordersQueryKeys.failedMessages(email ?? '', orderId) });
+    },
   });
 }

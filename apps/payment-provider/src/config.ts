@@ -65,5 +65,6 @@ export const behaviour = {
   dropWebhooks: false,
   createFailure: 'none' as CreateFailure,
   cancelFails: false,
+  chargeDifferentAmount: false,
   refundOutcome: 'succeed' as RefundOutcome,
 };

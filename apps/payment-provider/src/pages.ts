@@ -124,6 +124,8 @@ export function adminPage(): string {
           (error: 500 without a payment; lost_response: payment created, connection closed)</label>
         <label><input type="checkbox" name="cancelFails"${behaviour.cancelFails ? ' checked' : ''}>
           Cancel fails (503, the payment stays pending)</label>
+        <label><input type="checkbox" name="chargeDifferentAmount"${behaviour.chargeDifferentAmount ? ' checked' : ''}>
+          Charge a different amount (a successful payment takes 1 minor unit more than requested)</label>
         <label>Refund outcome:
           <select name="refundOutcome">${REFUND_OUTCOMES.map((value) => option(value, behaviour.refundOutcome)).join('')}</select></label>
         <button>Save</button>

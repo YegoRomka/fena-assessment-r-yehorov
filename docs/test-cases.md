@@ -79,7 +79,7 @@ Every rejection leaves no trace: no order, stock and coupons unchanged.
 | E1 | Start a payment on an order that is not new | Rejected |
 | E2 | Invalid webhook signature | Rejected; nothing written |
 | E3 | Webhook with an unknown merchant reference | Acknowledged, logged; nothing stored |
-| E4 | Amount in the webhook differs from ours | Risk, not handled yet |
+| E4 | A payment succeeds with an amount or currency different from ours (mock: charge a different amount) | The order stays new; the payment records the charged amount; automatic refund `amount_mismatch`; error logged. A failed or canceled payment with a different amount is applied as usual, with a warning |
 | E5 | Two payments succeed for one order | Second one refunded automatically |
 | E6 | Events out of order (failure after success) | Ignored: the payment is no longer in progress |
 | E7 | Provider answer lost on start | Repeated "pay" or reconciliation repeats the provider call with the same key; if the provider stays unavailable, the payment is marked failed |

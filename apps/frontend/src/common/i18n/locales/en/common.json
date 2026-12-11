@@ -235,7 +235,8 @@
     "customer_request": "requested by you",
     "order_expired": "order expired before payment",
     "order_canceled": "order canceled",
-    "duplicate_payment": "duplicate payment"
+    "duplicate_payment": "duplicate payment",
+    "amount_mismatch": "charged amount did not match the order"
   },
   "failureReason": {
     "card_declined": "The card was declined.",

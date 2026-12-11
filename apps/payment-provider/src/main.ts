@@ -146,6 +146,7 @@ const routes: Route[] = [
 
       behaviour.dropWebhooks = body.dropWebhooks === 'on';
       behaviour.cancelFails = body.cancelFails === 'on';
+      behaviour.chargeDifferentAmount = body.chargeDifferentAmount === 'on';
       behaviour.createFailure = pick<CreateFailure>(body.createFailure, CREATE_FAILURES, 'none');
       behaviour.refundOutcome = pick<RefundOutcome>(body.refundOutcome, REFUND_OUTCOMES, 'succeed');
       redirect(res, '/admin');

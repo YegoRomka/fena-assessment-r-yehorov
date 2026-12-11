@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { OrderStatus, PaymentStatus } from '@orders/shared';
 import { DataSource, IsNull, type EntityManager, type QueryDeepPartialEntity } from 'typeorm';
 
+import { ORDER_CURRENCIES } from '#common/constants/order-currencies.js';
 import { PaymentProviderEvent } from '#common/entities/payment-provider-event.entity.js';
 import { Payment } from '#common/entities/payment.entity.js';
 import { getDatabaseNow } from '#common/helpers/database-now.js';
@@ -83,10 +84,20 @@ export class PaymentEventsService {
       return currentPayment;
     }
 
+    const amountMatches = PaymentEventsService.isPaymentAmountMatching(currentPayment, providerPayment);
+    const chargedAmount =
+      !amountMatches && providerPayment.status === PaymentStatus.Succeeded
+        ? PaymentEventsService.toChargedAmount(providerPayment)
+        : {};
     const updateResult = await manager.update(
       Payment,
       { id: currentPayment.id, status: PaymentStatus.Pending },
-      { status: providerPayment.status, failureReason: providerPayment.failureReason, updatedAt: getDatabaseNow },
+      {
+        status: providerPayment.status,
+        failureReason: providerPayment.failureReason,
+        ...chargedAmount,
+        updatedAt: getDatabaseNow,
+      },
     );
 
     if (updateResult.affected !== 1) {
@@ -97,11 +108,49 @@ export class PaymentEventsService {
       return currentPayment;
     }
 
-    if (providerPayment.status === PaymentStatus.Succeeded) {
+    if (!amountMatches) {
+      await this.handleAmountMismatch(manager, lockedOrder, currentPayment, providerPayment);
+    } else if (providerPayment.status === PaymentStatus.Succeeded) {
       await this.markOrderPaidOrRequestRefund(manager, lockedOrder, currentPayment);
     }
 
     return { id: currentPayment.id, status: providerPayment.status };
+  }
+
+  private static isPaymentAmountMatching(payment: Payment, providerPayment: ProviderPayment): boolean {
+    return payment.amountMinor === providerPayment.amountMinor && payment.currency === providerPayment.currency;
+  }
+
+  private static toChargedAmount(providerPayment: ProviderPayment): Partial<Pick<Payment, 'amountMinor' | 'currency'>> {
+    const currency = ORDER_CURRENCIES.find((orderCurrency) => orderCurrency === providerPayment.currency);
+
+    return currency ? { amountMinor: providerPayment.amountMinor, currency } : {};
+  }
+
+  private async handleAmountMismatch(
+    manager: EntityManager,
+    lockedOrder: LockedOrder,
+    payment: Payment,
+    providerPayment: ProviderPayment,
+  ): Promise<void> {
+    const amountDescription =
+      `expected ${payment.amountMinor} ${payment.currency}, ` +
+      `provider reports ${providerPayment.amountMinor} ${providerPayment.currency}`;
+
+    if (providerPayment.status !== PaymentStatus.Succeeded) {
+      this.logger.warn(
+        `Payment ${payment.id} ${PaymentStatus[providerPayment.status]} with a different amount: ${amountDescription}`,
+      );
+
+      return;
+    }
+
+    await insertPendingRefund(manager, payment.id, 'amount_mismatch');
+
+    this.logger.error(
+      `Payment ${payment.id} succeeded for order ${lockedOrder.id} with a different amount: ${amountDescription}; ` +
+        'the order is not paid, refund (amount_mismatch) requested',
+    );
   }
 
   private async recordAndApplyPaymentEvent(

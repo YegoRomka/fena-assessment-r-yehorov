@@ -571,7 +571,7 @@ export interface components {
       id: string;
       status: components['schemas']['RefundStatus'];
       /** @enum {string} */
-      reason: 'customer_request' | 'order_expired' | 'order_canceled' | 'duplicate_payment';
+      reason: 'customer_request' | 'order_expired' | 'order_canceled' | 'duplicate_payment' | 'amount_mismatch';
       failureReason: string | null;
       /** Format: date-time */
       createdAt: string;

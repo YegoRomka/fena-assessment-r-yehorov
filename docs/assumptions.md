@@ -56,7 +56,8 @@ They describe business rules and requirements, not implementation. Names, number
 - An order has at most 100 lines and at most 10,000 units per line. These limits are our own; they protect against overflow and abuse.
 - Partial refunds are not implemented.
 - Risk, accepted: a repeated create request (double click, retry after a timeout) creates a duplicate order. It holds its stock until it expires after 10 minutes and counts as abandoned. Money cannot be charged twice (ADR 0007).
-- Risk, not handled yet: the amount in a payment webhook differs from the amount we sent.
+- The amount and currency the provider reports for a payment are compared with the ones we sent, on every path (webhook, reconciliation, API). A payment that succeeds with a different amount does not pay the order: it is refunded automatically, its record takes the charged amount, and an error is logged. The order stays new; the customer can pay again or it expires. Typical e-commerce systems put such an order on hold for manual review instead; an on-hold status is not implemented and is needed in production. Our backend computes the amount and creates the payment, so a mismatch means a bug on our side or the provider's, not a fee: provider fees are reported separately and do not change the charged amount.
+- Refunds are not compared: a refund is always full and carries no amount at the provider.
 - An order with a payment in progress can be canceled. The order is canceled at once and the payment is canceled at the provider asynchronously. If the payment still succeeds, it is refunded automatically, as after expiry.
 
 ## Stock

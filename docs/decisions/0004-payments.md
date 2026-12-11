@@ -37,6 +37,12 @@ Accepted.
 - If anything fails, the transaction rolls back and the handler answers with an error. The provider retries the webhook: its retries act as our queue, so no separate inbox worker is needed.
 - An event with an unknown merchant reference (for example a payment created manually in the provider's dashboard) is acknowledged, logged and alerted, and not stored.
 
+### Amount check
+
+- Every result of a payment, whatever path brings it (webhook, reconciliation, API), is applied in one place, which compares the amount and currency reported by the provider with the ones we sent.
+- A success with a different amount does not pay the order. The payment is recorded as succeeded with the charged amount and refunded automatically; the mismatch is logged as an error for an alert. A failure or cancellation with a different amount is applied as usual, with a warning.
+- Real e-commerce systems usually hold such an order for manual review (refund, collect the difference or accept). An automatic refund is the simplification chosen here: it reuses the automatic refund flow and the order is never fulfilled for a wrong amount.
+
 ### Single point of contact with orders
 
 The payments module changes orders only through one idempotent operation of the orders module (for example `markPaid`). It moves the order to paid only if it is still new, sends the confirmation message, and for an expired order starts the automatic refund. A repeated call does nothing.

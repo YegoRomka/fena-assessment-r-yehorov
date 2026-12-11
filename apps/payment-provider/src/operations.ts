@@ -87,6 +87,10 @@ export function completeCheckout(id: string, action: CheckoutAction): Payment {
   }
 
   if (action === 'succeed') {
+    if (behaviour.chargeDifferentAmount) {
+      payment.amountMinor += 1;
+    }
+
     settle(payment, 'succeeded', null);
   } else if (action === 'fail') {
     settle(payment, 'failed', 'card_declined');

@@ -21,11 +21,6 @@ export interface OrderReference {
   number: number;
 }
 
-export interface MailColumn {
-  label: string;
-  numeric?: boolean;
-}
-
 export interface PaymentProviderChoice {
   status: OrderStatus;
   withinPaymentWindow: boolean;
@@ -71,6 +66,7 @@ export interface OrderStatusCountRow {
   count: number;
 }
 
-export interface OrderPaymentIdRow {
-  paymentId: string | null;
+export interface LockedOrder {
+  id: string;
+  status: OrderStatus;
 }

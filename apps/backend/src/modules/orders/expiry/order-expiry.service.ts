@@ -7,14 +7,14 @@ import { Order } from '#common/entities/order.entity.js';
 import { getDatabaseNow } from '#common/helpers/database-now.js';
 import { parseBigint } from '#db/transformers/bigint.transformer.js';
 import { MessagesService } from '#modules/messages/messages.service.js';
+import { whereDueForExpiry } from '#modules/orders/helpers/order-queries.js';
+import { buildOrderExpiredMessage } from '#modules/orders/messages/helpers/order-message-builders.js';
+import { OrderPaymentsService } from '#modules/orders/order-payments.service.js';
 import { StockService } from '#modules/stock/stock.service.js';
 import type { StockReservationLine } from '#modules/stock/stock.types.js';
 
-import { buildOrderExpiredMessage } from './helpers/order-messages.js';
-import { whereDueForExpiry } from './helpers/order-queries.js';
 import { ORDER_EXPIRY_BATCH_SIZE } from './order-expiry.constants.js';
 import type { ExpiredOrderRow, OrderExpiryScope } from './order-expiry.types.js';
-import { OrderPaymentsService } from './order-payments.service.js';
 
 export class OrderExpiryService {
   static async expireDueOrders(manager: EntityManager, scope: OrderExpiryScope = {}): Promise<number> {

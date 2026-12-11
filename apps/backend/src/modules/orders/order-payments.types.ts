@@ -1,12 +1,6 @@
-import type { OrderStatus } from '@orders/shared';
-
 import type { Order } from '#common/entities/order.entity.js';
 import type { Payment } from '#common/entities/payment.entity.js';
-
-export interface LockedOrder {
-  id: string;
-  status: OrderStatus;
-}
+import type { LockedOrder } from '#modules/orders/orders.types.js';
 
 export interface PayableOrder extends LockedOrder {
   currency: Order['currency'];

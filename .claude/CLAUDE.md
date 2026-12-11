@@ -70,7 +70,7 @@ All code, comments, commit messages, documentation and test names are in English
 - Money is stored and computed as integer minor units. Never use floats.
 - Order status changes go through `ALLOWED_TRANSITIONS` from `packages/shared`. Do not hardcode transitions elsewhere.
 - Stock and status changes use conditional `UPDATE ... WHERE` statements inside a transaction, not read-then-write.
-- Lock order: the order row first (`OrderPaymentsService.lockOrder`), then its payments and refunds. A payment or refund row is never locked or referenced by a new row (a foreign key takes a lock) before its order is locked; otherwise concurrent webhooks and API calls deadlock.
+- Lock order: the order row first (`lockOrder` in `orders/helpers/order-locks.ts`), then its payments and refunds. A payment or refund row is never locked or referenced by a new row (a foreign key takes a lock) before its order is locked; otherwise concurrent webhooks and API calls deadlock.
 - Currency and VAT country come from the customer record, never from the request body.
 - Multiple worker replicas must be safe: use `FOR UPDATE SKIP LOCKED` for batch selection.
 - Emails go through the independent messages module (ADR 0006), requested in the same transaction as the state change.

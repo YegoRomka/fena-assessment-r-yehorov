@@ -7,7 +7,8 @@ import { Order } from '#common/entities/order.entity.js';
 import { Payment } from '#common/entities/payment.entity.js';
 import { getDatabaseNow } from '#common/helpers/database-now.js';
 import { failAfterCommit, runTransaction } from '#common/helpers/run-transaction.js';
-import { OrderExpiryService } from '#modules/orders/order-expiry.service.js';
+import { OrderExpiryService } from '#modules/orders/expiry/order-expiry.service.js';
+import { lockOrder } from '#modules/orders/helpers/order-locks.js';
 import { OrderPaymentsService } from '#modules/orders/order-payments.service.js';
 import type { PaymentView } from '#modules/orders/orders.dto.js';
 
@@ -119,7 +120,7 @@ export class PaymentsService {
 
   async cancelOrderPayment(customer: Customer, orderId: string, paymentId: string): Promise<PaymentView> {
     const payment = await this.dataSource.transaction(async (manager) => {
-      await OrderPaymentsService.lockOrder(manager, orderId, customer.id);
+      await lockOrder(manager, orderId, customer.id);
 
       const orderPayment = await manager.findOneBy(Payment, { id: paymentId, orderId });
 
@@ -211,7 +212,7 @@ export class PaymentsService {
 
   private async cancelUnsentPayment(payment: Payment): Promise<PaymentView> {
     const isCanceled = await this.dataSource.transaction(async (manager) => {
-      await OrderPaymentsService.lockOrder(manager, payment.orderId);
+      await lockOrder(manager, payment.orderId);
 
       const updateResult = await manager.update(
         Payment,
@@ -233,7 +234,7 @@ export class PaymentsService {
 
   private async markUnsentPaymentFailed(payment: Payment): Promise<void> {
     await this.dataSource.transaction(async (manager) => {
-      await OrderPaymentsService.lockOrder(manager, payment.orderId);
+      await lockOrder(manager, payment.orderId);
 
       const updateResult = await manager.update(
         Payment,
@@ -272,7 +273,7 @@ export class PaymentsService {
 
   private applyProviderPayment(payment: Payment, providerPayment: ProviderPayment): Promise<AppliedPayment> {
     return this.dataSource.transaction(async (manager) => {
-      const lockedOrder = await OrderPaymentsService.lockOrder(manager, payment.orderId);
+      const lockedOrder = await lockOrder(manager, payment.orderId);
 
       return this.paymentEventsService.applyProviderPayment(manager, lockedOrder, payment, providerPayment);
     });

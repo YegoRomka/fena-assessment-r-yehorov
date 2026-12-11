@@ -7,7 +7,7 @@ import { getDataSourceOptions } from '#db/data-source.js';
 
 import { MessageSendingJob } from './messages/jobs/message-sending.job.js';
 import { MessagesWorkerModule } from './messages/messages-worker.module.js';
-import { OrderExpiryJob } from './orders/jobs/order-expiry.job.js';
+import { OrderExpiryJob } from './orders/expiry/jobs/order-expiry.job.js';
 import { PaymentReconciliationJob } from './payments/jobs/payment-reconciliation.job.js';
 import { PaymentsWorkerModule } from './payments/payments-worker.module.js';
 import { RefundReconciliationJob } from './payments/refunds/jobs/refund-reconciliation.job.js';

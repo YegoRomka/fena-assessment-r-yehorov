@@ -6,9 +6,10 @@ import { ORDER_CURRENCIES } from '#common/constants/order-currencies.js';
 import { PaymentProviderEvent } from '#common/entities/payment-provider-event.entity.js';
 import { Payment } from '#common/entities/payment.entity.js';
 import { getDatabaseNow } from '#common/helpers/database-now.js';
-import { OrderExpiryService } from '#modules/orders/order-expiry.service.js';
+import { OrderExpiryService } from '#modules/orders/expiry/order-expiry.service.js';
+import { lockOrder } from '#modules/orders/helpers/order-locks.js';
 import { OrderPaymentsService } from '#modules/orders/order-payments.service.js';
-import type { LockedOrder } from '#modules/orders/order-payments.types.js';
+import type { LockedOrder } from '#modules/orders/orders.types.js';
 import { PaymentProviderRegistry } from '#modules/payments/providers/payment-provider-registry.js';
 import type { ProviderEvent, ProviderPayment } from '#modules/payments/providers/payment-provider.js';
 import { insertPendingRefund } from '#modules/payments/refunds/helpers/refund-requests.js';
@@ -169,7 +170,7 @@ export class PaymentEventsService {
         return;
       }
 
-      const lockedOrder = await OrderPaymentsService.lockOrder(manager, payment.orderId);
+      const lockedOrder = await lockOrder(manager, payment.orderId);
       if (!(await PaymentEventsService.recordProviderEvent(manager, providerName, event, payment.id, null))) {
         this.logger.log(`Event ${event.eventId} from ${providerName} already processed`);
 
@@ -195,7 +196,7 @@ export class PaymentEventsService {
         return;
       }
 
-      const lockedOrder = await OrderPaymentsService.lockOrder(manager, refund.payment.orderId);
+      const lockedOrder = await lockOrder(manager, refund.payment.orderId);
 
       if (
         !(await PaymentEventsService.recordProviderEvent(manager, providerName, event, refund.paymentId, refund.id))

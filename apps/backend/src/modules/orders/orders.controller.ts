@@ -1,6 +1,5 @@
 import { Body, Controller, Get, HttpCode, HttpStatus, Post, Put } from '@nestjs/common';
 import {
-  ApiAcceptedResponse,
   ApiConflictResponse,
   ApiCreatedResponse,
   ApiOkResponse,
@@ -16,7 +15,6 @@ import { ApiCustomerHeader, CurrentCustomer } from '#modules/customers/current-c
 import {
   ChangeOrderCouponBody,
   CreateOrderBody,
-  FailedOrderMessage,
   OrderDetails,
   OrderPreview,
   OrderStatusCount,
@@ -109,35 +107,5 @@ export class OrdersController {
   })
   cancelOrder(@CurrentCustomer() customer: Customer, @OrderIdParam() orderId: string): Promise<OrderDetails> {
     return this.ordersService.cancelOrder(customer, orderId);
-  }
-
-  @Post(':orderId/statement')
-  @HttpCode(HttpStatus.ACCEPTED)
-  @ApiAcceptedResponse({ description: 'Queues an email with the order statement to the customer; each call sends one' })
-  requestOrderStatement(@CurrentCustomer() customer: Customer, @OrderIdParam() orderId: string): Promise<void> {
-    return this.ordersService.requestOrderStatement(customer, orderId);
-  }
-
-  @Get(':orderId/failed-messages')
-  @ApiOkResponse({
-    type: [FailedOrderMessage],
-    description:
-      'Emails about the order that were not sent after all retries, oldest first; statements are not included',
-  })
-  getFailedOrderMessages(
-    @CurrentCustomer() customer: Customer,
-    @OrderIdParam() orderId: string,
-  ): Promise<FailedOrderMessage[]> {
-    return this.ordersService.getFailedOrderMessages(customer, orderId);
-  }
-
-  @Post(':orderId/failed-messages/resend')
-  @HttpCode(HttpStatus.ACCEPTED)
-  @ApiAcceptedResponse({
-    description:
-      'Queues the failed emails about the order again with a fresh retry budget; does nothing when none failed',
-  })
-  resendFailedOrderMessages(@CurrentCustomer() customer: Customer, @OrderIdParam() orderId: string): Promise<void> {
-    return this.ordersService.resendFailedOrderMessages(customer, orderId);
   }
 }

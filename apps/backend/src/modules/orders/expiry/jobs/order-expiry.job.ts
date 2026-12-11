@@ -2,7 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 
 import { PollingJob } from '#common/jobs/polling-job.js';
-import { OrderExpiryService } from '#modules/orders/order-expiry.service.js';
+import { OrderExpiryService } from '#modules/orders/expiry/order-expiry.service.js';
 
 import { ORDER_EXPIRY_POLL_INTERVAL_MS } from './order-expiry.constants.js';
 

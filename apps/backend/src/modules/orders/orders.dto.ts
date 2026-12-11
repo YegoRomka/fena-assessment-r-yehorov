@@ -19,11 +19,9 @@ import {
 
 import { COUPON_CODE_LENGTH } from '#common/constants/coupon-code.js';
 import { DELIVERY_COUNTRIES } from '#common/constants/delivery-countries.js';
-import { MESSAGE_FAILURE_REASONS } from '#common/constants/message-failure-reasons.js';
 import { ORDER_CURRENCIES } from '#common/constants/order-currencies.js';
 import { REFUND_REASONS } from '#common/constants/refund-reasons.js';
 import type { DeliveryCountry } from '#common/types/delivery-country.js';
-import type { MessageFailureReason } from '#common/types/message-failure-reason.js';
 import type { OrderCurrency } from '#common/types/order-currency.js';
 import type { RefundReason } from '#common/types/refund-reason.js';
 import type { StockCheckErrorCode } from '#modules/stock/stock.types.js';
@@ -355,24 +353,4 @@ export class OrderPreview {
 
   @ApiProperty({ type: () => OrderTotals, description: 'Totals of the items that can be ordered now' })
   totals!: OrderTotals;
-}
-
-export class FailedOrderMessage {
-  @ApiProperty({ example: 'Order 100000245 confirmed' })
-  subject!: string;
-
-  @ApiProperty({ example: 'alice@example.com' })
-  recipient!: string;
-
-  @ApiProperty({
-    enum: MESSAGE_FAILURE_REASONS,
-    nullable: true,
-    description:
-      'recipient_rejected: the email provider refused the address; provider_unavailable: the provider did not ' +
-      'accept the message after all retries; internal: an error on our side',
-  })
-  failureReason!: MessageFailureReason | null;
-
-  @ApiProperty({ description: 'When the message was requested' })
-  createdAt!: Date;
 }

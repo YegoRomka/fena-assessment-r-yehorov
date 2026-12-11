@@ -9,50 +9,24 @@ import { parseBigint } from '#db/transformers/bigint.transformer.js';
 import { MessagesService } from '#modules/messages/messages.service.js';
 
 import { calculateOrderTotalMinor, toOrderDetails, toPaymentView } from './helpers/order-details.js';
+import { lockOrder } from './helpers/order-locks.js';
+import { getOrderWithItemsQuery } from './helpers/order-queries.js';
 import {
   buildOrderPaidMessage,
   buildOrderRefundedMessage,
   buildPaymentRefundedMessage,
-} from './helpers/order-messages.js';
-import { getOrderWithItemsQuery } from './helpers/order-queries.js';
-import type {
-  LockedOrder,
-  OrderWithPendingPayment,
-  PayableOrder,
-  RefundedAmount,
-  RefundedPayment,
-} from './order-payments.types.js';
+} from './messages/helpers/order-message-builders.js';
+import type { OrderWithPendingPayment, PayableOrder, RefundedAmount, RefundedPayment } from './order-payments.types.js';
 import type { PaymentView } from './orders.dto.js';
-import { OrderNotFoundError } from './orders.errors.js';
 import type { OrderReference } from './orders.types.js';
 
 export class OrderPaymentsService {
-  static async lockOrder(manager: EntityManager, orderId: string, customerId?: string): Promise<LockedOrder> {
-    const query = manager
-      .createQueryBuilder(Order, 'o')
-      .select(['o.id', 'o.status'])
-      .where('o.id = :orderId', { orderId })
-      .setLock('pessimistic_write');
-
-    if (customerId !== undefined) {
-      query.andWhere('o.customerId = :customerId', { customerId });
-    }
-
-    const order = await query.getOne();
-
-    if (!order) {
-      throw new OrderNotFoundError(orderId);
-    }
-
-    return { id: order.id, status: order.status };
-  }
-
   static async lockOrderForPayment(
     manager: EntityManager,
     orderId: string,
     customerId?: string,
   ): Promise<PayableOrder> {
-    const lockedOrder = await OrderPaymentsService.lockOrder(manager, orderId, customerId);
+    const lockedOrder = await lockOrder(manager, orderId, customerId);
     const order = (await getOrderWithItemsQuery(manager, orderId)
       .leftJoinAndMapOne('o.pendingPayment', Payment, 'p', 'p.orderId = o.id AND p.status = :pendingStatus', {
         pendingStatus: PaymentStatus.Pending,

@@ -7,8 +7,9 @@ import { Payment } from '#common/entities/payment.entity.js';
 import { Refund } from '#common/entities/refund.entity.js';
 import { getDatabaseNow } from '#common/helpers/database-now.js';
 import { toRefundView } from '#modules/orders/helpers/order-details.js';
+import { lockOrder } from '#modules/orders/helpers/order-locks.js';
 import { OrderPaymentsService } from '#modules/orders/order-payments.service.js';
-import type { LockedOrder } from '#modules/orders/order-payments.types.js';
+import type { LockedOrder } from '#modules/orders/orders.types.js';
 import { PaymentProviderRegistry } from '#modules/payments/providers/payment-provider-registry.js';
 import {
   PaymentProviderRejectedError,
@@ -87,7 +88,7 @@ export class RefundsService {
     }
 
     await this.dataSource.transaction(async (manager) => {
-      const lockedOrder = await OrderPaymentsService.lockOrder(manager, refund.payment.orderId);
+      const lockedOrder = await lockOrder(manager, refund.payment.orderId);
 
       await this.applyProviderRefund(manager, lockedOrder, refund, providerRefund);
     });

@@ -253,7 +253,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    post: operations['OrdersController_requestOrderStatement'];
+    post: operations['OrderMessagesController_requestOrderStatement'];
     delete?: never;
     options?: never;
     head?: never;
@@ -267,7 +267,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    get: operations['OrdersController_getFailedOrderMessages'];
+    get: operations['OrderMessagesController_getFailedOrderMessages'];
     put?: never;
     post?: never;
     delete?: never;
@@ -285,7 +285,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    post: operations['OrdersController_resendFailedOrderMessages'];
+    post: operations['OrderMessagesController_resendFailedOrderMessages'];
     delete?: never;
     options?: never;
     head?: never;
@@ -1476,7 +1476,7 @@ export interface operations {
       };
     };
   };
-  OrdersController_requestOrderStatement: {
+  OrderMessagesController_requestOrderStatement: {
     parameters: {
       query?: never;
       header: {
@@ -1517,7 +1517,7 @@ export interface operations {
       };
     };
   };
-  OrdersController_getFailedOrderMessages: {
+  OrderMessagesController_getFailedOrderMessages: {
     parameters: {
       query?: never;
       header: {
@@ -1560,7 +1560,7 @@ export interface operations {
       };
     };
   };
-  OrdersController_resendFailedOrderMessages: {
+  OrderMessagesController_resendFailedOrderMessages: {
     parameters: {
       query?: never;
       header: {

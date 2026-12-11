@@ -4,9 +4,9 @@ import { ORDER_PAYMENT_WINDOW_MINUTES } from '#common/constants/order-payment-wi
 import type { Order } from '#common/entities/order.entity.js';
 import type { Payment } from '#common/entities/payment.entity.js';
 import type { Refund } from '#common/entities/refund.entity.js';
+import type { OrderCouponView, OrderDetails, PaymentView, RefundView } from '#modules/orders/orders.dto.js';
 import type { OrderPricingItem, OrderPricingView } from '#modules/orders/orders.types.js';
 
-import type { OrderCouponView, OrderDetails, PaymentView, RefundView } from '../orders.dto.js';
 import { calculateOrderAmounts } from './order-pricing.js';
 
 export function toRefundView(refund: Refund): RefundView {

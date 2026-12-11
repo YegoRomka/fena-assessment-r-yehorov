@@ -13,6 +13,11 @@ export interface OrderCardView {
   minutesLeft: number | null;
 }
 
+export interface OrderStatusStatView {
+  status: OrderStatus;
+  count: number;
+}
+
 export interface OrdersErrorState {
   errorCode: ErrorCode;
   onRetry: () => void;

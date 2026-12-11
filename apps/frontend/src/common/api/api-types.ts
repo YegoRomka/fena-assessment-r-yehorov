@@ -30,6 +30,7 @@ export type PaymentView = Omit<Schemas['PaymentView'], 'status' | 'refunds'> & {
   refunds: RefundView[];
 };
 export type OrderSummary = Omit<Schemas['OrderSummary'], 'status'> & { status: OrderStatus };
+export type OrderStatusCount = Omit<Schemas['OrderStatusCount'], 'status'> & { status: OrderStatus };
 export type OrderDetails = Omit<Schemas['OrderDetails'], 'status' | 'payments'> & {
   status: OrderStatus;
   payments: PaymentView[];

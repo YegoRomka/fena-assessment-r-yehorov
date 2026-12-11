@@ -16,7 +16,7 @@ The assessment provides customer and product structures owned by other modules (
 | `coupon.expired` | unchanged | Read as "already used" (see `assumptions.md`) |
 | `product.priceList { gbpMinor, eurMinor }` | `products.gbp_minor`, `products.eur_minor` | A nested one-to-one object needs no separate table; the `_minor` suffix keeps the unit |
 | `product.category: null` | `'other'`, `NOT NULL` | Removes the ambiguity of coupons with `category: null`; pending customer confirmation |
-| `customer.completedOrdersCount`, `customer.abandonedOrdersCount` | not stored | Computed from `orders` |
+| `customer.completedOrdersCount`, `customer.abandonedOrdersCount` | not stored | Computed from `orders`: counts by order status (`GET /orders/status-counts`), shown on the orders page |
 | `product.name` | trigram index `products_name_search` (extension `pg_trgm`) | Catalogue search by parts of words; adds an index only, the structure is unchanged |
 
 ## Consequences

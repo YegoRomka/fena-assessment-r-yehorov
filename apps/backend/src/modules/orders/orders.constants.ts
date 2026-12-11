@@ -1,3 +1,7 @@
+import { OrderStatus } from '@orders/shared';
+
+export const ORDER_STATUSES = Object.values(OrderStatus).filter((value) => typeof value === 'number');
+
 export const MAIL_TIME_ZONE = 'Europe/London';
 
 export const MAIL_STYLE = {

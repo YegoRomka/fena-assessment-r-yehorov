@@ -103,6 +103,7 @@
   },
   "orders": {
     "title": "Orders",
+    "statusStats": "Orders by status",
     "numberLabel": "Order №",
     "number": "Order {{number}}",
     "copyNumber": "Copy order number {{number}}",
@@ -154,7 +155,7 @@
     "total": "Total to pay"
   },
   "orderStatus": {
-    "new": "Awaiting payment",
+    "new": "New",
     "paid": "Paid",
     "canceled": "Canceled",
     "expired": "Expired",

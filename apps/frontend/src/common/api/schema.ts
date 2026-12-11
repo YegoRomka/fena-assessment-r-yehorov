@@ -164,6 +164,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/orders/status-counts': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['OrdersController_getOrderStatusCounts'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/orders/{orderId}': {
     parameters: {
       query?: never;
@@ -737,6 +753,14 @@ export interface components {
        */
       count: number;
     };
+    OrderStatusCount: {
+      status: components['schemas']['OrderStatus'];
+      /**
+       * @description Orders of the customer in this status
+       * @example 2
+       */
+      count: number;
+    };
     ChangeOrderCouponBody: {
       /**
        * @description Coupon to apply; null removes the coupon
@@ -1250,6 +1274,47 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['UnpaidOrderCount'];
+        };
+      };
+      /** @description VALIDATION_FAILED, CUSTOMER_EMAIL_REQUIRED */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+      /** @description CUSTOMER_NOT_FOUND and resource not found codes */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+    };
+  };
+  OrdersController_getOrderStatusCounts: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Customer email */
+        'x-customer-email': string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Number of orders of the customer in every status, zero included, in the order of OrderStatus */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OrderStatusCount'][];
         };
       };
       /** @description VALIDATION_FAILED, CUSTOMER_EMAIL_REQUIRED */

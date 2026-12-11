@@ -225,6 +225,14 @@ export class OrderSummary {
   createdAt!: Date;
 }
 
+export class OrderStatusCount {
+  @ApiProperty({ enum: OrderStatus, enumName: 'OrderStatus' })
+  status!: OrderStatus;
+
+  @ApiProperty({ description: 'Orders of the customer in this status', example: 2 })
+  count!: number;
+}
+
 export class UnpaidOrderCount {
   @ApiProperty({ description: 'Orders of the customer that await payment (status new)', example: 1 })
   count!: number;

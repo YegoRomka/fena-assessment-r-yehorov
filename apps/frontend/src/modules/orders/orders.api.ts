@@ -2,6 +2,7 @@ import type {
   ChangeOrderCouponBody,
   CreateOrderBody,
   OrderDetails,
+  OrderStatusCount,
   OrderSummary,
   PreviewOrderBody,
 } from '#common/api/api-types.ts';
@@ -14,6 +15,7 @@ export const ordersQueryKeys = {
   lists: () => [...ordersQueryKeys.all, 'list'] as const,
   list: (email: string) => [...ordersQueryKeys.lists(), email] as const,
   unpaidCount: (email: string) => [...ordersQueryKeys.lists(), 'unpaid-count', email] as const,
+  statusCounts: (email: string) => [...ordersQueryKeys.lists(), 'status-counts', email] as const,
   details: () => [...ordersQueryKeys.all, 'detail'] as const,
   detail: (email: string, orderId: string) => [...ordersQueryKeys.details(), email, orderId] as const,
   previews: () => [...ordersQueryKeys.all, 'preview'] as const,
@@ -34,6 +36,12 @@ export async function createOrder(email: string, body: CreateOrderBody): Promise
 
 export async function getOrderList(email: string): Promise<OrderSummary[]> {
   return requireData(await httpClient.GET('/api/orders', { params: { header: toCustomerHeader(email) } }));
+}
+
+export async function getOrderStatusCounts(email: string): Promise<OrderStatusCount[]> {
+  return requireData(
+    await httpClient.GET('/api/orders/status-counts', { params: { header: toCustomerHeader(email) } }),
+  );
 }
 
 export async function getUnpaidOrderCount(email: string) {

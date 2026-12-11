@@ -17,30 +17,26 @@ export function OrderCard({ order }: OrderCardProps) {
 
   return (
     <li className={styles.root()}>
-      <div className={styles.header()}>
-        <div className={styles.numberRow()}>
-          <Link
-            to={order.path}
-            aria-label={t('orders.number', { number: order.numberValue })}
-            className={styles.link()}
-          >
-            {t('orders.numberLabel')}
-          </Link>
-          <CopyButton
-            value={order.numberValue}
-            label={t('orders.copyNumber', { number: order.numberValue })}
-            copiedLabel={t('orders.copied')}
-          >
-            {order.number}
-          </CopyButton>
-        </div>
-        <OrderStatusBadge status={order.status} />
+      <div className={styles.numberRow()}>
+        <Link to={order.path} aria-label={t('orders.number', { number: order.numberValue })} className={styles.link()}>
+          {t('orders.numberLabel')}
+        </Link>
+        <CopyButton
+          value={order.numberValue}
+          label={t('orders.copyNumber', { number: order.numberValue })}
+          copiedLabel={t('orders.copied')}
+        >
+          {order.number}
+        </CopyButton>
       </div>
-      <p className={styles.date()}>{order.createdAt}</p>
+      <div className={styles.meta()}>
+        <p className={styles.date()}>{order.createdAt}</p>
+        {order.minutesLeft !== null && (
+          <p className={styles.expiry()}>{t('orders.minutesLeft', { count: order.minutesLeft })}</p>
+        )}
+      </div>
+      <OrderStatusBadge status={order.status} className={styles.status()} />
       <p className={styles.total()}>{order.total}</p>
-      {order.minutesLeft !== null && (
-        <p className={styles.expiry()}>{t('orders.minutesLeft', { count: order.minutesLeft })}</p>
-      )}
     </li>
   );
 }

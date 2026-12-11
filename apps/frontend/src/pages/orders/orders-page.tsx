@@ -7,6 +7,7 @@ import { MessagePanel } from '#ui/message-panel/message-panel.tsx';
 
 import { OrderListSkeleton } from './components/order-list-skeleton/order-list-skeleton.tsx';
 import { OrderList } from './components/order-list/order-list.tsx';
+import { OrderStatusStats } from './components/order-status-stats/order-status-stats.tsx';
 import { useStyles } from './use-orders-page.styles.ts';
 import { useOrdersPage } from './use-orders-page.ts';
 
@@ -18,6 +19,7 @@ export function OrdersPage() {
   return (
     <div className={styles.root()}>
       <h1 className={styles.title()}>{t('orders.title')}</h1>
+      {page.showStatusStats && <OrderStatusStats stats={page.statusStats} />}
       {page.status === 'loading' && <OrderListSkeleton count={page.skeletonCount} />}
       {page.status === 'error' && (
         <MessagePanel

@@ -18,6 +18,7 @@ import {
   CreateOrderBody,
   OrderDetails,
   OrderPreview,
+  OrderStatusCount,
   OrderSummary,
   PreviewOrderBody,
   UnpaidOrderCount,
@@ -60,6 +61,15 @@ export class OrdersController {
   @ApiOkResponse({ type: UnpaidOrderCount, description: 'A light check for the navigation badge' })
   getUnpaidOrderCount(@CurrentCustomer() customer: Customer): Promise<UnpaidOrderCount> {
     return this.ordersService.getUnpaidOrderCount(customer);
+  }
+
+  @Get('status-counts')
+  @ApiOkResponse({
+    type: [OrderStatusCount],
+    description: 'Number of orders of the customer in every status, zero included, in the order of OrderStatus',
+  })
+  getOrderStatusCounts(@CurrentCustomer() customer: Customer): Promise<OrderStatusCount[]> {
+    return this.ordersService.getOrderStatusCounts(customer);
   }
 
   @Get(':orderId')

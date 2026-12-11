@@ -65,3 +65,8 @@ export interface OrderAmounts {
 export interface PaymentWindowRow {
   withinPaymentWindow: boolean;
 }
+
+export interface OrderStatusCountRow {
+  status: OrderStatus;
+  count: number;
+}

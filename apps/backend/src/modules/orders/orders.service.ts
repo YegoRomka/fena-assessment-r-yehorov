@@ -31,11 +31,13 @@ import {
 import { toAvailablePaymentProviders } from './helpers/order-payment-providers.js';
 import { getOrderWithItemsQuery, selectWithinPaymentWindow } from './helpers/order-queries.js';
 import { OrderPaymentsService } from './order-payments.service.js';
+import { ORDER_STATUSES } from './orders.constants.js';
 import type {
   ChangeOrderCouponBody,
   CreateOrderBody,
   OrderDetails,
   OrderPreview,
+  OrderStatusCount,
   OrderSummary,
   PreviewOrderBody,
   UnpaidOrderCount,
@@ -46,7 +48,7 @@ import {
   OrderNotEditableError,
   OrderNotFoundError,
 } from './orders.errors.js';
-import type { CanceledOrderRow, PaymentWindowRow } from './orders.types.js';
+import type { CanceledOrderRow, OrderStatusCountRow, PaymentWindowRow } from './orders.types.js';
 
 @Injectable()
 export class OrdersService {
@@ -189,6 +191,20 @@ export class OrdersService {
       .countBy({ customerId: customer.id, status: OrderStatus.New });
 
     return { count };
+  }
+
+  async getOrderStatusCounts(customer: Customer): Promise<OrderStatusCount[]> {
+    const rows = await this.dataSource
+      .getRepository(Order)
+      .createQueryBuilder('o')
+      .select('o.status', 'status')
+      .addSelect('COUNT(*)::int', 'count')
+      .where('o.customerId = :customerId', { customerId: customer.id })
+      .groupBy('o.status')
+      .getRawMany<OrderStatusCountRow>();
+    const countByStatus = new Map(rows.map((row) => [row.status, row.count]));
+
+    return ORDER_STATUSES.map((status) => ({ status, count: countByStatus.get(status) ?? 0 }));
   }
 
   async getCustomerOrderList(customer: Customer): Promise<OrderSummary[]> {

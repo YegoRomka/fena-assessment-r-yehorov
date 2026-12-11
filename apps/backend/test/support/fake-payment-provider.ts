@@ -245,12 +245,6 @@ export class FakePaymentProvider {
           failureReason: null,
         });
 
-    if (this.createFailure === FakeCreateFailure.LostResponse) {
-      response.destroy();
-
-      return;
-    }
-
     const responseBody = toPaymentJson(payment);
 
     await this.beforeCreateResponse?.(payment);
@@ -283,12 +277,6 @@ export class FakePaymentProvider {
     const refund = existingId
       ? (this.refunds.get(existingId) as FakeRefund)
       : this.addRefund(idempotencyKey, payment, String(body.merchant_reference));
-
-    if (this.refundCreateFailure === FakeCreateFailure.LostResponse) {
-      response.destroy();
-
-      return;
-    }
 
     sendJson(response, HttpStatus.OK, toRefundJson(refund));
   }

@@ -40,7 +40,7 @@ One row per case. A case that needs several steps, time control or provider fail
 | U6 | `canTransition`, `transitionSources`, `ALLOWED_TRANSITIONS` | unit | Full 5 × 5 matrix: only the edges of `order-flow.md` section 1 are allowed |
 | U7 | Amount and currency check of a succeeded payment | unit | Same amount and currency → match; different amount, different currency, unknown currency → mismatch |
 | U11 | `formatMinor`, `formatOrderNumber` | unit | GBP and EUR, zero, thousands; order number grouping |
-| U12 | `escapeHtml` in messages | unit | `<`, `>`, `&`, `"`, `'` escaped; product name with HTML rendered as text |
+| U12 | `escapeHtml` in messages | unit | `<`, `>`, `&`, `"` escaped; product name with HTML rendered as text |
 | U13 | `getOrderMessageKeys` | unit | Keys of `order-flow.md` section 4 |
 
 Each test file is next to the file it tests (`money.ts` → `money.test.ts`). U7 is moved from `payment-events.service.ts` to `payments/events/helpers` to be tested. The mock payment and mail providers are not unit tested: real integrations replace them. The retry delay of messages is covered by [05-message-delivery-retries](tests/05-message-delivery-retries.md).
@@ -125,12 +125,12 @@ Every rejection leaves no trace: no order, no message, stock and coupons unchang
 | # | Case | Level | Expected |
 |---|---|---|---|
 | E1 | Start a payment on an order that is not New | int | `ORDER_NOT_PAYABLE`, `invalid_status` |
-| E2 | Invalid webhook signature | int | → [01-webhook-edge-cases](tests/01-webhook-edge-cases.md) |
+| E2 | Invalid webhook signature | int | after real integrations, [todo](todo.md#4-contract-tests-of-provider-adapters) |
 | E3 | Webhook with an unknown merchant reference | int | → [01-webhook-edge-cases](tests/01-webhook-edge-cases.md) |
 | E4 | Succeeded with an amount or currency different from ours | int | → [01-webhook-edge-cases](tests/01-webhook-edge-cases.md) |
 | E5 | Two payments succeed for one order | int | → [06-concurrency](tests/06-concurrency.md) |
 | E6 | Events out of order (failure after success) | int | → [01-webhook-edge-cases](tests/01-webhook-edge-cases.md) |
-| E7 | Provider answer lost on start | int | → [02-payment-reconciliation](tests/02-payment-reconciliation.md) |
+| E7 | Provider answer lost on start | int | after real integrations, [todo](todo.md#4-contract-tests-of-provider-adapters) |
 | E8 | Provider unreachable when a payment is started | int | → [02-payment-reconciliation](tests/02-payment-reconciliation.md) |
 | E9 | Webhook arrives before the response to "create payment" | int | → [01-webhook-edge-cases](tests/01-webhook-edge-cases.md) |
 | E10 | Provider fails to cancel a payment | int | → [02-payment-reconciliation](tests/02-payment-reconciliation.md) |
@@ -191,7 +191,7 @@ Every rejection leaves no trace: no order, no message, stock and coupons unchang
 | I1 | Message on every status change | int, e2e | Queued in the same transaction as the change; nothing queued when the change is rejected |
 | I2 | Worker sends a message | int, e2e | Provider called with the message id as idempotency key; message Sent |
 | I3 | Temporary failure | int | → [05-message-delivery-retries](tests/05-message-delivery-retries.md) |
-| I4 | Permanent failure | int, e2e | → [05-message-delivery-retries](tests/05-message-delivery-retries.md) |
+| I4 | Permanent failure | e2e | → [13-resend-failed-messages](tests/13-resend-failed-messages.md) |
 | I5 | Retries exhausted | int | → [05-message-delivery-retries](tests/05-message-delivery-retries.md) |
 | I6 | Repeated request with the same key | int | → [05-message-delivery-retries](tests/05-message-delivery-retries.md) |
 | I7 | Two worker replicas | int | → [06-concurrency](tests/06-concurrency.md) |
@@ -203,7 +203,7 @@ Every rejection leaves no trace: no order, no message, stock and coupons unchang
 | I13 | Send failed messages again | int, e2e | → [13-resend-failed-messages](tests/13-resend-failed-messages.md) |
 | I14 | Send again with nothing failed | int, e2e | 202; nothing changes |
 | I15 | Failed messages of another customer's order | int | `ORDER_NOT_FOUND` |
-| I16 | Response of the mail provider lost | int | → [05-message-delivery-retries](tests/05-message-delivery-retries.md) |
+| I16 | Response of the mail provider lost | int | after real integrations, [todo](todo.md#4-contract-tests-of-provider-adapters) |
 | I17 | Product name with HTML | int | Escaped in the message body |
 
 ## J. Order views

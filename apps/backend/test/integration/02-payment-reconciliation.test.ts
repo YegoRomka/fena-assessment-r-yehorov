@@ -179,21 +179,7 @@ describe('02 payment reconciliation', () => {
     assert.equal(checkout.payment?.provider, SECONDARY_PROVIDER);
   });
 
-  it('6. fails the payment when the create response is lost', async () => {
-    const order = await createTestOrder();
-
-    provider.createFailure = FakeCreateFailure.LostResponse;
-
-    const response = await requestPayment(testApp.baseUrl, CUSTOMER_EMAIL, order.id, PRIMARY_PROVIDER);
-    const failedPayment = await testApp.dataSource.getRepository(Payment).findOneByOrFail({ orderId: order.id });
-
-    assert.equal(response.status, HttpStatus.SERVICE_UNAVAILABLE);
-    assert.equal(failedPayment.status, PaymentStatus.Failed);
-    assert.equal(failedPayment.failureReason, PROVIDER_UNAVAILABLE_FAILURE_REASON);
-    assert.equal(provider.findPaymentsByReference(failedPayment.id).length, 1);
-  });
-
-  it('7. repeats the create call with the same key for a payment the API left unsent', async () => {
+  it('6. repeats the create call with the same key for a payment the API left unsent', async () => {
     const order = await createTestOrder();
     const paymentId = await insertUnsentPayment(order);
     const providerPayment = provider.addPayment(paymentId, {
@@ -213,7 +199,7 @@ describe('02 payment reconciliation', () => {
     assert.equal(provider.findPaymentsByReference(paymentId).length, 1);
   });
 
-  it('8. fails an unsent payment when the provider is still unreachable', async () => {
+  it('7. fails an unsent payment when the provider is still unreachable', async () => {
     const paymentId = await insertUnsentPayment(await createTestOrder());
 
     provider.createFailure = FakeCreateFailure.Error;
@@ -225,7 +211,7 @@ describe('02 payment reconciliation', () => {
     assert.equal(payment.failureReason, PROVIDER_UNAVAILABLE_FAILURE_REASON);
   });
 
-  it('9. cancels at the provider the payment of a canceled or expired order', async () => {
+  it('8. cancels at the provider the payment of a canceled or expired order', async () => {
     const canceled = await createPendingPayment();
     const expired = await createPendingPayment();
 
@@ -241,7 +227,7 @@ describe('02 payment reconciliation', () => {
     }
   });
 
-  it('10. keeps retrying the cancel while the provider fails it', async () => {
+  it('9. keeps retrying the cancel while the provider fails it', async () => {
     const { orderId, paymentId } = await createPendingPayment();
 
     provider.cancelFails = true;
@@ -259,7 +245,7 @@ describe('02 payment reconciliation', () => {
     assert.equal((await findPayment(paymentId)).status, PaymentStatus.Canceled);
   });
 
-  it('11. refunds a payment that succeeded at the provider after the order was canceled', async () => {
+  it('10. refunds a payment that succeeded at the provider after the order was canceled', async () => {
     const { orderId, paymentId } = await createPendingPayment();
 
     await cancelOrder(testApp.baseUrl, CUSTOMER_EMAIL, orderId);

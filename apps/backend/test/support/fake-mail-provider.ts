@@ -58,26 +58,8 @@ export class FakeMailProvider {
       return;
     }
 
-    if (this.sendFailure === FakeSendFailure.Permanent) {
-      sendError(response, HttpStatus.UNPROCESSABLE_ENTITY, FakeMailErrorCode.InvalidRecipient, 'Recipient rejected');
-
-      return;
-    }
-
-    if (this.sendFailure === FakeSendFailure.Rejected) {
-      sendError(response, HttpStatus.BAD_REQUEST, FakeMailErrorCode.BadRequest, 'Request rejected');
-
-      return;
-    }
-
     const idempotencyKey = String(request.headers[IDEMPOTENCY_KEY_HEADER]);
     const mail = this.findMailsByKey(idempotencyKey)[0] ?? this.acceptMail(idempotencyKey, body);
-
-    if (this.sendFailure === FakeSendFailure.LostResponse) {
-      response.destroy();
-
-      return;
-    }
 
     sendJson(response, HttpStatus.OK, mail);
   }

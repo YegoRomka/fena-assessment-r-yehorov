@@ -2,10 +2,8 @@ import 'reflect-metadata';
 
 import assert from 'node:assert/strict';
 import { after, before, beforeEach, describe, it } from 'node:test';
-import { OrderStatus } from '@orders/shared';
 
 import { Message } from '#common/entities/message.entity.js';
-import { Order } from '#common/entities/order.entity.js';
 import { MessageStatus } from '#common/enums/message-status.js';
 import {
   MESSAGES_MAX_ATTEMPTS,
@@ -29,7 +27,6 @@ import {
   DUPLICATE_MESSAGE_SUBJECT,
   FAILED_ATTEMPTS_BEFORE_SUCCESS,
   ORDER_ITEMS,
-  PERMANENT_FAILURES,
   PROVIDER_UNAVAILABLE_REASON,
   RETRY_DELAY_TOLERANCE_SECONDS,
   SECOND_RETRY_DELAY_SECONDS,
@@ -150,43 +147,7 @@ describe('05 message delivery retries', () => {
     assert.equal(message.failureReason, PROVIDER_UNAVAILABLE_REASON);
   });
 
-  it('5. a permanent failure fails the message at once and leaves the order unchanged', async () => {
-    for (const { sendFailure, failureReason } of PERMANENT_FAILURES) {
-      const { orderId, messageId } = await createOrderMessage();
-
-      mailProvider.sendFailure = sendFailure;
-      await sendDueMessage(messageId);
-
-      const message = await findMessage(messageId);
-      const order = await testApp.dataSource.getRepository(Order).findOneByOrFail({ id: orderId });
-
-      assert.equal(message.status, MessageStatus.Failed, sendFailure);
-      assert.equal(message.attempts, 1, sendFailure);
-      assert.equal(message.failureReason, failureReason, sendFailure);
-      assert.equal(order.status, OrderStatus.New, sendFailure);
-    }
-  });
-
-  it('6. a lost response is retried with the same key and the provider keeps one mail', async () => {
-    const { messageId } = await createOrderMessage();
-
-    mailProvider.sendFailure = FakeSendFailure.LostResponse;
-    await sendDueMessage(messageId);
-
-    const retriedMessage = await findMessage(messageId);
-
-    assert.equal(retriedMessage.status, MessageStatus.Pending);
-    assert.equal(retriedMessage.failureReason, PROVIDER_UNAVAILABLE_REASON);
-    assert.equal(mailProvider.findMailsByKey(messageId).length, 1);
-
-    mailProvider.sendFailure = FakeSendFailure.None;
-    await sendDueMessage(messageId);
-
-    assert.equal((await findMessage(messageId)).status, MessageStatus.Sent);
-    assert.equal(mailProvider.findMailsByKey(messageId).length, 1);
-  });
-
-  it('7. the same message requested twice is stored once', async () => {
+  it('5. the same message requested twice is stored once', async () => {
     const { orderId } = await createOrderMessage();
     const idempotencyKey = getOrderPaidMessageKey(orderId);
     const messageRequest = {

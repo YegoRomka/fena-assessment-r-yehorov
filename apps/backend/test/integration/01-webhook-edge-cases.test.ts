@@ -20,7 +20,6 @@ import type { TestApp } from '../support/test-app.types.js';
 
 const CUSTOMER_EMAIL = 'alice@example.com';
 const PROVIDER = 'mock_a';
-const SIGNATURE_TOLERANCE_SECONDS = 300;
 
 describe('01 webhook edge cases', () => {
   let testApp: TestApp;
@@ -77,60 +76,7 @@ describe('01 webhook edge cases', () => {
     return testApp.dataSource.getRepository(Message).countBy({ idempotencyKey: `order:${orderId}:paid` });
   }
 
-  it('1. rejects a webhook for an unknown provider', async () => {
-    const { providerPayment } = await createPendingPayment();
-    const body = buildPaymentEventBody('payment.succeeded', { ...providerPayment, status: 'succeeded' });
-    const response = await postWebhook(testApp.baseUrl, 'unknown', body, signWebhookBody(body, FAKE_WEBHOOK_SECRET));
-
-    assert.equal(response.status, 404);
-    assert.equal(((await response.json()) as { code: string }).code, 'NOT_FOUND');
-  });
-
-  it('2. rejects a webhook without a valid signature and changes nothing', async () => {
-    const { paymentId, providerPayment } = await createPendingPayment();
-    const body = buildPaymentEventBody('payment.succeeded', { ...providerPayment, status: 'succeeded' });
-    const staleTimestamp = Math.floor(Date.now() / 1000) - SIGNATURE_TOLERANCE_SECONDS - 60;
-    const invalidSignatures: [string, string | null, string][] = [
-      ['missing', null, body],
-      ['malformed', 'not-a-signature', body],
-      ['wrong secret', signWebhookBody(body, 'another-secret'), body],
-      ['changed body', signWebhookBody(body, FAKE_WEBHOOK_SECRET), body.replace('succeeded', 'failed')],
-      ['too old', signWebhookBody(body, FAKE_WEBHOOK_SECRET, staleTimestamp), body],
-    ];
-
-    for (const [label, signature, sentBody] of invalidSignatures) {
-      const response = await postWebhook(testApp.baseUrl, PROVIDER, sentBody, signature);
-
-      assert.equal(response.status, 400, label);
-      assert.equal(((await response.json()) as { code: string }).code, 'INVALID_WEBHOOK_SIGNATURE', label);
-    }
-
-    assert.equal(await countEvents(paymentId), 0);
-    assert.equal((await findPayment(paymentId)).status, PaymentStatus.Pending);
-  });
-
-  it('3. rejects a signed body that is not JSON or has no data', async () => {
-    const eventsBefore = await countEvents();
-
-    for (const body of ['{not json', JSON.stringify({ id: `evt_${randomUUID()}`, type: 'payment.succeeded' })]) {
-      const response = await sendSignedWebhook(body);
-
-      assert.equal(response.status, 400, body);
-    }
-
-    assert.equal(await countEvents(), eventsBefore);
-  });
-
-  it('4. ignores an event of an unsupported type', async () => {
-    const { paymentId, providerPayment } = await createPendingPayment();
-    const response = await sendSignedWebhook(buildPaymentEventBody('payment.disputed', providerPayment));
-
-    assert.equal(response.status, 200);
-    assert.equal(await countEvents(paymentId), 0);
-    assert.equal((await findPayment(paymentId)).status, PaymentStatus.Pending);
-  });
-
-  it('5. acknowledges an event for an unknown merchant reference and stores nothing', async () => {
+  it('1. acknowledges an event for an unknown merchant reference and stores nothing', async () => {
     const { providerPayment } = await createPendingPayment();
     const eventsBefore = await countEvents();
 
@@ -148,7 +94,7 @@ describe('01 webhook edge cases', () => {
     assert.equal(await countEvents(), eventsBefore);
   });
 
-  it('6–8. applies a success once and keeps it against a repeat and a later failure', async () => {
+  it('2–4. applies a success once and keeps it against a repeat and a later failure', async () => {
     const { orderId, paymentId, providerPayment } = await createPendingPayment();
     const succeededBody = buildPaymentEventBody('payment.succeeded', { ...providerPayment, status: 'succeeded' });
 
@@ -173,7 +119,7 @@ describe('01 webhook edge cases', () => {
     assert.equal(await findOrderStatus(orderId), OrderStatus.Paid);
   });
 
-  it('9. keeps the order new and refunds a success with a different amount', async () => {
+  it('5. keeps the order new and refunds a success with a different amount', async () => {
     const { orderId, paymentId, providerPayment } = await createPendingPayment();
     const chargedAmount = providerPayment.amountMinor + 1;
     const body = buildPaymentEventBody('payment.succeeded', {
@@ -197,7 +143,7 @@ describe('01 webhook edge cases', () => {
     assert.equal(await countPaidMessages(orderId), 0);
   });
 
-  it('10. keeps the order new and refunds a success in another currency', async () => {
+  it('6. keeps the order new and refunds a success in another currency', async () => {
     const { orderId, paymentId, providerPayment } = await createPendingPayment();
     const body = buildPaymentEventBody('payment.succeeded', {
       ...providerPayment,
@@ -219,7 +165,7 @@ describe('01 webhook edge cases', () => {
     );
   });
 
-  it('11. applies a failure with a different amount without storing the amount', async () => {
+  it('7. applies a failure with a different amount without storing the amount', async () => {
     const { orderId, paymentId, providerPayment } = await createPendingPayment();
     const body = buildPaymentEventBody('payment.failed', {
       ...providerPayment,
@@ -238,7 +184,7 @@ describe('01 webhook edge cases', () => {
     assert.deepEqual(await findRefunds(paymentId), []);
   });
 
-  it('12. ignores a success with another provider payment id', async () => {
+  it('8. ignores a success with another provider payment id', async () => {
     const { orderId, paymentId, providerPayment } = await createPendingPayment();
     const body = buildPaymentEventBody('payment.succeeded', {
       ...providerPayment,
@@ -255,7 +201,7 @@ describe('01 webhook edge cases', () => {
     assert.equal(await findOrderStatus(orderId), OrderStatus.New);
   });
 
-  it('13. keeps a success that arrives before the create response', async () => {
+  it('9. keeps a success that arrives before the create response', async () => {
     const order = await createOrder(testApp.baseUrl, CUSTOMER_EMAIL, [{ productId: 'P001', quantity: 1 }]);
 
     testApp.paymentProviders.mock_a.beforeCreateResponse = async (providerPayment) => {

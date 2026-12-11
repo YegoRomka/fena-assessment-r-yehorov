@@ -14,7 +14,6 @@ export const FakeRefundStatus = {
 export const FakeCreateFailure = {
   None: 'none',
   Error: 'error',
-  LostResponse: 'lost_response',
   Rejected: 'rejected',
 } as const;
 

@@ -20,6 +20,7 @@ export const HTTP_STATUS_BY_ERROR_CODE: Record<ErrorCode, HttpStatus> = {
   [ErrorCode.RefundInProgress]: HttpStatus.CONFLICT,
   [ErrorCode.PaymentProviderUnavailable]: HttpStatus.SERVICE_UNAVAILABLE,
   [ErrorCode.InvalidWebhookSignature]: HttpStatus.BAD_REQUEST,
+  [ErrorCode.ServiceNotReady]: HttpStatus.SERVICE_UNAVAILABLE,
   [ErrorCode.NotFound]: HttpStatus.NOT_FOUND,
   [ErrorCode.InternalError]: HttpStatus.INTERNAL_SERVER_ERROR,
 };

@@ -17,6 +17,7 @@ export const ErrorCode = {
   RefundInProgress: 'REFUND_IN_PROGRESS',
   PaymentProviderUnavailable: 'PAYMENT_PROVIDER_UNAVAILABLE',
   InvalidWebhookSignature: 'INVALID_WEBHOOK_SIGNATURE',
+  ServiceNotReady: 'SERVICE_NOT_READY',
   NotFound: 'NOT_FOUND',
   InternalError: 'INTERNAL_ERROR',
 } as const;

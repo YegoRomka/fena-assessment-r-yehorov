@@ -17,6 +17,7 @@
   "REFUND_IN_PROGRESS": "A refund for this order is already in progress.",
   "PAYMENT_PROVIDER_UNAVAILABLE": "This payment provider is not available right now. Try again in a moment or choose another one.",
   "INVALID_WEBHOOK_SIGNATURE": "Something went wrong. Try again later.",
+  "SERVICE_NOT_READY": "The service is temporarily unavailable. Try again in a moment.",
   "NOT_FOUND": "We could not find what you were looking for.",
   "INTERNAL_ERROR": "Something went wrong on our side. Try again later."
 }

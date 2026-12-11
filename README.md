@@ -46,7 +46,7 @@ pnpm db:seed           # load seed/001_reference_data.sql (once, on an empty dat
 Run the API and the frontend in separate terminals:
 
 ```
-pnpm dev:api   # API on http://localhost:3000/api (health check: /api/health), Swagger UI on http://localhost:3000/api/docs
+pnpm dev:api   # API on http://localhost:3000/api (health checks: /api/health/live, /api/health/ready), Swagger UI on http://localhost:3000/api/docs
 pnpm dev:web   # frontend on http://localhost:5173, proxies /api to the API
 pnpm dev:worker   # worker: sends queued messages to the mail provider, expires unpaid orders, cancels open payments of canceled and expired orders, sends refunds and reconciles payments and refunds with the provider
 pnpm dev:provider        # mock payment provider mock_a on http://localhost:4000 (admin page: /admin)

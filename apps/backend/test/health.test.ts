@@ -31,8 +31,15 @@ describe('health API', () => {
     await app?.close();
   });
 
-  it('reports that the service and the database are up', async () => {
-    const response = await fetch(`${baseUrl}/health`);
+  it('reports that the process is alive', async () => {
+    const response = await fetch(`${baseUrl}/health/live`);
+
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { status: 'ok' });
+  });
+
+  it('reports that the service is ready when the database is up', async () => {
+    const response = await fetch(`${baseUrl}/health/ready`);
 
     assert.equal(response.status, 200);
 

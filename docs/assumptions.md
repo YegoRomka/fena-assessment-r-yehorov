@@ -109,6 +109,7 @@ They describe business rules and requirements, not implementation. Names, number
 
 ## API errors
 
+- Health has two checks. Liveness (`/api/health/live`) does not depend on anything: a restart does not fix a database outage, so it must not make the orchestrator restart the API. Readiness (`/api/health/ready`) pings the database and answers 503 (`SERVICE_NOT_READY`) when it is down, so the instance is taken out of the load balancer. The worker serves no HTTP; in production it needs its own liveness check (for example a heartbeat).
 - The API serves the frontend directly and also plays the role of its backend for frontend: some responses are shaped for its screens (catalogue prices including VAT, the providers a payment can be created with). Accepted decision; a separate backend for frontend is not planned.
 - Every error has the same shape: a stable code, a message and optional details. The codes are shared with the frontend (`packages/shared`), which shows its own text per code.
 

@@ -4,14 +4,30 @@
  */
 
 export interface paths {
-  '/api/health': {
+  '/api/health/live': {
     parameters: {
       query?: never;
       header?: never;
       path?: never;
       cookie?: never;
     };
-    get: operations['HealthController_getHealthStatus'];
+    get: operations['HealthController_getLiveness'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/health/ready': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['HealthController_getReadiness'];
     put?: never;
     post?: never;
     delete?: never;
@@ -328,55 +344,9 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
-    TerminusHealthIndicatorResult: {
-      /**
-       * @description The status of this health indicator
-       * @enum {string}
-       */
-      status: 'up' | 'degraded' | 'down';
-      /** @description Time the health indicator took to respond, in ms */
-      responseTime?: number;
-      /** @description Whether this result was served from the cache */
-      cachedResponse?: boolean;
-    };
-    TerminusHealthCheckResult: {
-      /**
-       * @example ok
-       * @enum {string}
-       */
-      status: 'error' | 'ok' | 'degraded' | 'shutting_down';
-      /**
-       * @example {
-       *       "database": {
-       *         "status": "up",
-       *         "responseTime": 12
-       *       }
-       *     }
-       */
-      info?: {
-        [key: string]: components['schemas']['TerminusHealthIndicatorResult'] & {
-          [key: string]: unknown;
-        };
-      } | null;
-      /** @example {} */
-      error?: {
-        [key: string]: components['schemas']['TerminusHealthIndicatorResult'] & {
-          [key: string]: unknown;
-        };
-      } | null;
-      /**
-       * @example {
-       *       "database": {
-       *         "status": "up",
-       *         "responseTime": 12
-       *       }
-       *     }
-       */
-      details: {
-        [key: string]: components['schemas']['TerminusHealthIndicatorResult'] & {
-          [key: string]: unknown;
-        };
-      };
+    LivenessStatus: {
+      /** @enum {string} */
+      status: 'ok';
     };
     /** @enum {string} */
     ErrorCode:
@@ -398,6 +368,7 @@ export interface components {
       | 'REFUND_IN_PROGRESS'
       | 'PAYMENT_PROVIDER_UNAVAILABLE'
       | 'INVALID_WEBHOOK_SIGNATURE'
+      | 'SERVICE_NOT_READY'
       | 'NOT_FOUND'
       | 'INTERNAL_ERROR';
     ErrorResponseDto: {
@@ -794,7 +765,7 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-  HealthController_getHealthStatus: {
+  HealthController_getLiveness: {
     parameters: {
       query?: never;
       header?: never;
@@ -803,69 +774,40 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
-      /** @description The Health Check is successful */
+      /** @description Liveness: the process serves HTTP. Does not check dependencies; a restart does not fix them */
       200: {
         headers: {
           [name: string]: unknown;
         };
         content: {
-          'application/json': {
-            /**
-             * @example ok
-             * @enum {unknown}
-             */
-            status?: 'ok' | 'degraded';
-            /** @example {} */
-            error?: unknown;
-            /**
-             * @example {
-             *       "database": {
-             *         "status": "up",
-             *         "responseTime": 12
-             *       }
-             *     }
-             */
-            details?: unknown;
-          } & components['schemas']['TerminusHealthCheckResult'];
+          'application/json': components['schemas']['LivenessStatus'];
         };
       };
-      /** @description The Health Check is not successful */
+    };
+  };
+  HealthController_getReadiness: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Readiness: every dependency (the database) is up; the terminus health check result */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description SERVICE_NOT_READY; details hold the health check result with the dependency that is down */
       503: {
         headers: {
           [name: string]: unknown;
         };
         content: {
-          'application/json': {
-            /**
-             * @example error
-             * @enum {unknown}
-             */
-            status?: 'error' | 'shutting_down';
-            /**
-             * @example {
-             *       "redis": {
-             *         "status": "down",
-             *         "message": "Could not connect",
-             *         "responseTime": 3005
-             *       }
-             *     }
-             */
-            error?: unknown;
-            /**
-             * @example {
-             *       "database": {
-             *         "status": "up",
-             *         "responseTime": 12
-             *       },
-             *       "redis": {
-             *         "status": "down",
-             *         "message": "Could not connect",
-             *         "responseTime": 3005
-             *       }
-             *     }
-             */
-            details?: unknown;
-          } & components['schemas']['TerminusHealthCheckResult'];
+          'application/json': components['schemas']['ErrorResponseDto'];
         };
       };
     };

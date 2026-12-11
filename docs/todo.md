@@ -16,17 +16,9 @@ Setup instructions in the README, architecture diagram (implemented, simulated, 
 
 ## Known gaps: implement if time allows, otherwise document as limitations
 
-### Webhook amount check
-
-Compare the amount and currency in a payment webhook with our payment (risk in `docs/assumptions.md`, Orders).
-
 ### Customer order counters
 
 `completedOrdersCount` and `abandonedOrdersCount` are computed from orders (assumptions, Data model), but nothing computes or returns them; `GET /customers/me` could return them.
-
-### Health check status
-
-When the database is down, terminus answers 503, but `AllExceptionsFilter` turns every 5xx `HttpException` into 500 `INTERNAL_ERROR`. Decide whether to pass 503 through.
 
 ### Swagger responses
 

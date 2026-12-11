@@ -1,123 +1,160 @@
-# Fena — Orders module
+# Fena: Orders module
 
-Work in progress. The full README (setup, decisions, assumptions, limitations, production readiness, architecture, AI usage) will be written later.
-
-- AI usage log: `docs/ai-log.md`
-- Assumptions: `docs/assumptions.md`
+The Orders module for an e-commerce platform serving the UK (GBP) and Ireland (EUR). It covers order creation with stock reservation and coupons, simulated payments, automatic expiry of unpaid orders, confirmation emails and full refunds.
 
 ## Structure
 
-- `apps/backend` — HTTP API (NestJS) and the worker (`src/worker.ts`): background jobs in a separate process, from the same code
-- `apps/frontend` — frontend (React)
-- `apps/payment-provider` — mock of an external payment provider, a separate process that does not share code or data with the application
-- `apps/mail-provider` — mock of an external email provider, a separate process like the payment mock
-- `packages/shared` — order statuses and allowed transitions, API error codes
-- `apps/backend/src/db/migrations` — TypeORM migrations (schema)
-- `apps/backend/src/common` — TypeORM entities, enums, types and constants
-- `apps/backend/src/modules` — Nest modules
-- `seed` — initial customers and products from the assessment
+- `apps/backend`: HTTP API (`src/main.ts`) and worker (`src/worker.ts`), built from one codebase
+- `apps/frontend`: React frontend
+- `apps/payment-provider`: mock payment provider, two instances (`mock_a`, `mock_b`)
+- `apps/mail-provider`: mock mail provider
+- `packages/shared`: order statuses, allowed transitions, API error codes
+- `seed`: initial customers and products from the assessment
 
-## Running (draft)
+## Quick start
 
 Requires Node.js 24 (`.nvmrc`), pnpm and Docker.
 
-```
+```bash
+cp .env.example .env
 pnpm install
-cp .env.example .env   # see Environment variables below; DATABASE_URL must match docker-compose.yml
 pnpm start
 ```
 
-`pnpm start` sets up the database (`pnpm db:setup`), builds the backend and the mock providers, and runs every process in one terminal, each line prefixed with its name: the API, the worker, the mock payment providers `mock_a` and `mock_b`, the mock mail provider and the frontend. Ctrl+C stops all of them; when one of them stops, the others stop too.
+`pnpm start` sets up the database, builds the backend and the mocks, and runs every process in one terminal: the API, the worker, both payment mocks, the mail mock and the frontend. Ctrl+C stops all of them.
 
-`pnpm db:setup` starts PostgreSQL in Docker, applies the migrations and loads the seed data, then prints `Database is ready`, or the step that failed. It is safe to run again: applied migrations are skipped, and the seed is skipped when the database already has customers.
+Or run the whole stack in containers:
 
-For development, run the processes separately, with rebuild on change:
-
-| Command                            | What it runs                                                                                                                                                                                         |
-| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm dev:backend`                 | API on http://localhost:3000/api (health checks: `/api/health/live`, `/api/health/ready`), Swagger UI on http://localhost:3000/api/docs                                                              |
-| `pnpm dev:frontend`                | Frontend on http://localhost:5173, proxies `/api` to the API                                                                                                                                         |
-| `pnpm dev:worker`                  | Worker: sends queued messages to the mail provider, expires unpaid orders, cancels open payments of canceled and expired orders, sends refunds and reconciles payments and refunds with the provider |
-| `pnpm dev:payment-provider`        | Mock payment provider `mock_a` on http://localhost:4000 (admin page: `/admin`)                                                                                                                       |
-| `pnpm dev:payment-provider mock_b` | Optional second provider on http://localhost:4001                                                                                                                                                    |
-| `pnpm dev:mail-provider`           | Mock mail provider on http://localhost:4100 (admin page: `/admin`)                                                                                                                                   |
-
-`WORKER_JOBS` selects the jobs a worker process runs, so each job can be scaled with its own number of replicas; replicas of the same job are safe to run together. `dev:backend` and `dev:worker` compile to the same `dist`; starting one of them rebuilds it for both.
-
-The mock payment provider keeps everything in memory; a restart clears it. It has a Stripe-like API (`/v1/payments`, `/v1/refunds`, `Authorization: Bearer`, `Idempotency-Key`), a checkout page where the customer pays, declines or cancels, and signed webhooks (`X-Mock-Signature: t=<unix time>,v1=<HMAC-SHA256 of "<t>.<body>">`), retried after 10 s, 30 s, 1 min, 5 min and 15 min until the answer is 2xx. The admin page shows payments, refunds and webhook deliveries, resends an event and switches failure modes: dropped webhooks, errors or a lost response on payment creation, failing cancel, failing refunds, charging a different amount. Two providers are configured, `mock_a` (default) and `mock_b`; each is a separate instance of the mock.
-
-The mock mail provider keeps the request log in memory and writes every accepted message as an HTML file to `var/mail`. Its API is `POST /v1/messages` with `Authorization: Bearer` and `Idempotency-Key` (the id of our message): a repeated request with the same key does not create a second message. The admin page lists the accepted messages and every send request with its result, and switches the failure mode: `temporary` (503, the worker retries), `permanent` (422 invalid recipient, the message fails at once), `lost_response` (the message is accepted and the connection is closed, the worker retries and the key prevents a duplicate). A recipient without `@` is always rejected as invalid.
-
-Frontend conventions and commands, including regeneration of API types after an API change, are in `apps/frontend/README.md`.
-
-The customer is identified by the `X-Customer-Email` header (no authentication). `GET /api/customers/me` returns the customer for the header and serves as the login check. `API_DEV_ENDPOINTS_ENABLED=true` adds `GET /api/dev/customers`, the list of all customers for the login screen; it is for development and review only and must stay off in production. Errors have the shape `{ code, message, details? }`; the codes are in `packages/shared`.
-
-Logs go to the console as text; `JSON_LOGS` in `apps/backend/src/config/logger.ts` switches them to JSON lines. Another destination (a file, a log service) is a different `LoggerService` in `apps/backend/src/config/logger.ts`.
-
-Other commands:
-
-```
-pnpm db:up       # start PostgreSQL only
-pnpm db:migrate  # apply migrations
-pnpm db:seed     # load seed data (skipped when the database already has customers)
-pnpm db:revert   # revert the last migration
-pnpm test        # tests; backend integration tests recreate the database <name>_test from DATABASE_URL (or use TEST_DATABASE_URL)
+```bash
+docker compose up --build --detach --wait
+docker compose down
 ```
 
-### Docker images
+| Mode | Frontend | API |
+| --- | --- | --- |
+| `pnpm start` | http://localhost:5173 | http://localhost:3000/api |
+| Docker Compose | http://localhost:8080 | http://localhost:3000/api |
 
-The API, the worker and the frontend build into separate images. The build context is the repository root.
+Swagger UI is at `/api/docs`. Ports and URLs come from `.env`.
 
-| Command                      | Image             | What it runs                                                           |
-| ---------------------------- | ----------------- | ---------------------------------------------------------------------- |
-| `pnpm docker:build`          | all three         |                                                                        |
-| `pnpm docker:build:api`      | `orders-api`      | API (`node dist/src/main.js`), listens on `PORT`                       |
-| `pnpm docker:build:worker`   | `orders-worker`   | Worker (`node dist/src/worker.js`); `WORKER_JOBS` selects its jobs     |
-| `pnpm docker:build:frontend` | `orders-frontend` | nginx on port 80: the built frontend, with `/api` proxied to `API_URL` |
+The customer is identified by the `X-Customer-Email` header. There is no authentication.
 
-The API and the worker come from one Dockerfile (`apps/backend/Dockerfile`, targets `api` and `worker`) and contain only production dependencies. They take their variables from the container environment (see below), not from a `.env` file. Migrations and the seed run from the API image:
+## Development
 
+Run each process separately, with rebuild on change:
+
+| Command | What it runs |
+| --- | --- |
+| `pnpm db:up` | PostgreSQL only |
+| `pnpm dev:backend` | API on http://localhost:3000 |
+| `pnpm dev:frontend` | Frontend on http://localhost:5173, proxies `/api` to the API |
+| `pnpm dev:worker` | Worker, all jobs |
+| `pnpm dev:payment-provider` | Mock `mock_a` on http://localhost:4000 (`mock_b`: `pnpm dev:payment-provider mock_b`, port 4001) |
+| `pnpm dev:mail-provider` | Mock mail provider on http://localhost:4100 |
+
+`dev:backend` and `dev:worker` compile to the same `dist`; starting either rebuilds it for both. The API cannot run both natively and in Compose at once, because both use port 3000.
+
+## Database
+
+- `pnpm db:setup`: start PostgreSQL, apply migrations, load seed data. Safe to run again.
+- `pnpm db:migrate`, `pnpm db:revert`, `pnpm db:seed`, `pnpm db:down`.
+
+## Docker
+
+- `pnpm docker:build` builds three images: `orders-api`, `orders-worker`, `orders-frontend`.
+- The API and the worker come from one Dockerfile (`apps/backend/Dockerfile`) and contain production dependencies only. They take their configuration from the environment, not from `.env`.
+- The frontend is served by nginx, which proxies `/api` to `API_URL`.
+- `docker-compose.yml` runs PostgreSQL, `migrate` (migrations and seed, then exits), the API (healthy on `/api/health/ready`), the worker and the frontend. Backend services read `.env` when it exists; Compose overrides `DATABASE_URL`, the mock URLs (`host.docker.internal`) and `FRONTEND_URL`.
+- Inside a container, `localhost` is the container itself. Use addresses reachable from it.
+
+## Configuration
+
+`.env.example` lists every variable with development values. A process stops at startup if a required variable is missing. A deployed process receives only the variables of its own group.
+
+- `WORKER_JOBS` selects the worker jobs: `messages`, `order-expiry`, `payment-reconciliation`, `refund-reconciliation`. Each job can be scaled with its own replicas; replicas are safe to run together.
+- `API_DEV_ENDPOINTS_ENABLED=true` adds `GET /api/dev/customers` for review. Keep it off in production.
+- Logs are text by default. `JSON_LOGS` in `apps/backend/src/config/logger.ts` switches them to JSON lines.
+
+## Mock providers
+
+- **Payment mock.** A Stripe-like API with a checkout page and signed webhooks, retried for up to 15 minutes. The admin page at `/admin` resends events and switches failure modes: dropped webhooks, errors or lost responses on creation, failing cancel or refunds, a different charged amount. State is in memory.
+- **Mail mock.** `POST /v1/messages` is idempotent by `Idempotency-Key`. Accepted messages are written as HTML to `MAIL_MOCK_OUTBOX_DIR`. The admin page at `/admin` switches failure modes: `temporary` (503), `permanent` (422) and `lost_response`.
+
+## API conventions
+
+- `GET /api/customers/me` returns the customer for the header and serves as the login check.
+- Errors have the shape `{ code, message, details? }`. Codes are in `packages/shared`.
+
+## Tests
+
+```bash
+pnpm db:up
+pnpm test
 ```
-docker run --rm --env-file .env orders-api node_modules/.bin/typeorm migration:run -d dist/src/db/cli-data-source.js
-docker run --rm --env-file .env orders-api node dist/src/db/run-seed.js
-docker run --rm -p 8080:80 -e API_URL=http://api:3000 orders-frontend
+
+Integration tests run against real PostgreSQL. Scenarios and what each proves: [docs/tests.md](docs/tests.md).
+
+## Key decisions
+
+- **pnpm monorepo.** `packages/shared` is the single source of truth for statuses, transitions and error codes.
+- **Modular monolith on one database** ([ADR 0003](docs/decisions/0003-modular-monolith-shared-db.md)). Order and its side effects share a transaction, so no saga is needed.
+- **PostgreSQL** ([ADR 0001](docs/decisions/0001-database.md)) and **TypeORM** ([ADR 0002](docs/decisions/0002-orm.md)).
+- **External payment provider**, simulated ([ADR 0004](docs/decisions/0004-payments.md)). The provider is the source of truth for payment results.
+- **Independent messages module** with retries in its own worker ([ADR 0006](docs/decisions/0006-notifications.md)).
+- **Idempotency.** Payment creation is idempotent. Order creation is not; a duplicate order is an accepted risk ([ADR 0007](docs/decisions/0007-api-idempotency.md)).
+
+Business assumptions: [docs/assumptions.md](docs/assumptions.md). Order lifecycle: [docs/order-flow.md](docs/order-flow.md).
+
+## Architecture
+
+- **API and worker** are separate processes from one codebase, scaled independently.
+- Order creation, stock reservation, coupon redemption and the message queue share one database transaction.
+- Payment and mail providers are external services, simulated locally by mocks.
+
+Production target: Amazon ECS on Fargate with RDS PostgreSQL (Multi-AZ).
+
+```mermaid
+flowchart LR
+  C["Client"] --> CF["CloudFront"]
+  CF -->|"/"| S3["S3: React SPA"]
+  CF -->|"/api/*"| ALB["ALB"]
+  P["Payment provider"] -->|"webhook"| ALB
+  ALB --> API["ECS: API, 2+ tasks"]
+  W["ECS: Workers"] --> DB[("RDS PostgreSQL, Multi-AZ")]
+  API --> DB
+  W --> EXT["External providers: payment, email"]
 ```
 
-Inside a container, `localhost` is the container itself: `DATABASE_URL` and the provider URLs must use addresses reachable from it, for example `host.docker.internal` for services on the host.
+## Known limitations
 
-`docker-compose.yml` runs the whole application in containers:
+- No authentication; customers are identified by the email header.
+- Payment and mail providers are mocks; no real payments or emails are sent.
+- No partial refunds.
+- Not production-ready yet: real providers, authentication, monitoring, backups and a personal-data policy are still missing.
 
+## AI-assisted development
+
+The project was built with Claude Code. I worked as the lead and reviewer: the agent proposed and implemented, I set the tasks, reviewed every plan and every diff, and made the decisions.
+
+```mermaid
+flowchart TD
+  T["Task: one feature, page or fix"] --> P["Agent restates the task and done criteria, proposes a plan, asks open questions"]
+  P --> R1{"I review the plan"}
+  R1 -->|"corrections, decisions"| P
+  R1 -->|"approve"| I["Agent implements, runs build, lint and tests"]
+  I --> R2{"I review the code"}
+  R2 -->|"remarks"| F["Agent fixes"]
+  F --> R2
+  R2 -->|"commit"| C["One commit per task"]
+  R2 -.->|"a remark that applies everywhere"| K["Project rules: CLAUDE.md, ADRs, assumptions, frontend README"]
+  R1 -.->|"a decision"| K
+  K -.->|"read before every task"| P
 ```
-docker compose up --build --detach --wait   # PostgreSQL, migrations and seed, API, worker, frontend
-docker compose down                         # stop everything
-```
 
-| Service    | Port | What it does                                                                                      |
-| ---------- | ---- | ------------------------------------------------------------------------------------------------- |
-| `postgres` | 5432 | Database                                                                                          |
-| `migrate`  |      | Applies migrations and loads the seed, then exits; the API and the worker start after it          |
-| `api`      | 3000 | API; healthy when `/api/health/ready` answers                                                     |
-| `worker`   |      | Worker, all jobs                                                                                  |
-| `frontend` | 8080 | Frontend on http://localhost:8080, proxies `/api` to the `api` service; starts when it is healthy |
+- **Plan before code.** No change starts without an agreed plan. A large task (the payments module) is split into small buckets, each easy to review, and run in batches.
+- **Decisions are mine and written down.** Architecture choices are recorded as ADRs, business answers the brief does not give as assumptions. They state requirements, not contracts, so that the agent does not treat an example as a fixed API.
+- **Review turns into rules.** A remark that applies beyond one file (raw SQL instead of TypeORM, methods without `this`, magic values, styles in markup) becomes a standing rule (`CLAUDE.md`, the frontend README or the agent's memory), enforced by lint where possible, so that it is not repeated.
+- **Everything generated is verified.** Including the starting documents and data structures: the schema was checked against requirements, each test was checked by breaking the code it covers.
+- **The agent stays in scope.** It commits only on my command, never pushes, names every new dependency with a reason, and cannot read `.env`; when it goes beyond the approved task, the work is stopped and rolled back.
 
-The backend services read `.env` when it exists; `docker-compose.yml` overrides the addresses: `DATABASE_URL` points to the `postgres` service, the mock providers are expected on the host (`pnpm dev:payment-provider`, `pnpm dev:mail-provider`) at `host.docker.internal`, and `FRONTEND_URL` is http://localhost:8080. The API takes port 3000, so it cannot run together with `pnpm dev:backend`.
-
-### Environment variables
-
-All processes read the `.env` file in the repository root; `.env.example` lists every variable with development values. A process stops at startup when a required variable is missing. A deployed process gets only the variables of its groups.
-
-| Group                                                                      | Variable                                                         | Required                                   | Meaning                                                                                                                                                                      |
-| -------------------------------------------------------------------------- | ---------------------------------------------------------------- | ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Shared: API, worker, migrations, seed, tests                               | `DATABASE_URL`                                                   | yes                                        | PostgreSQL connection string                                                                                                                                                 |
-| Shared: API, worker, mock payment providers                                | `PAYMENT_MOCK_A_URL`, `PAYMENT_MOCK_B_URL`                       | yes                                        | Provider base URL; the mock listens on its port                                                                                                                              |
-|                                                                            | `PAYMENT_MOCK_A_API_KEY`, `PAYMENT_MOCK_B_API_KEY`               | yes                                        | API key of the provider                                                                                                                                                      |
-|                                                                            | `PAYMENT_MOCK_A_WEBHOOK_SECRET`, `PAYMENT_MOCK_B_WEBHOOK_SECRET` | yes                                        | Webhook signing secret                                                                                                                                                       |
-| API                                                                        | `PORT`                                                           | yes                                        | Port the API listens on                                                                                                                                                      |
-|                                                                            | `FRONTEND_URL`                                                   | yes                                        | Public URL of the frontend; the customer returns there after checkout                                                                                                        |
-|                                                                            | `API_DEV_ENDPOINTS_ENABLED`                                      | no, default `false`                        | `true` adds the dev endpoints; never in production                                                                                                                           |
-| Worker                                                                     | `WORKER_JOBS`                                                    | no, default all                            | Comma-separated jobs: `messages`, `order-expiry`, `payment-reconciliation`, `refund-reconciliation`                                                                          |
-| Shared: worker, mock mail provider                                         | `MAIL_MOCK_URL`                                                  | yes                                        | Mail provider base URL; the mock listens on its port                                                                                                                         |
-|                                                                            | `MAIL_MOCK_API_KEY`                                              | yes                                        | API key of the mail provider                                                                                                                                                 |
-| Mock mail provider                                                         | `MAIL_MOCK_OUTBOX_DIR`                                           | yes                                        | Folder for accepted messages; a relative path starts at the repository root                                                                                                  |
-| Development tools: mock payment providers, Vite, API types; frontend image | `API_URL`                                                        | yes                                        | Public URL of the API without `/api`: webhook target of the mock, `/api` proxy of the Vite dev server and of the nginx of the frontend image, source of the OpenAPI document |
-| Tests                                                                      | `TEST_DATABASE_URL`                                              | no, default `<DATABASE_URL database>_test` | Database the integration tests recreate                                                                                                                                      |
+One example per stage, with prompts and outcomes: [docs/ai-log.md](docs/ai-log.md).

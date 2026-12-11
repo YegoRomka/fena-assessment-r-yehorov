@@ -44,9 +44,23 @@ function useOrderInvalidation(email: string | null, orderId: string) {
 }
 
 export function useOrderData(email: string | null, orderId: string) {
+  const queryClient = useQueryClient();
+  const queryKey = ordersQueryKeys.detail(email ?? '', orderId);
+
+  const fetchOrder = async (customerEmail: string) => {
+    const cachedOrder = queryClient.getQueryData<OrderDetails>(queryKey);
+    const order = await getOrder(customerEmail, orderId);
+
+    if (cachedOrder && cachedOrder.status !== order.status) {
+      void queryClient.invalidateQueries({ queryKey: ordersQueryKeys.lists() });
+    }
+
+    return order;
+  };
+
   return useQuery({
-    queryKey: ordersQueryKeys.detail(email ?? '', orderId),
-    queryFn: email ? () => getOrder(email, orderId) : skipToken,
+    queryKey,
+    queryFn: email ? () => fetchOrder(email) : skipToken,
     refetchInterval: (query) => toOrderPollInterval(query.state.data, Date.now()),
   });
 }

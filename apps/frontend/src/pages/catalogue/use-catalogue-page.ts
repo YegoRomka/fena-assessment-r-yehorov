@@ -44,22 +44,25 @@ export function useCataloguePage() {
 
           return params;
         },
-        { replace: true },
+        { replace: true, preventScrollReset: true },
       );
-      scrollToSection(PRODUCTS_SECTION_ID);
+      scrollToSection(PRODUCTS_SECTION_ID, { isSmooth: true });
     }, SEARCH_DEBOUNCE_MS);
 
     return () => clearTimeout(timeout);
   }, [searchInput, search, setSearchParams]);
 
   const handleCategoriesChange = (selected: string[]) => {
-    setSearchParams((params) => {
-      params.delete(CATEGORY_PARAM);
-      selected.forEach((category) => params.append(CATEGORY_PARAM, category));
+    setSearchParams(
+      (params) => {
+        params.delete(CATEGORY_PARAM);
+        selected.forEach((category) => params.append(CATEGORY_PARAM, category));
 
-      return params;
-    });
-    scrollToSection(PRODUCTS_SECTION_ID);
+        return params;
+      },
+      { preventScrollReset: true },
+    );
+    scrollToSection(PRODUCTS_SECTION_ID, { isSmooth: true });
   };
 
   const handleCategoriesClear = () => {

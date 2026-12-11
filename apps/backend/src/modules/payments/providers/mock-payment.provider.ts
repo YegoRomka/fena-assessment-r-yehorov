@@ -1,9 +1,12 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { HttpStatus } from '@nestjs/common';
-import { ErrorCode } from '@orders/shared';
 
-import { DomainError } from '#common/errors/domain-error.js';
 import type { MockPaymentProviderConfig } from '#config/payments.js';
+import {
+  InvalidWebhookSignatureError,
+  WebhookBodyInvalidJsonError,
+  WebhookBodyNoDataError,
+} from '#modules/payments/events/payment-events.errors.js';
 
 import {
   PAYMENT_STATUS_BY_NAME,
@@ -85,10 +88,6 @@ function toProviderRefund(json: JsonObject): ProviderRefund {
   };
 }
 
-function getInvalidSignatureError(message: string): DomainError {
-  return new DomainError(ErrorCode.InvalidWebhookSignature, message);
-}
-
 export class MockPaymentProvider extends PaymentProvider {
   constructor(
     readonly name: string,
@@ -150,11 +149,11 @@ export class MockPaymentProvider extends PaymentProvider {
     try {
       webhookBody = JSON.parse(request.rawBody.toString('utf8'));
     } catch {
-      throw new DomainError(ErrorCode.ValidationFailed, 'Webhook body is not valid JSON');
+      throw new WebhookBodyInvalidJsonError();
     }
 
     if (!isJsonObject(webhookBody) || !isJsonObject(webhookBody.data)) {
-      throw new DomainError(ErrorCode.ValidationFailed, 'Webhook body has no data object');
+      throw new WebhookBodyNoDataError();
     }
 
     const eventType = SUPPORTED_EVENT_TYPES.find((candidate) => candidate === webhookBody.type);
@@ -174,7 +173,7 @@ export class MockPaymentProvider extends PaymentProvider {
     const signatureHeader = headers[SIGNATURE_HEADER];
 
     if (typeof signatureHeader !== 'string') {
-      throw getInvalidSignatureError('Webhook signature is missing');
+      throw new InvalidWebhookSignatureError('Webhook signature is missing');
     }
 
     const signatureParts = new Map(signatureHeader.split(',').map((part) => part.split('=', 2) as [string, string]));
@@ -182,13 +181,13 @@ export class MockPaymentProvider extends PaymentProvider {
     const signature = signatureParts.get('v1');
 
     if (!Number.isSafeInteger(timestamp) || signature === undefined) {
-      throw getInvalidSignatureError('Webhook signature is malformed');
+      throw new InvalidWebhookSignatureError('Webhook signature is malformed');
     }
 
     const signatureAgeSeconds = Math.abs(Date.now() / 1000 - timestamp);
 
     if (signatureAgeSeconds > this.config.signatureToleranceSeconds) {
-      throw getInvalidSignatureError('Webhook signature is too old');
+      throw new InvalidWebhookSignatureError('Webhook signature is too old');
     }
 
     const expectedSignature = createHmac('sha256', this.config.webhookSecret)
@@ -201,7 +200,7 @@ export class MockPaymentProvider extends PaymentProvider {
       receivedSignature.length !== expectedSignature.length ||
       !timingSafeEqual(receivedSignature, expectedSignature)
     ) {
-      throw getInvalidSignatureError('Webhook signature does not match');
+      throw new InvalidWebhookSignatureError('Webhook signature does not match');
     }
   }
 

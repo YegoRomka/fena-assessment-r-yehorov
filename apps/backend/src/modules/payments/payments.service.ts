@@ -1,18 +1,16 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { ErrorCode, OrderStatus, PaymentStatus } from '@orders/shared';
+import { OrderStatus, PaymentStatus } from '@orders/shared';
 import { DataSource, IsNull } from 'typeorm';
 
 import type { Customer } from '#common/entities/customer.entity.js';
 import { Order } from '#common/entities/order.entity.js';
 import { Payment } from '#common/entities/payment.entity.js';
-import { DomainError } from '#common/errors/domain-error.js';
 import { getDatabaseNow } from '#common/helpers/database-now.js';
 import { OrderPaymentsService } from '#modules/orders/order-payments.service.js';
 import type { PaymentView } from '#modules/orders/orders.dto.js';
 
 import { PaymentEventsService } from './events/payment-events.service.js';
 import type { AppliedPayment } from './events/payment-events.types.js';
-import { getPaymentNotCancelableError, getPaymentNotFoundError } from './helpers/payment-errors.js';
 import {
   cancelPaymentAtProvider,
   getOrCreateProviderPaymentId,
@@ -21,6 +19,14 @@ import {
 } from './helpers/provider-calls.js';
 import { PAYMENT_FIRST_CHECK_DELAY_SECONDS } from './payments.constants.js';
 import type { CreateOrderPaymentBody, PaymentCheckout } from './payments.dto.js';
+import {
+  OrderNotPayableError,
+  OrderPaymentInProgressError,
+  PaymentNotCancelableError,
+  PaymentNotFoundError,
+  PaymentProviderUnreachableError,
+  UnknownPaymentProviderError,
+} from './payments.errors.js';
 import type { InsertedPaymentRow } from './payments.types.js';
 import { PaymentProviderHealth } from './providers/payment-provider-health.js';
 import { PaymentProviderRegistry } from './providers/payment-provider-registry.js';
@@ -49,10 +55,7 @@ export class PaymentsService {
       const order = await OrderPaymentsService.lockOrderForPayment(manager, orderId, customer.id);
 
       if (order.status !== OrderStatus.New || !order.withinPaymentWindow) {
-        throw new DomainError(ErrorCode.OrderNotPayable, `Order ${orderId} cannot be paid`, {
-          status: order.status,
-          reason: order.status === OrderStatus.New ? 'payment_window_closed' : 'invalid_status',
-        });
+        throw new OrderNotPayableError(orderId, order.status);
       }
 
       if (order.totalMinor === 0) {
@@ -63,21 +66,14 @@ export class PaymentsService {
 
       if (order.pendingPayment) {
         if (body.provider !== undefined && order.pendingPayment.provider !== requestedProvider.name) {
-          throw new DomainError(ErrorCode.OrderNotPayable, `Order ${orderId} has a payment in progress`, {
-            reason: 'payment_in_progress',
-            provider: order.pendingPayment.provider,
-          });
+          throw new OrderPaymentInProgressError(orderId, order.pendingPayment.provider);
         }
 
         return order.pendingPayment;
       }
 
       if (!isRequestedProviderAvailable) {
-        throw new DomainError(
-          ErrorCode.PaymentProviderUnavailable,
-          `Payment provider ${requestedProvider.name} is unavailable; try again`,
-          { provider: requestedProvider.name },
-        );
+        throw new PaymentProviderUnreachableError(requestedProvider.name, { provider: requestedProvider.name });
       }
 
       const paymentValues = {
@@ -129,7 +125,7 @@ export class PaymentsService {
       const orderPayment = await manager.findOneBy(Payment, { id: paymentId, orderId });
 
       if (!orderPayment) {
-        throw getPaymentNotFoundError(paymentId);
+        throw new PaymentNotFoundError(paymentId);
       }
 
       return orderPayment;
@@ -140,7 +136,7 @@ export class PaymentsService {
     }
 
     if (payment.status !== PaymentStatus.Pending) {
-      throw getPaymentNotCancelableError(payment);
+      throw new PaymentNotCancelableError(payment);
     }
 
     const paymentProvider = this.paymentProviders.getProviderByName(payment.provider);
@@ -166,7 +162,7 @@ export class PaymentsService {
     const appliedPayment = await this.applyProviderPayment(payment, providerPayment);
 
     if (appliedPayment.status !== PaymentStatus.Canceled) {
-      throw getPaymentNotCancelableError(appliedPayment);
+      throw new PaymentNotCancelableError(appliedPayment);
     }
 
     return this.getPaymentView(appliedPayment.id);
@@ -230,7 +226,7 @@ export class PaymentsService {
     const paymentView = await this.getPaymentView(payment.id);
 
     if (!isCanceled && paymentView.status !== PaymentStatus.Canceled) {
-      throw getPaymentNotCancelableError(paymentView);
+      throw new PaymentNotCancelableError(paymentView);
     }
 
     return paymentView;
@@ -276,7 +272,7 @@ export class PaymentsService {
     const provider = this.paymentProviders.findProviderByName(name);
 
     if (!provider) {
-      throw new DomainError(ErrorCode.ValidationFailed, `Unknown payment provider ${name}`, { provider: name });
+      throw new UnknownPaymentProviderError(name);
     }
 
     return provider;

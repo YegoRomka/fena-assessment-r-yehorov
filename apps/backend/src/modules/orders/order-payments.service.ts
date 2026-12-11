@@ -9,7 +9,6 @@ import { parseBigint } from '#db/transformers/bigint.transformer.js';
 import { MessagesService } from '#modules/messages/messages.service.js';
 
 import { calculateOrderTotalMinor, toOrderDetails, toPaymentView } from './helpers/order-details.js';
-import { getOrderNotFoundError } from './helpers/order-errors.js';
 import {
   buildOrderPaidMessage,
   buildOrderRefundedMessage,
@@ -24,6 +23,7 @@ import type {
   RefundedPayment,
 } from './order-payments.types.js';
 import type { PaymentView } from './orders.dto.js';
+import { OrderNotFoundError } from './orders.errors.js';
 import type { OrderReference, PaymentWindowRow } from './orders.types.js';
 
 export class OrderPaymentsService {
@@ -41,7 +41,7 @@ export class OrderPaymentsService {
     const order = await query.getOne();
 
     if (!order) {
-      throw getOrderNotFoundError(orderId);
+      throw new OrderNotFoundError(orderId);
     }
 
     return { id: order.id, status: order.status };

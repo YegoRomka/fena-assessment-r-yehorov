@@ -3,15 +3,15 @@ import { In, type EntityManager } from 'typeorm';
 
 import { PRICE_FIELD_BY_CURRENCY } from '#common/constants/price-field-by-currency.js';
 import { Product } from '#common/entities/product.entity.js';
-import { DomainError } from '#common/errors/domain-error.js';
+import { ProductNotFoundError } from '#common/errors/products.errors.js';
 import { calculateAvailableQuantity } from '#common/helpers/available-quantity.js';
 import { sortByProductId } from '#common/helpers/sort-by-product-id.js';
 import type { OrderCurrency } from '#common/types/order-currency.js';
 import { parseBigint } from '#db/transformers/bigint.transformer.js';
 
 import { PRICE_COLUMN_BY_CURRENCY } from './stock.constants.js';
+import { InsufficientStockError, ProductPriceUnavailableError } from './stock.errors.js';
 import type {
-  PriceColumn,
   ProductSnapshot,
   ReservedProductRow,
   StockCheck,
@@ -44,7 +44,17 @@ export class StockService {
       const [reservedProduct] = updateResult.raw as ReservedProductRow[];
 
       if (!reservedProduct) {
-        throw await StockService.getStockReservationError(manager, productId, priceColumn);
+        const product = await manager.findOneBy(Product, { id: productId });
+
+        if (!product) {
+          throw new ProductNotFoundError(productId);
+        }
+
+        if (product[PRICE_FIELD_BY_CURRENCY[currency]] === null) {
+          throw new ProductPriceUnavailableError(productId);
+        }
+
+        throw new InsufficientStockError(productId);
       }
 
       productSnapshots.set(productId, {
@@ -109,29 +119,5 @@ export class StockService {
     for (const line of sortByProductId(lines)) {
       await manager.increment(Product, { id: line.productId }, 'inStock', line.quantity);
     }
-  }
-
-  private static async getStockReservationError(
-    manager: EntityManager,
-    productId: string,
-    priceColumn: PriceColumn,
-  ): Promise<DomainError> {
-    const product = await manager.findOneBy(Product, { id: productId });
-
-    if (!product) {
-      return new DomainError(ErrorCode.ProductNotFound, `Product ${productId} not found`, { productId });
-    }
-
-    const productPrice = priceColumn === 'gbp_minor' ? product.gbpMinor : product.eurMinor;
-
-    if (productPrice === null) {
-      return new DomainError(
-        ErrorCode.ProductPriceUnavailable,
-        `Product ${productId} has no price in the order currency`,
-        { productId },
-      );
-    }
-
-    return new DomainError(ErrorCode.InsufficientStock, `Not enough stock for product ${productId}`, { productId });
   }
 }

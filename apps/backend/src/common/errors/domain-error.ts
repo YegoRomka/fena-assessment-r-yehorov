@@ -7,6 +7,6 @@ export class DomainError extends Error {
     readonly details?: unknown,
   ) {
     super(message);
-    this.name = 'DomainError';
+    this.name = new.target.name;
   }
 }

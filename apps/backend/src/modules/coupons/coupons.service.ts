@@ -1,13 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { ErrorCode } from '@orders/shared';
 import { Repository, type EntityManager } from 'typeorm';
 
 import { Coupon } from '#common/entities/coupon.entity.js';
-import { DomainError } from '#common/errors/domain-error.js';
 import { trimEnd } from '#db/transformers/trim-end.transformer.js';
 
 import type { AvailableCoupon } from './coupons.dto.js';
+import { CouponAlreadyUsedError, CouponNotFoundError } from './coupons.errors.js';
 import type { RedeemedCoupon, RedeemedCouponRow } from './coupons.types.js';
 
 @Injectable()
@@ -41,14 +40,22 @@ export class CouponsService {
       };
     }
 
-    throw await CouponsService.getCouponUnavailableError(manager, customerId, code);
+    if (await manager.existsBy(Coupon, { customerId, code })) {
+      throw new CouponAlreadyUsedError(code);
+    }
+
+    throw new CouponNotFoundError(code);
   }
 
   static async getUnusedCoupon(manager: EntityManager, customerId: string, code: string): Promise<RedeemedCoupon> {
-    const coupon = await manager.findOneBy(Coupon, { customerId, code, expired: false });
+    const coupon = await manager.findOneBy(Coupon, { customerId, code });
 
     if (!coupon) {
-      throw await CouponsService.getCouponUnavailableError(manager, customerId, code);
+      throw new CouponNotFoundError(code);
+    }
+
+    if (coupon.expired) {
+      throw new CouponAlreadyUsedError(code);
     }
 
     return { code: coupon.code, discountPercentage: coupon.discountPercentage, category: coupon.category };
@@ -56,19 +63,5 @@ export class CouponsService {
 
   static async releaseCoupon(manager: EntityManager, customerId: string, code: string): Promise<void> {
     await manager.update(Coupon, { customerId, code, expired: true }, { expired: false });
-  }
-
-  private static async getCouponUnavailableError(
-    manager: EntityManager,
-    customerId: string,
-    code: string,
-  ): Promise<DomainError> {
-    const couponExists = await manager.existsBy(Coupon, { customerId, code });
-
-    if (couponExists) {
-      return new DomainError(ErrorCode.CouponAlreadyUsed, `Coupon ${code} is already used`);
-    }
-
-    return new DomainError(ErrorCode.CouponNotFound, `Coupon ${code} not found`);
   }
 }

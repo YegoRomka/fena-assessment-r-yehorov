@@ -1,13 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { COUNTRY_CURRENCY, ErrorCode } from '@orders/shared';
+import { COUNTRY_CURRENCY } from '@orders/shared';
 import { Brackets, Repository, type SelectQueryBuilder } from 'typeorm';
 
 import { ORDER_CURRENCIES } from '#common/constants/order-currencies.js';
 import { PRICE_FIELD_BY_CURRENCY } from '#common/constants/price-field-by-currency.js';
 import type { Customer } from '#common/entities/customer.entity.js';
 import { Product } from '#common/entities/product.entity.js';
-import { DomainError } from '#common/errors/domain-error.js';
+import { ProductNotFoundError } from '#common/errors/products.errors.js';
 import { calculateAvailableQuantity } from '#common/helpers/available-quantity.js';
 import { calculatePriceWithVatMinor } from '#common/helpers/money.js';
 import { getCurrentVatRate } from '#common/helpers/vat-rate.js';
@@ -15,6 +15,7 @@ import type { OrderCurrency } from '#common/types/order-currency.js';
 
 import { MAX_SEARCH_TOKENS } from './products.constants.js';
 import type { ProductCatalogueQuery, ProductList, ProductListQuery, ProductView } from './products.dto.js';
+import { GuestCountryRequiredError, RegionForGuestsOnlyError } from './products.errors.js';
 import type { CatalogueContext, CategoryRow } from './products.types.js';
 
 @Injectable()
@@ -72,7 +73,7 @@ export class ProductsService {
       .getOne();
 
     if (!product) {
-      throw new DomainError(ErrorCode.ProductNotFound, `Product ${productId} not found`);
+      throw new ProductNotFoundError(productId);
     }
 
     return ProductsService.toProductView(product, context);
@@ -106,10 +107,7 @@ export class ProductsService {
   ): Pick<CatalogueContext, 'country' | 'primaryCurrency' | 'currencies'> {
     if (customer) {
       if (query.country !== undefined || query.currency !== undefined) {
-        throw new DomainError(
-          ErrorCode.ValidationFailed,
-          'country and currency are for guests only; a customer has their own',
-        );
+        throw new RegionForGuestsOnlyError();
       }
 
       return {
@@ -120,7 +118,7 @@ export class ProductsService {
     }
 
     if (query.country === undefined) {
-      throw new DomainError(ErrorCode.ValidationFailed, 'country is required without the customer email header');
+      throw new GuestCountryRequiredError();
     }
 
     const primaryCurrency = query.currency ?? COUNTRY_CURRENCY[query.country];

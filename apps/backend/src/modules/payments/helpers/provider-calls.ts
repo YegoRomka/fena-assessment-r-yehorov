@@ -1,9 +1,8 @@
 import { HttpStatus } from '@nestjs/common';
-import { ErrorCode } from '@orders/shared';
 
 import type { Payment } from '#common/entities/payment.entity.js';
-import { DomainError } from '#common/errors/domain-error.js';
 import { getApiConfig } from '#config/api.js';
+import { PaymentProviderUnreachableError } from '#modules/payments/payments.errors.js';
 import {
   PaymentProviderRejectedError,
   PaymentProviderUnavailableError,
@@ -19,11 +18,7 @@ export async function translateProviderErrors<T>(payment: Payment, call: () => P
     return await call();
   } catch (error) {
     if (error instanceof PaymentProviderUnavailableError) {
-      throw new DomainError(
-        ErrorCode.PaymentProviderUnavailable,
-        `Payment provider ${payment.provider} is unavailable; try again`,
-        { paymentId: payment.id },
-      );
+      throw new PaymentProviderUnreachableError(payment.provider, { paymentId: payment.id });
     }
 
     throw error;

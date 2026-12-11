@@ -18,6 +18,7 @@ Orders module for an e-commerce assessment (UK and Ireland market). Full brief: 
 - `apps/frontend` — frontend
 - `packages/shared` — order statuses and allowed transitions, API error codes; the only source of truth for them
 - API errors: throw `DomainError` with a code from `ErrorCode` in `packages/shared`; the global filter maps codes to HTTP statuses (`apps/backend/src/common/errors/error-status.ts`)
+- Every API error is a subclass of `DomainError` with a business name (`OrderNotEditableError`), in `{module}.errors.ts` in the root of the module or of its feature folder (`orders.errors.ts`, `refunds.errors.ts`); used by several modules → `src/common/errors/{name}.errors.ts`. The constructor only builds the error from its arguments: no queries, no conditions on state. The code that throws finds the reason (for example, after a failed conditional `UPDATE`). Code outside `src/common` never calls `new DomainError` directly; in `src/common` only generic decorators do, which take the code as a parameter
 - `apps/backend/src/db/migrations` — schema (TypeORM migrations, raw SQL);
 - `apps/backend/src/common/entities` — TypeORM entities;
 - `apps/backend/src/common/enums`, `apps/backend/src/common/types`, `apps/backend/src/common/constants` — enums, types and constants;

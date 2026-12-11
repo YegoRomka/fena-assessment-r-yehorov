@@ -1,10 +1,9 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { ErrorCode, OrderStatus, PaymentStatus } from '@orders/shared';
+import { OrderStatus, PaymentStatus } from '@orders/shared';
 import { DataSource, IsNull, type EntityManager, type QueryDeepPartialEntity } from 'typeorm';
 
 import { PaymentProviderEvent } from '#common/entities/payment-provider-event.entity.js';
 import { Payment } from '#common/entities/payment.entity.js';
-import { DomainError } from '#common/errors/domain-error.js';
 import { getDatabaseNow } from '#common/helpers/database-now.js';
 import { OrderPaymentsService } from '#modules/orders/order-payments.service.js';
 import type { LockedOrder } from '#modules/orders/order-payments.types.js';
@@ -15,6 +14,7 @@ import { RefundsService } from '#modules/payments/refunds/refunds.service.js';
 
 import { findPaymentByMerchantReference, findRefundByMerchantReference } from './helpers/payment-queries.js';
 import { REFUND_REASON_BY_ORDER_STATUS } from './payment-events.constants.js';
+import { WebhookBodyNotJsonError, WebhookProviderNotFoundError } from './payment-events.errors.js';
 import type { AppliedPayment, ReceivedWebhook } from './payment-events.types.js';
 
 @Injectable()
@@ -31,11 +31,11 @@ export class PaymentEventsService {
     const provider = this.paymentProviders.findProviderByName(providerName);
 
     if (!provider) {
-      throw new DomainError(ErrorCode.NotFound, `Unknown payment provider ${providerName}`);
+      throw new WebhookProviderNotFoundError(providerName);
     }
 
     if (webhook.rawBody === undefined) {
-      throw new DomainError(ErrorCode.ValidationFailed, 'Webhook body must be JSON');
+      throw new WebhookBodyNotJsonError();
     }
 
     const event = provider.parseWebhookEvent({ rawBody: webhook.rawBody, headers: webhook.headers });

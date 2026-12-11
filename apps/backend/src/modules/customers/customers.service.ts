@@ -1,10 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { ErrorCode } from '@orders/shared';
 import { Repository } from 'typeorm';
 
 import { Customer } from '#common/entities/customer.entity.js';
-import { DomainError } from '#common/errors/domain-error.js';
+
+import { CustomerNotFoundError } from './customers.errors.js';
 
 @Injectable()
 export class CustomersService {
@@ -17,7 +17,7 @@ export class CustomersService {
       .getOne();
 
     if (!customer) {
-      throw new DomainError(ErrorCode.CustomerNotFound, 'Customer not found');
+      throw new CustomerNotFoundError();
     }
 
     return customer;

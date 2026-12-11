@@ -17,6 +17,8 @@ function flattenValidationErrors(errors: ValidationError[], parentField = ''): F
   });
 }
 
-export function getValidationFailedError(errors: ValidationError[]): DomainError {
-  return new DomainError(ErrorCode.ValidationFailed, 'Validation failed', flattenValidationErrors(errors));
+export class ValidationFailedError extends DomainError {
+  constructor(errors: ValidationError[]) {
+    super(ErrorCode.ValidationFailed, 'Validation failed', flattenValidationErrors(errors));
+  }
 }

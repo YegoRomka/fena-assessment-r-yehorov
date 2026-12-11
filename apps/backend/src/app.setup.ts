@@ -3,7 +3,7 @@ import { HttpAdapterHost } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 
 import { AllExceptionsFilter } from '#common/errors/all-exceptions.filter.js';
-import { getValidationFailedError } from '#common/errors/validation-exception.factory.js';
+import { ValidationFailedError } from '#common/errors/validation.errors.js';
 import { logHttpRequest } from '#common/logging/request-logger.middleware.js';
 
 export const API_PREFIX = 'api';
@@ -17,7 +17,7 @@ export function configureApp(app: INestApplication): void {
       transform: true,
       whitelist: true,
       forbidNonWhitelisted: true,
-      exceptionFactory: getValidationFailedError,
+      exceptionFactory: (errors) => new ValidationFailedError(errors),
     }),
   );
   app.useGlobalFilters(new AllExceptionsFilter(app.get(HttpAdapterHost)));

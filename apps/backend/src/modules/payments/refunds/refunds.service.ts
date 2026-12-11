@@ -1,11 +1,10 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { ErrorCode, OrderStatus, PaymentStatus, RefundStatus } from '@orders/shared';
+import { OrderStatus, PaymentStatus, RefundStatus } from '@orders/shared';
 import { DataSource, IsNull, type EntityManager } from 'typeorm';
 
 import type { Customer } from '#common/entities/customer.entity.js';
 import { Payment } from '#common/entities/payment.entity.js';
 import { Refund } from '#common/entities/refund.entity.js';
-import { DomainError } from '#common/errors/domain-error.js';
 import { getDatabaseNow } from '#common/helpers/database-now.js';
 import { toRefundView } from '#modules/orders/helpers/order-details.js';
 import { OrderPaymentsService } from '#modules/orders/order-payments.service.js';
@@ -23,6 +22,7 @@ import {
   REFUND_PROVIDER_CALL_GRACE_SECONDS,
 } from './refunds.constants.js';
 import type { OrderRefund } from './refunds.dto.js';
+import { OrderNotRefundableError, RefundInProgressError } from './refunds.errors.js';
 import type { ProviderRefundResult } from './refunds.types.js';
 
 @Injectable()
@@ -39,9 +39,7 @@ export class RefundsService {
       const lockedOrder = await OrderPaymentsService.lockOrder(manager, orderId, customer.id);
 
       if (lockedOrder.status !== OrderStatus.Paid) {
-        throw new DomainError(ErrorCode.OrderNotRefundable, `Order ${orderId} cannot be refunded`, {
-          status: lockedOrder.status,
-        });
+        throw new OrderNotRefundableError(orderId, lockedOrder.status);
       }
 
       const orderPayment = await RefundsService.findOrderPayment(manager, orderId);
@@ -53,7 +51,7 @@ export class RefundsService {
       }
 
       if (await manager.existsBy(Refund, { paymentId: orderPayment.id, status: RefundStatus.Pending })) {
-        throw new DomainError(ErrorCode.RefundInProgress, `Order ${orderId} has a refund in progress`);
+        throw new RefundInProgressError(orderId);
       }
 
       return insertPendingRefund(manager, orderPayment.id, 'customer_request', REFUND_PROVIDER_CALL_GRACE_SECONDS);

@@ -1,12 +1,11 @@
 import { Injectable } from '@nestjs/common';
-import { ErrorCode, OrderStatus, PaymentStatus, transitionSources } from '@orders/shared';
+import { OrderStatus, PaymentStatus, transitionSources } from '@orders/shared';
 import { DataSource, In, type EntityManager } from 'typeorm';
 
 import type { Customer } from '#common/entities/customer.entity.js';
 import { OrderItem } from '#common/entities/order-item.entity.js';
 import { Order } from '#common/entities/order.entity.js';
 import { Payment } from '#common/entities/payment.entity.js';
-import { DomainError } from '#common/errors/domain-error.js';
 import { getDatabaseNow } from '#common/helpers/database-now.js';
 import { sortByProductId } from '#common/helpers/sort-by-product-id.js';
 import { getCurrentVatRate } from '#common/helpers/vat-rate.js';
@@ -23,7 +22,6 @@ import {
   toOrderDetails,
   toOrderPricingView,
 } from './helpers/order-details.js';
-import { getOrderNotFoundError } from './helpers/order-errors.js';
 import { toOrderItems } from './helpers/order-items.js';
 import {
   buildOrderCanceledMessage,
@@ -42,6 +40,12 @@ import type {
   PreviewOrderBody,
   UnpaidOrderCount,
 } from './orders.dto.js';
+import {
+  OrderEditBlockedByPaymentError,
+  OrderNotCancelableError,
+  OrderNotEditableError,
+  OrderNotFoundError,
+} from './orders.errors.js';
 import type { CanceledOrderRow, PaymentWindowRow } from './orders.types.js';
 
 @Injectable()
@@ -127,7 +131,9 @@ export class OrdersService {
       const [canceledOrder] = updateResult.raw as CanceledOrderRow[];
 
       if (!canceledOrder) {
-        throw await OrdersService.getOrderNotCancelableError(manager, customer.id, orderId);
+        const order = await manager.findOneBy(Order, { id: orderId, customerId: customer.id });
+
+        throw order ? new OrderNotCancelableError(orderId, order.status) : new OrderNotFoundError(orderId);
       }
 
       await StockService.releaseReservedStock(manager, await manager.findBy(OrderItem, { orderId }));
@@ -214,7 +220,7 @@ export class OrdersService {
     const [order] = entities;
 
     if (!order) {
-      throw getOrderNotFoundError(orderId);
+      throw new OrderNotFoundError(orderId);
     }
 
     const payments = await OrderPaymentsService.findPaymentViews(manager, { orderId });
@@ -246,37 +252,17 @@ export class OrdersService {
     });
 
     if (!order) {
-      throw getOrderNotFoundError(orderId);
+      throw new OrderNotFoundError(orderId);
     }
 
     if (order.status !== OrderStatus.New) {
-      throw new DomainError(ErrorCode.OrderNotEditable, `Order ${orderId} can no longer be changed`, {
-        status: order.status,
-      });
+      throw new OrderNotEditableError(orderId, order.status);
     }
 
     if (await manager.existsBy(Payment, { orderId, status: PaymentStatus.Pending })) {
-      throw new DomainError(ErrorCode.OrderNotEditable, `Order ${orderId} has a payment in progress`, {
-        reason: 'payment_in_progress',
-      });
+      throw new OrderEditBlockedByPaymentError(orderId);
     }
 
     return order;
-  }
-
-  private static async getOrderNotCancelableError(
-    manager: EntityManager,
-    customerId: string,
-    orderId: string,
-  ): Promise<DomainError> {
-    const order = await manager.findOneBy(Order, { id: orderId, customerId });
-
-    if (!order) {
-      return getOrderNotFoundError(orderId);
-    }
-
-    return new DomainError(ErrorCode.InvalidStatusTransition, `Order ${orderId} cannot be canceled`, {
-      status: order.status,
-    });
   }
 }

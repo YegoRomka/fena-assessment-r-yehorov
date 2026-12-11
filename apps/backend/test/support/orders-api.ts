@@ -124,6 +124,15 @@ export function requestPayment(
   return sendApiRequest(baseUrl, customerEmail, 'POST', `/orders/${orderId}/payments/create`, { provider });
 }
 
+export function requestPaymentCancel(
+  baseUrl: string,
+  customerEmail: string,
+  orderId: string,
+  paymentId: string,
+): Promise<Response> {
+  return sendApiRequest(baseUrl, customerEmail, 'POST', `/orders/${orderId}/payments/${paymentId}/cancel`);
+}
+
 export async function startPayment(
   baseUrl: string,
   customerEmail: string,

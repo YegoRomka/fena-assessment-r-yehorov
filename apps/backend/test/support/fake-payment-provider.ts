@@ -103,6 +103,12 @@ export class FakePaymentProvider {
     return storedPayment;
   }
 
+  findPaymentByIdempotencyKey(idempotencyKey: string): FakePayment | undefined {
+    const paymentId = this.paymentIdsByIdempotencyKey.get(idempotencyKey);
+
+    return paymentId === undefined ? undefined : this.payments.get(paymentId);
+  }
+
   findPaymentsByReference(merchantReference: string): FakePayment[] {
     return [...this.payments.values()].filter((payment) => payment.merchantReference === merchantReference);
   }

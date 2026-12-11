@@ -40,4 +40,4 @@ The mock providers stand in for real payment and mail providers and will be repl
 - **Provider doubles at the contract level.** The integration tests talk to HTTP fakes of the mock protocol; replace them with in-memory implementations of `PaymentProvider` and `MailProvider`, so the scenarios above stay valid for any provider.
 - **A smoke test against the sandbox**: pay, refund, receive the email.
 
-Details: [todo, section 4](todo.md#4-contract-tests-of-provider-adapters).
+Details: [todo, section 3](todo.md#3-contract-tests-of-provider-adapters).

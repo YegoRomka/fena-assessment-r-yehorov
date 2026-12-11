@@ -30,9 +30,9 @@ docker compose up --build --detach --wait
 docker compose down
 ```
 
-| Mode | Frontend | API |
-| --- | --- | --- |
-| `pnpm start` | http://localhost:5173 | http://localhost:3000/api |
+| Mode           | Frontend              | API                       |
+| -------------- | --------------------- | ------------------------- |
+| `pnpm start`   | http://localhost:5173 | http://localhost:3000/api |
 | Docker Compose | http://localhost:8080 | http://localhost:3000/api |
 
 Swagger UI is at `/api/docs`. Ports and URLs come from `.env`.
@@ -43,14 +43,14 @@ The customer is identified by the `X-Customer-Email` header. There is no authent
 
 Run each process separately, with rebuild on change:
 
-| Command | What it runs |
-| --- | --- |
-| `pnpm db:up` | PostgreSQL only |
-| `pnpm dev:backend` | API on http://localhost:3000 |
-| `pnpm dev:frontend` | Frontend on http://localhost:5173, proxies `/api` to the API |
-| `pnpm dev:worker` | Worker, all jobs |
+| Command                     | What it runs                                                                                     |
+| --------------------------- | ------------------------------------------------------------------------------------------------ |
+| `pnpm db:up`                | PostgreSQL only                                                                                  |
+| `pnpm dev:backend`          | API on http://localhost:3000                                                                     |
+| `pnpm dev:frontend`         | Frontend on http://localhost:5173, proxies `/api` to the API                                     |
+| `pnpm dev:worker`           | Worker, all jobs                                                                                 |
 | `pnpm dev:payment-provider` | Mock `mock_a` on http://localhost:4000 (`mock_b`: `pnpm dev:payment-provider mock_b`, port 4001) |
-| `pnpm dev:mail-provider` | Mock mail provider on http://localhost:4100 |
+| `pnpm dev:mail-provider`    | Mock mail provider on http://localhost:4100                                                      |
 
 `dev:backend` and `dev:worker` compile to the same `dist`; starting either rebuilds it for both. The API cannot run both natively and in Compose at once, because both use port 3000.
 

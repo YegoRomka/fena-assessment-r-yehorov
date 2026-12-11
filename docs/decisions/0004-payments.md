@@ -27,9 +27,9 @@ Accepted.
 
 ### Provider availability
 
-- The API checks a provider before offering it: a cheap authenticated request (`GET /v1/health` at the mock) with a 2 s timeout. The result is cached for 10 seconds in each API instance, so polling order details does not load the provider.
-- Order details list only the providers that answered. Starting a payment with a provider that did not answer is rejected with `PAYMENT_PROVIDER_UNAVAILABLE` before a payment is recorded, so the customer can choose another provider at once.
-- The check can pass and the following call can still fail. A payment that never reached the provider (no provider payment id) and cannot be canceled there because the provider is unreachable is canceled on our side only. This is safe: nobody received the data to complete it, so it can never be paid. The worker still marks such payments failed if the customer leaves them.
+- The providers offered to the customer come from configuration: order details list every configured provider the order can be paid with. The API does not check a provider before offering it, as shops on real providers do not: availability is found out by the real call.
+- If the provider does not answer when a payment is started, the request fails with `PAYMENT_PROVIDER_UNAVAILABLE`. A payment that never reached the provider (no provider payment id) is marked failed (`provider_unavailable`) at once, so the customer can retry or choose another provider without canceling anything. This is safe: even if the provider created it and the answer was lost, nobody received the data to complete it, so it can never be paid.
+- A payment that never reached the provider and cannot be canceled there because the provider is unreachable is canceled on our side only, for the same reason. The worker marks such payments failed if the customer leaves them.
 
 ### Webhook handling (synchronous)
 
@@ -91,6 +91,8 @@ A separate process with the shape of a real provider. It must support:
 
 ## Alternatives considered
 
+- Active health check of each provider before offering it (implemented first, then removed): a cheap request cached for a few seconds, and only the providers that answered are shown. It generates constant traffic while order pages are open, a passed check does not guarantee the next call, and real shops do not do it.
+- Circuit breaker: a provider is hidden or moved down after several failed real calls in a row and tried again after a pause. Needs no extra traffic; a candidate for production with several providers.
 - Synchronous payment endpoint that returns success or failure directly. Simpler, but does not match real providers and hides webhook, retry and race handling.
 - Mock provider as a module inside the monolith. Simpler to run, but without real HTTP calls and webhooks it does not demonstrate failure handling.
 - A message broker (RabbitMQ, Kafka) for payment results. Not needed: provider retries give at-least-once delivery of payment results. Brokers are at-least-once as well, so deduplication in our database, in the same transaction as the state change, is needed anyway.

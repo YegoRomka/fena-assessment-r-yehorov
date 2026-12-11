@@ -3,7 +3,6 @@ import { Module } from '@nestjs/common';
 import { getMockPaymentProviderConfig, type MockPaymentProviderName } from '#config/payments.js';
 
 import { MockPaymentProvider } from './mock-payment.provider.js';
-import { PaymentProviderHealth } from './payment-provider-health.js';
 import { PaymentProviderRegistry } from './payment-provider-registry.js';
 
 function createMockPaymentProvider(name: MockPaymentProviderName): MockPaymentProvider {
@@ -17,8 +16,7 @@ function createMockPaymentProvider(name: MockPaymentProviderName): MockPaymentPr
       useFactory: () =>
         new PaymentProviderRegistry([createMockPaymentProvider('mock_a'), createMockPaymentProvider('mock_b')]),
     },
-    PaymentProviderHealth,
   ],
-  exports: [PaymentProviderRegistry, PaymentProviderHealth],
+  exports: [PaymentProviderRegistry],
 })
 export class PaymentProvidersModule {}

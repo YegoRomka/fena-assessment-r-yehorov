@@ -34,7 +34,8 @@ export class PaymentsController {
   @ApiServiceUnavailableResponse({
     type: ErrorResponseDto,
     description:
-      'PAYMENT_PROVIDER_UNAVAILABLE; the provider did not answer, nothing was recorded; retry or choose another provider',
+      'PAYMENT_PROVIDER_UNAVAILABLE; the provider did not answer. A payment that never reached it is recorded as failed ' +
+      '(provider_unavailable), so the customer can retry or choose another provider at once',
   })
   createOrderPayment(
     @CurrentCustomer() customer: Customer,

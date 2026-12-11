@@ -52,8 +52,6 @@ export interface WebhookRequest {
 export abstract class PaymentProvider {
   abstract readonly name: string;
 
-  abstract checkHealth(): Promise<void>;
-
   abstract createPayment(input: CreatePaymentInput): Promise<ProviderPayment>;
 
   abstract getPayment(providerPaymentId: string): Promise<ProviderPayment>;

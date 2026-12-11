@@ -1523,7 +1523,7 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponseDto'];
         };
       };
-      /** @description PAYMENT_PROVIDER_UNAVAILABLE; the provider did not answer, nothing was recorded; retry or choose another provider */
+      /** @description PAYMENT_PROVIDER_UNAVAILABLE; the provider did not answer. A payment that never reached it is recorded as failed (provider_unavailable), so the customer can retry or choose another provider at once */
       503: {
         headers: {
           [name: string]: unknown;

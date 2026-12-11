@@ -83,6 +83,7 @@ Every rejection leaves no trace: no order, stock and coupons unchanged.
 | E5 | Two payments succeed for one order | Second one refunded automatically |
 | E6 | Events out of order (failure after success) | Ignored: the payment is no longer in progress |
 | E7 | Provider answer lost on start | Repeated "pay" or reconciliation repeats the provider call with the same key; if the provider stays unavailable, the payment is marked failed |
+| E8 | Provider unreachable when a payment is started (mock stopped) | `PAYMENT_PROVIDER_UNAVAILABLE`; the payment is marked failed (`provider_unavailable`); a payment with another provider can be started at once |
 
 ## F. Expiry
 

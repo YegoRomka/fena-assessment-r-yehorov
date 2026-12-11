@@ -96,10 +96,6 @@ export class MockPaymentProvider extends PaymentProvider {
     super();
   }
 
-  async checkHealth(): Promise<void> {
-    await this.sendProviderRequest('GET', '/v1/health', { timeoutMs: this.config.healthCheckTimeoutMs });
-  }
-
   async createPayment(input: CreatePaymentInput): Promise<ProviderPayment> {
     const responseBody = await this.sendProviderRequest('POST', '/v1/payments', {
       idempotencyKey: input.paymentId,
@@ -207,7 +203,7 @@ export class MockPaymentProvider extends PaymentProvider {
   private async sendProviderRequest(
     method: 'GET' | 'POST',
     path: string,
-    options: { idempotencyKey?: string; body?: JsonObject; timeoutMs?: number } = {},
+    options: { idempotencyKey?: string; body?: JsonObject } = {},
   ): Promise<JsonObject> {
     const headers: Record<string, string> = { authorization: `Bearer ${this.config.apiKey}` };
 
@@ -227,7 +223,7 @@ export class MockPaymentProvider extends PaymentProvider {
         method,
         headers,
         body: options.body === undefined ? undefined : JSON.stringify(options.body),
-        signal: AbortSignal.timeout(options.timeoutMs ?? this.config.timeoutMs),
+        signal: AbortSignal.timeout(this.config.timeoutMs),
       });
       responseBody = await response.json();
     } catch (error) {

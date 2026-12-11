@@ -72,7 +72,7 @@ They describe business rules and requirements, not implementation. Names, number
 
 - Payment goes through a mock of an external payment provider. The provider is the source of truth for the result (ADR 0004).
 - An order can have several payments over time, but at most one payment in progress.
-- Order details list the names of the payment providers the customer can use now: none when the order cannot be paid, only the provider of the payment in progress if there is one, only `free` when the total is zero. `free` is accepted only for a zero total; for a zero total any provider is ignored.
+- Order details list the names of the payment providers the customer can use now, taken from configuration (a provider is not checked before it is offered): none when the order cannot be paid, only the provider of the payment in progress if there is one, only `free` when the total is zero. `free` is accepted only for a zero total; for a zero total any provider is ignored.
 - A repeated request to start a payment returns the payment in progress. A request for another provider while a payment is in progress is rejected (`ORDER_NOT_PAYABLE`, reason `payment_in_progress`); the customer cancels the payment first.
 - An order is paid by one payment. Any other payment that the provider still confirms is refunded automatically.
 - A success that arrives while the order is still new is accepted, even after its 10 minutes have passed: only the expiry job expires orders.
@@ -83,6 +83,7 @@ They describe business rules and requirements, not implementation. Names, number
 - A customer is notified when an automatic refund succeeds. A failed attempt is not reported to the customer.
 - Worker replicas take a payment or refund for a provider call by moving its next attempt time forward (a lease of 60 seconds) under the order lock, so two replicas do not call the provider for it at once. The lease is also the interval between checks.
 - A payment in progress is first checked at the provider 60 seconds after it was created, in case its webhook is lost. A payment of a canceled or expired order is canceled at the provider at the next run of the worker.
+- If the provider cannot be reached when a payment is started, the request fails with `PAYMENT_PROVIDER_UNAVAILABLE` and the payment, which never reached the provider, is marked failed (`provider_unavailable`) at once; the customer can retry or choose another provider.
 - If the provider cannot be reached when a payment without a provider payment id is checked, the payment is marked failed (`provider_unavailable`) and the customer can start a new one. The customer never received a checkout link for it, so it cannot be paid. A payment with a provider payment id is checked again later.
 
 ## Notifications

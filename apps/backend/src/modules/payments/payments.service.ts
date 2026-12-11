@@ -24,11 +24,9 @@ import {
   OrderPaymentInProgressError,
   PaymentNotCancelableError,
   PaymentNotFoundError,
-  PaymentProviderUnreachableError,
   UnknownPaymentProviderError,
 } from './payments.errors.js';
 import type { InsertedPaymentRow } from './payments.types.js';
-import { PaymentProviderHealth } from './providers/payment-provider-health.js';
 import { PaymentProviderRegistry } from './providers/payment-provider-registry.js';
 import { PaymentProviderUnavailableError } from './providers/payment-provider.errors.js';
 import type { PaymentProvider, ProviderPayment } from './providers/payment-provider.js';
@@ -40,7 +38,6 @@ export class PaymentsService {
   constructor(
     private readonly dataSource: DataSource,
     private readonly paymentProviders: PaymentProviderRegistry,
-    private readonly paymentProviderHealth: PaymentProviderHealth,
     private readonly paymentEventsService: PaymentEventsService,
   ) {}
 
@@ -50,7 +47,6 @@ export class PaymentsService {
     body: CreateOrderPaymentBody,
   ): Promise<PaymentCheckout> {
     const requestedProvider = this.getRequestedPaymentProvider(body.provider);
-    const isRequestedProviderAvailable = await this.paymentProviderHealth.isAvailable(requestedProvider);
     const payment = await this.dataSource.transaction(async (manager) => {
       const order = await OrderPaymentsService.lockOrderForPayment(manager, orderId, customer.id);
 
@@ -70,10 +66,6 @@ export class PaymentsService {
         }
 
         return order.pendingPayment;
-      }
-
-      if (!isRequestedProviderAvailable) {
-        throw new PaymentProviderUnreachableError(requestedProvider.name, { provider: requestedProvider.name });
       }
 
       const paymentValues = {
@@ -108,7 +100,7 @@ export class PaymentsService {
 
     const paymentProvider = this.paymentProviders.getProviderByName(payment.provider);
     const providerPayment = await translateProviderErrors(payment, () =>
-      PaymentsService.fetchProviderPayment(paymentProvider, payment),
+      this.fetchProviderPaymentOrFailUnsent(paymentProvider, payment),
     );
     const appliedPayment = await this.applyProviderPayment(payment, providerPayment);
 
@@ -246,6 +238,21 @@ export class PaymentsService {
         this.logger.warn(`Payment ${payment.id}: provider ${payment.provider} is unavailable; payment marked failed`);
       }
     });
+  }
+
+  private async fetchProviderPaymentOrFailUnsent(
+    paymentProvider: PaymentProvider,
+    payment: Payment,
+  ): Promise<ProviderPayment> {
+    try {
+      return await PaymentsService.fetchProviderPayment(paymentProvider, payment);
+    } catch (error) {
+      if (error instanceof PaymentProviderUnavailableError && payment.providerPaymentId === null) {
+        await this.markUnsentPaymentFailed(payment);
+      }
+
+      throw error;
+    }
   }
 
   private static fetchProviderPayment(paymentProvider: PaymentProvider, payment: Payment): Promise<ProviderPayment> {

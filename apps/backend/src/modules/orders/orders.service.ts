@@ -13,7 +13,7 @@ import { parseBigint } from '#db/transformers/bigint.transformer.js';
 import { trimEnd } from '#db/transformers/trim-end.transformer.js';
 import { CouponsService } from '#modules/coupons/coupons.service.js';
 import { MessagesService } from '#modules/messages/messages.service.js';
-import { PaymentProviderHealth } from '#modules/payments/providers/payment-provider-health.js';
+import { PaymentProviderRegistry } from '#modules/payments/providers/payment-provider-registry.js';
 import { StockService } from '#modules/stock/stock.service.js';
 
 import {
@@ -54,7 +54,7 @@ import type { CanceledOrderRow, OrderStatusCountRow, PaymentWindowRow } from './
 export class OrdersService {
   constructor(
     private readonly dataSource: DataSource,
-    private readonly paymentProviderHealth: PaymentProviderHealth,
+    private readonly paymentProviders: PaymentProviderRegistry,
   ) {}
 
   async createOrder(customer: Customer, body: CreateOrderBody): Promise<OrderDetails> {
@@ -240,8 +240,7 @@ export class OrdersService {
     }
 
     const payments = await OrderPaymentsService.findPaymentViews(manager, { orderId });
-    const providerNames =
-      order.status === OrderStatus.New ? await this.paymentProviderHealth.getAvailableProviderNames() : [];
+    const providerNames = order.status === OrderStatus.New ? this.paymentProviders.getProviderNames() : [];
     const paymentProviders = toAvailablePaymentProviders(
       {
         status: order.status,

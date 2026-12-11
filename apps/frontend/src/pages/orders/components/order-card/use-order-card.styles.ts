@@ -8,7 +8,7 @@ export const useStyles = tv({
     meta: 'col-start-1 row-start-2 flex flex-col gap-1 md:col-start-2 md:row-start-1 md:flex-row md:items-center md:gap-4',
     date: 'text-sm text-muted',
     expiry: 'text-sm text-warning',
-    status: 'col-start-2 row-start-1 justify-self-end md:col-start-3 md:justify-self-start',
+    status: 'col-start-2 row-start-1 self-center justify-self-end md:col-start-3 md:justify-self-start',
     total: 'col-start-2 row-start-2 text-right text-lg font-bold text-heading md:col-start-4 md:row-start-1',
   },
 });

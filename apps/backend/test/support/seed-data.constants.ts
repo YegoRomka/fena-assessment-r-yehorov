@@ -1,3 +1,10 @@
+export const SeedCustomerId = {
+  Alice: 'C001',
+  Bob: 'C002',
+  Carol: 'C003',
+  Daniel: 'C004',
+} as const;
+
 export const SeedCustomerEmail = {
   Alice: 'alice@example.com',
   Bob: 'bob@example.com',

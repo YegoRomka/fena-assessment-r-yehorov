@@ -16,6 +16,10 @@ export class OrderExpiryJob extends PollingJob {
   }
 
   protected async runBatch(): Promise<void> {
+    await this.expireDueOrders();
+  }
+
+  async expireDueOrders(): Promise<number> {
     const expiredOrderCount = await this.dataSource.transaction((manager) =>
       OrderExpiryService.expireDueOrders(manager),
     );
@@ -23,5 +27,7 @@ export class OrderExpiryJob extends PollingJob {
     if (expiredOrderCount > 0) {
       this.logger.log(`Expired ${expiredOrderCount} orders`);
     }
+
+    return expiredOrderCount;
   }
 }

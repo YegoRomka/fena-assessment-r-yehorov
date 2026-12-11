@@ -11,6 +11,7 @@ import {
   SIGNATURE_ALGORITHM,
   SIGNATURE_ENCODING,
 } from './payment-webhooks.constants.js';
+import { FAKE_WEBHOOK_SECRET } from './test-app.constants.js';
 
 export function toUnixSeconds(date: Date): number {
   return Math.floor(date.getTime() / MS_PER_SECOND);
@@ -43,4 +44,15 @@ export function postWebhook(
   }
 
   return fetch(`${baseUrl}/payments/webhooks/${providerName}`, { method: 'POST', headers, body });
+}
+
+export function sendSignedPaymentEvent(
+  baseUrl: string,
+  providerName: string,
+  type: string,
+  payment: FakePayment,
+): Promise<Response> {
+  const body = buildPaymentEventBody(type, payment);
+
+  return postWebhook(baseUrl, providerName, body, signWebhookBody(body, FAKE_WEBHOOK_SECRET));
 }

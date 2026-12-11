@@ -1,6 +1,6 @@
 import { CUSTOMER_EMAIL_HEADER } from '@orders/shared';
 
-import type { OrderDetails } from '#modules/orders/orders.dto.js';
+import type { OrderDetails, OrderStatusCount, OrderSummary, UnpaidOrderCount } from '#modules/orders/orders.dto.js';
 import type { PaymentCheckout } from '#modules/payments/payments.dto.js';
 
 import { JSON_CONTENT_TYPE } from './fake-payment-provider.constants.js';
@@ -45,9 +45,34 @@ export async function getOrder(baseUrl: string, customerEmail: string, orderId: 
 }
 
 export async function cancelOrder(baseUrl: string, customerEmail: string, orderId: string): Promise<OrderDetails> {
-  const response = await sendApiRequest(baseUrl, customerEmail, 'POST', `/orders/${orderId}/cancel`);
+  return readSuccessBody<OrderDetails>(await requestOrderCancel(baseUrl, customerEmail, orderId));
+}
 
-  return readSuccessBody<OrderDetails>(response);
+export async function listOrders(baseUrl: string, customerEmail: string): Promise<OrderSummary[]> {
+  return readSuccessBody<OrderSummary[]>(await sendApiRequest(baseUrl, customerEmail, 'GET', '/orders'));
+}
+
+export async function getOrderStatusCounts(baseUrl: string, customerEmail: string): Promise<OrderStatusCount[]> {
+  return readSuccessBody<OrderStatusCount[]>(
+    await sendApiRequest(baseUrl, customerEmail, 'GET', '/orders/status-counts'),
+  );
+}
+
+export async function getUnpaidOrderCount(baseUrl: string, customerEmail: string): Promise<UnpaidOrderCount> {
+  return readSuccessBody<UnpaidOrderCount>(await sendApiRequest(baseUrl, customerEmail, 'GET', '/orders/unpaid-count'));
+}
+
+export function requestOrderCancel(baseUrl: string, customerEmail: string, orderId: string): Promise<Response> {
+  return sendApiRequest(baseUrl, customerEmail, 'POST', `/orders/${orderId}/cancel`);
+}
+
+export function requestCouponChange(
+  baseUrl: string,
+  customerEmail: string,
+  orderId: string,
+  couponCode: string | null,
+): Promise<Response> {
+  return sendApiRequest(baseUrl, customerEmail, 'PUT', `/orders/${orderId}/coupon`, { couponCode });
 }
 
 export function requestPayment(

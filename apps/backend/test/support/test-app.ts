@@ -5,6 +5,7 @@ import { DataSource } from 'typeorm';
 
 import { MOCK_PAYMENT_PROVIDERS, type MockPaymentProviderName } from '#config/payments.js';
 import { AppModule } from '#modules/app.module.js';
+import { OrderExpiryJob } from '#modules/orders/expiry/jobs/order-expiry.job.js';
 import { PaymentReconciliationJob } from '#modules/payments/jobs/payment-reconciliation.job.js';
 import { PaymentsService } from '#modules/payments/payments.service.js';
 
@@ -44,6 +45,7 @@ export async function startTestApp(): Promise<TestApp> {
     dataSource,
     paymentProviders,
     paymentReconciliationJob: new PaymentReconciliationJob(dataSource, app.get(PaymentsService)),
+    orderExpiryJob: new OrderExpiryJob(dataSource),
     close: async () => {
       await app.close();
       await Promise.all(Object.values(paymentProviders).map((provider) => provider.stop()));

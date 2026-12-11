@@ -16,14 +16,26 @@ export async function makePaymentDue(dataSource: DataSource, paymentId: string):
     .execute();
 }
 
-export async function moveOrderPastPaymentWindow(dataSource: DataSource, orderId: string): Promise<void> {
+async function moveOrderCreation(dataSource: DataSource, orderId: string, offsetSeconds: number): Promise<void> {
   await dataSource
     .createQueryBuilder()
     .update(Order)
-    .set({ createdAt: () => 'created_at - make_interval(mins => :paymentWindow, secs => :dueOffsetSeconds)' })
+    .set({ createdAt: () => 'created_at - make_interval(mins => :paymentWindow, secs => :offsetSeconds)' })
     .where({ id: orderId })
-    .setParameters({ paymentWindow: ORDER_PAYMENT_WINDOW_MINUTES, dueOffsetSeconds: DUE_OFFSET_SECONDS })
+    .setParameters({ paymentWindow: ORDER_PAYMENT_WINDOW_MINUTES, offsetSeconds })
     .execute();
+}
+
+export function moveOrderPastPaymentWindow(dataSource: DataSource, orderId: string): Promise<void> {
+  return moveOrderCreation(dataSource, orderId, DUE_OFFSET_SECONDS);
+}
+
+export function moveOrderBeforePaymentWindowEnd(
+  dataSource: DataSource,
+  orderId: string,
+  marginSeconds: number,
+): Promise<void> {
+  return moveOrderCreation(dataSource, orderId, -marginSeconds);
 }
 
 export async function findSecondsUntilNextAttempt(dataSource: DataSource, paymentId: string): Promise<number> {

@@ -20,7 +20,3 @@
 | 6 | Variant: skip step 5; in the second tab choose "Succeed" | First order stays Canceled; payment Succeeded; automatic refund `order_canceled` Pending, then Succeeded; message `payment:{id}:refunded` queued |
 
 Steps 5 and 6 are alternative endings: run the scenario twice.
-
-## Cases
-
-G1, G2, G3, G7.

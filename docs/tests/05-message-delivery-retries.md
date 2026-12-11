@@ -22,7 +22,3 @@
 | 5 | Request the same message twice (same key `order:{id}:paid`) | One message row |
 
 How the provider's answers map to temporary and permanent failures, and a response lost on the network, depend on the mail provider; they are covered by contract tests of a real mail adapter ([todo](../todo.md#4-contract-tests-of-provider-adapters)). A permanent failure as the customer sees it is in [13-resend-failed-messages](13-resend-failed-messages.md).
-
-## Cases
-
-I3, I5, I6.

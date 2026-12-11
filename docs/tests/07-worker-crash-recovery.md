@@ -21,7 +21,3 @@
 | 3 | Same as 1–2 for a customer refund | Refund Succeeded; order Refunded; one "refunded" message |
 | 4 | Batch of 3 messages; the job throws after sending the first | Rolled back: all Pending, attempts 0; the provider holds 1 mail; the next run sends all 3, attempts 1; the provider holds one mail per message (the first one was not sent twice: same idempotency key) |
 | 5 | 3 overdue orders; expiry throws before commit | Rolled back: orders New, stock still reserved, no messages; the next two runs expire each order once and return the stock once |
-
-## Cases
-
-R1, R2, R3.

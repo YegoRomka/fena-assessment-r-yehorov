@@ -25,7 +25,3 @@
 | 7 | Automatic refund; the provider rejects it | Attempt 1 Failed; a new automatic row, due in 30 seconds; order Canceled |
 | 8 | Keeps rejecting | Exactly 3 rows, all Failed; no fourth; no `payment:{id}:refunded` message; order Canceled |
 | 9 | Automatic refund rejected once, then succeeds | Rows Failed, Succeeded; message `payment:{id}:refunded` once; order Canceled |
-
-## Cases
-
-H3, H6, H8, H9, H10.

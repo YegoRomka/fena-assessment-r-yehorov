@@ -17,7 +17,3 @@
 | 3 | Request a refund | Refunded at once; no refund at the providers; message `order:{id}:refunded` Pending |
 
 FREEORD100 stays used after the refund: restore it in the test setup.
-
-## Cases
-
-B8, D12, H7.

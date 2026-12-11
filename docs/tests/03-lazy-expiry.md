@@ -26,7 +26,3 @@ Rows 1–8, after the action: order Expired in the database; stock P001 returned
 | 10 | Order 5 seconds short of its 10 minutes; `GET /orders/:id`, then pay | New; payment Pending |
 
 Row 10 runs last, so its order cannot become due before the job of row 9.
-
-## Cases
-
-F5, F10, F11, F12, G8, K8.

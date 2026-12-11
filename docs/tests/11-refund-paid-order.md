@@ -17,7 +17,3 @@
 | 3 | Wait for the webhook | Refund Failed; order Paid; refund action available again |
 | 4 | Set `refundOutcome = succeed`; request a refund | Second refund Pending, then Succeeded |
 | 5 | Order page and database | Status Refunded; stock and coupon not returned; message `order:{id}:refunded` Pending |
-
-## Cases
-
-H1, H2, H3.

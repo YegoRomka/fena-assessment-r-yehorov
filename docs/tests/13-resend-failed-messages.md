@@ -18,7 +18,3 @@
 | 4 | Order page | Failed messages block lists "order created" with its reason; the statement is not listed |
 | 5 | Set `sendFailure = none`; click "send again" | 202; the message Pending with attempts reset and the resend counted |
 | 6 | Run the messages job | Message Sent; the failed block disappears; the mock mail provider holds one copy |
-
-## Cases
-
-I4, I12, I13, I14.

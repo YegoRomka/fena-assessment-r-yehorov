@@ -22,7 +22,7 @@
 | 4 | Pay with B while A is in progress | Pending `mock_a` payment | `ORDER_NOT_PAYABLE`, `payment_in_progress`; one payment row |
 | 5 | Success and expiry after the window | Pending payment; `created_at` 10 minutes back; webhook "succeeded" and the expiry job together | Expired either way (the webhook expires the order itself when it comes first); automatic refund `order_expired`; payment Succeeded; one "expired" message, no "paid" message |
 | 6 | Success and customer cancel | Pending payment; webhook and cancel together | Either Paid and cancel `INVALID_STATUS_TRANSITION`, or Canceled with an automatic refund `order_canceled` |
-| 7 | Cancel and expiry | Order with ALLITEMS10; `created_at` 10 minutes back; cancel and job together | Order Expired either way: by the cancel request itself (G8) or by the job; cancel `INVALID_STATUS_TRANSITION`; coupon not returned; stock returned once; one "expired" message, no "canceled" message |
+| 7 | Cancel and expiry | Order with ALLITEMS10; `created_at` 10 minutes back; cancel and job together | Order Expired either way: by the cancel request itself or by the job; cancel `INVALID_STATUS_TRANSITION`; coupon not returned; stock returned once; one "expired" message, no "canceled" message |
 | 8 | Coupon change and cancel | Order with FURNITUR20; change to ALLITEMS10 and cancel together | One waits for the other; after both: order Canceled, both coupons unused |
 | 9 | Two succeeded payments | Order paid; a second payment row is inserted directly (the API allows one Pending payment per order) and its success arrives | Order Paid once, one "paid" message; the second payment refunded automatically, `duplicate_payment` |
 | 10 | Webhook and payment check for one payment | Webhook "succeeded" and `reconcileDuePayments` with `next_attempt_at` in the past | Applied once: one event row, one "paid" message, no refund |
@@ -30,7 +30,3 @@
 | 12 | Two worker replicas expire | 30 overdue orders; two `expireDueOrders` calls together | Every order Expired once; stock returned once per order; one message per order |
 | 13 | Two worker replicas check payments and refunds | 30 due payments; two `leaseDuePayments` together; the same for refunds | Every row leased by one replica only |
 | 14 | Two worker replicas send messages | 30 Pending messages; two `dispatchPendingMessages` together | Every message Sent after one attempt; one mail per message at the provider |
-
-## Cases
-
-C9, C13, D7, D13, E5, F6, F7, G6, H5, I7, K7.

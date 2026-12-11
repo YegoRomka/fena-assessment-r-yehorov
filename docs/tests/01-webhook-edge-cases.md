@@ -25,7 +25,3 @@
 A webhook that arrives while the API is down is delivered again by the provider; the failed attempt rolled back, so the repeat is a first delivery (steps 2–3).
 
 Signature checks, malformed bodies, unknown providers and unsupported event types depend on the provider's webhook format; they are covered by contract tests of a real provider adapter ([todo](../todo.md#4-contract-tests-of-provider-adapters)).
-
-## Cases
-
-D6, D9, E3, E4, E6, E9.

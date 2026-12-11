@@ -18,7 +18,3 @@
 | 4 | Database | Stock P007 1; ALLITEMS10 still used; message `order:{id}:expired` Pending |
 | 5 | Run the payment check (or wait for it) | Payment Canceled at `mock_a` and in the database |
 | 6 | Order list | The order shown as Expired; counted as abandoned |
-
-## Cases
-
-F1, F4, F10.

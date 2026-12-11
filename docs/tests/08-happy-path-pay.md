@@ -19,7 +19,3 @@
 | 5 | Database | Two payments: `mock_a` Failed, `mock_b` Succeeded with the order total; message `order:{id}:paid` Pending |
 | 6 | Run the messages job | Both messages Sent; the mock mail provider lists "order created" and "order confirmed" for alice@example.com with items and totals |
 | 7 | Open the order list | The order shown as Paid; unpaid count does not include it |
-
-## Cases
-
-B1, B18, D1, D2, D4, I1, I2.

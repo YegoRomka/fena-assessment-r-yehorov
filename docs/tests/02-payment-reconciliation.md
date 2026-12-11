@@ -24,7 +24,3 @@
 | 10 | Order canceled; the customer completed the payment meanwhile; the cancel answers 409 | The check reads the payment: Succeeded; order stays Canceled; automatic refund `order_canceled` |
 
 A create response lost on the network depends on how the provider adapter treats a broken connection; it is covered by contract tests of a real provider adapter ([todo](../todo.md#4-contract-tests-of-provider-adapters)).
-
-## Cases
-
-D8, E8, E10, F4.

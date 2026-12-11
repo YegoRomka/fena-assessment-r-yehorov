@@ -4,6 +4,7 @@ import { In, type EntityManager } from 'typeorm';
 import { Product } from '#common/entities/product.entity.js';
 import { DomainError } from '#common/errors/domain-error.js';
 import { calculateAvailableQuantity } from '#common/helpers/available-quantity.js';
+import { sortByProductId } from '#common/helpers/sort-by-product-id.js';
 import type { OrderCurrency } from '#common/types/order-currency.js';
 import { parseBigint } from '#db/transformers/bigint.transformer.js';
 
@@ -47,39 +48,27 @@ const PRICE_COLUMN_BY_CURRENCY: Record<OrderCurrency, PriceColumn> = { GBP: 'gbp
 const PRICE_FIELD_BY_CURRENCY: Record<OrderCurrency, 'gbpMinor' | 'eurMinor'> = { GBP: 'gbpMinor', EUR: 'eurMinor' };
 
 export class StockService {
-  static async replaceStockReservation(
+  static async reserveStock(
     manager: EntityManager,
     currency: OrderCurrency,
-    currentLines: StockReservationLine[],
-    nextLines: StockReservationLine[],
+    lines: StockReservationLine[],
   ): Promise<Map<string, ProductSnapshot>> {
-    const reservedQuantityByProduct = new Map(currentLines.map((line) => [line.productId, line.quantity]));
-    const requestedQuantityByProduct = new Map(nextLines.map((line) => [line.productId, line.quantity]));
-    const productIds = [...new Set([...reservedQuantityByProduct.keys(), ...requestedQuantityByProduct.keys()])].sort();
     const priceColumn = PRICE_COLUMN_BY_CURRENCY[currency];
     const productSnapshots = new Map<string, ProductSnapshot>();
 
-    for (const productId of productIds) {
-      const reservedQuantity = reservedQuantityByProduct.get(productId) ?? 0;
-      const requestedQuantity = requestedQuantityByProduct.get(productId);
-
-      if (requestedQuantity === undefined) {
-        await StockService.increaseProductStock(manager, productId, reservedQuantity);
-        continue;
-      }
-
-      const quantityDelta = requestedQuantity - reservedQuantity;
+    for (const { productId, quantity } of sortByProductId(lines)) {
       const updateResult = await manager
         .createQueryBuilder()
         .update(Product)
-        .set({ inStock: () => 'in_stock - :quantityDelta' })
+        .set({ inStock: () => 'in_stock - :quantity' })
         .where({ id: productId })
         .andWhere(`${priceColumn} IS NOT NULL`)
-        .andWhere('(:quantityDelta <= 0 OR in_stock >= :quantityDelta OR allow_selling_when_out_of_stock)')
-        .setParameter('quantityDelta', quantityDelta)
+        .andWhere('(in_stock >= :quantity OR allow_selling_when_out_of_stock)')
+        .setParameter('quantity', quantity)
         .returning(`id, name, category, ${priceColumn} AS price_minor`)
         .updateEntity(false)
         .execute();
+
       const [reservedProduct] = updateResult.raw as ReservedProductRow[];
 
       if (!reservedProduct) {
@@ -103,6 +92,7 @@ export class StockService {
     lines: StockReservationLine[],
   ): Promise<StockCheck> {
     const products = await manager.findBy(Product, { id: In(lines.map((line) => line.productId)) });
+
     const productById = new Map(products.map((product) => [product.id, product]));
     const productSnapshots = new Map<string, ProductSnapshot>();
     const availableQuantities = new Map<string, number | null>();
@@ -144,17 +134,9 @@ export class StockService {
   }
 
   static async releaseReservedStock(manager: EntityManager, lines: StockReservationLine[]): Promise<void> {
-    for (const line of [...lines].sort((a, b) => (a.productId < b.productId ? -1 : 1))) {
-      await StockService.increaseProductStock(manager, line.productId, line.quantity);
+    for (const line of sortByProductId(lines)) {
+      await manager.increment(Product, { id: line.productId }, 'inStock', line.quantity);
     }
-  }
-
-  private static async increaseProductStock(
-    manager: EntityManager,
-    productId: string,
-    quantity: number,
-  ): Promise<void> {
-    await manager.increment(Product, { id: productId }, 'inStock', quantity);
   }
 
   private static async getStockReservationError(

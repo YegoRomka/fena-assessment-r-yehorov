@@ -41,7 +41,7 @@ export class OrderItemInput {
   quantity!: number;
 }
 
-export class ReplaceOrderItemsBody {
+export class CreateOrderBody {
   @ApiProperty({ type: () => [OrderItemInput], minItems: 1, maxItems: MAX_ORDER_ITEMS })
   @IsArray()
   @ArrayMinSize(1)
@@ -50,9 +50,7 @@ export class ReplaceOrderItemsBody {
   @ValidateNested({ each: true })
   @Type(() => OrderItemInput)
   items!: OrderItemInput[];
-}
 
-export class CreateOrderBody extends ReplaceOrderItemsBody {
   @ApiPropertyOptional({ example: 'ALLITEMS10', maxLength: COUPON_CODE_LENGTH })
   @IsOptional()
   @IsString()

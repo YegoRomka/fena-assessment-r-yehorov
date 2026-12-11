@@ -149,22 +149,19 @@ Every rejection leaves no trace: no order, stock and coupons unchanged.
 | J4 | Order of the list | New orders first, then all others; newest first within each group |
 | J5 | Order of another customer | Not found, same as an unknown order |
 
-## K. Order changes
+## K. Coupon changes
 
-Every rejection leaves no trace: items, stock and coupons unchanged.
+Every rejection leaves no trace: coupons unchanged.
 
 | # | Case | Data | Expected |
 |---|---|---|---|
-| K1 | Replace items of a new order | P001 ×1 → P001 ×3 + P003 ×2 | Items replaced; stock P001 −2 more, P003 −2; removed products returned to stock |
-| K2 | Snapshot after replacing items | price changed after creation | New items take current name, category and price; VAT rate, currency and country stay from the order |
-| K3 | Replace items, not enough stock | P008 ×1 | Rejected |
-| K4 | Apply a coupon | ALLITEMS10 | Coupon used; discount recomputed |
-| K5 | Replace the coupon | FURNITUR20 → ALLITEMS10 | New coupon used; previous coupon returned |
-| K6 | Apply the coupon already on the order | same code | No change |
-| K7 | Remove the coupon | DELETE | Coupon returned; no discount; repeated removal changes nothing |
-| K8 | Change an order that is not new | canceled, paid, expired | Rejected |
-| K9 | Expiry time after a change | any change | Still 10 minutes from creation |
-| K10 | Change and cancel at the same moment | | One waits for the other; stock and coupons consistent |
+| K1 | Apply a coupon | ALLITEMS10 | Coupon used; discount recomputed |
+| K2 | Replace the coupon | FURNITUR20 → ALLITEMS10 | New coupon used; previous coupon returned |
+| K3 | Apply the coupon already on the order | same code | No change |
+| K4 | Remove the coupon | DELETE | Coupon returned; no discount; repeated removal changes nothing |
+| K5 | Change the coupon of an order that is not new | canceled, paid, expired | Rejected |
+| K6 | Expiry time after a coupon change | any change | Still 10 minutes from creation |
+| K7 | Coupon change and cancel at the same moment | | One waits for the other; coupons consistent |
 
 ## Open questions
 

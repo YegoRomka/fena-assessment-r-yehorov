@@ -20,7 +20,6 @@ import {
   OrderPreview,
   OrderSummary,
   PreviewOrderBody,
-  ReplaceOrderItemsBody,
   UnpaidOrderCount,
 } from './orders.dto.js';
 import { OrdersService } from './orders.service.js';
@@ -67,18 +66,6 @@ export class OrdersController {
   @ApiOkResponse({ type: OrderDetails })
   getOrderDetails(@CurrentCustomer() customer: Customer, @OrderIdParam() orderId: string): Promise<OrderDetails> {
     return this.ordersService.getOrderDetails(customer, orderId);
-  }
-
-  @Put(':orderId/items')
-  @ApiOkResponse({ type: OrderDetails, description: 'Replaces all items of a new order' })
-  @ApiConflictResponse({ type: ErrorResponseDto, description: 'ORDER_NOT_EDITABLE, INSUFFICIENT_STOCK' })
-  @ApiUnprocessableEntityResponse({ type: ErrorResponseDto, description: 'PRODUCT_PRICE_UNAVAILABLE' })
-  replaceOrderItems(
-    @CurrentCustomer() customer: Customer,
-    @OrderIdParam() orderId: string,
-    @Body() body: ReplaceOrderItemsBody,
-  ): Promise<OrderDetails> {
-    return this.ordersService.replaceOrderItems(customer, orderId, body);
   }
 
   @Put(':orderId/coupon')

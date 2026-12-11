@@ -8,6 +8,7 @@ import { Order } from '#common/entities/order.entity.js';
 import { Payment } from '#common/entities/payment.entity.js';
 import { DomainError } from '#common/errors/domain-error.js';
 import { getDatabaseNow } from '#common/helpers/database-now.js';
+import { sortByProductId } from '#common/helpers/sort-by-product-id.js';
 import { getCurrentVatRate } from '#common/helpers/vat-rate.js';
 import { parseBigint } from '#db/transformers/bigint.transformer.js';
 import { trimEnd } from '#db/transformers/trim-end.transformer.js';
@@ -39,7 +40,6 @@ import type {
   OrderPreview,
   OrderSummary,
   PreviewOrderBody,
-  ReplaceOrderItemsBody,
   UnpaidOrderCount,
 } from './orders.dto.js';
 
@@ -58,12 +58,7 @@ export class OrdersService {
   async createOrder(customer: Customer, body: CreateOrderBody): Promise<OrderDetails> {
     const orderId = await this.dataSource.transaction(async (manager) => {
       const vatRatePercentage = await getCurrentVatRate(manager, customer.deliveryCountry);
-      const productSnapshots = await StockService.replaceStockReservation(
-        manager,
-        customer.orderCurrency,
-        [],
-        body.items,
-      );
+      const productSnapshots = await StockService.reserveStock(manager, customer.orderCurrency, body.items);
       const coupon = body.couponCode ? await CouponsService.redeemCoupon(manager, customer.id, body.couponCode) : null;
       const order = await manager.save(
         manager.create(Order, {
@@ -89,25 +84,6 @@ export class OrdersService {
       );
 
       return order.id;
-    });
-
-    return this.getOrderDetails(customer, orderId);
-  }
-
-  async replaceOrderItems(customer: Customer, orderId: string, body: ReplaceOrderItemsBody): Promise<OrderDetails> {
-    await this.dataSource.transaction(async (manager) => {
-      const order = await OrdersService.lockOrderForEdit(manager, customer.id, orderId);
-      const currentItems = await manager.findBy(OrderItem, { orderId });
-      const productSnapshots = await StockService.replaceStockReservation(
-        manager,
-        order.currency,
-        currentItems,
-        body.items,
-      );
-
-      await manager.delete(OrderItem, { orderId });
-      await manager.insert(OrderItem, toOrderItems(orderId, body.items, productSnapshots));
-      await manager.update(Order, { id: orderId }, { updatedAt: getDatabaseNow });
     });
 
     return this.getOrderDetails(customer, orderId);
@@ -197,7 +173,7 @@ export class OrdersService {
     const manager = this.dataSource.manager;
     const vatRatePercentage = await getCurrentVatRate(manager, customer.deliveryCountry);
     const coupon = body.couponCode ? await CouponsService.getUnusedCoupon(manager, customer.id, body.couponCode) : null;
-    const lines = [...body.items].sort((a, b) => (a.productId < b.productId ? -1 : 1));
+    const lines = sortByProductId(body.items);
     const { productSnapshots, availableQuantities, unavailableLines } = await StockService.checkStockReservation(
       manager,
       customer.orderCurrency,

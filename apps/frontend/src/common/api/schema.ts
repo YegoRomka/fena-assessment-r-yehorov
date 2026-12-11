@@ -180,22 +180,6 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/api/orders/{orderId}/items': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put: operations['OrdersController_replaceOrderItems'];
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
   '/api/orders/{orderId}/coupon': {
     parameters: {
       query?: never;
@@ -752,9 +736,6 @@ export interface components {
        * @example 1
        */
       count: number;
-    };
-    ReplaceOrderItemsBody: {
-      items: components['schemas']['OrderItemInput'][];
     };
     ApplyOrderCouponBody: {
       /** @example ALLITEMS10 */
@@ -1321,71 +1302,6 @@ export interface operations {
       };
       /** @description CUSTOMER_NOT_FOUND and resource not found codes */
       404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ErrorResponseDto'];
-        };
-      };
-    };
-  };
-  OrdersController_replaceOrderItems: {
-    parameters: {
-      query?: never;
-      header: {
-        /** @description Customer email */
-        'x-customer-email': string;
-      };
-      path: {
-        orderId: string;
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['ReplaceOrderItemsBody'];
-      };
-    };
-    responses: {
-      /** @description Replaces all items of a new order */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['OrderDetails'];
-        };
-      };
-      /** @description VALIDATION_FAILED, CUSTOMER_EMAIL_REQUIRED */
-      400: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ErrorResponseDto'];
-        };
-      };
-      /** @description CUSTOMER_NOT_FOUND and resource not found codes */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ErrorResponseDto'];
-        };
-      };
-      /** @description ORDER_NOT_EDITABLE, INSUFFICIENT_STOCK */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ErrorResponseDto'];
-        };
-      };
-      /** @description PRODUCT_PRICE_UNAVAILABLE */
-      422: {
         headers: {
           [name: string]: unknown;
         };

@@ -4,7 +4,7 @@ Deferred work. Each item says what to do and why. Sections are in the order of w
 
 ## 1. Frontend (brief 7.1–7.5)
 
-Only the health page exists. Needed: catalogue, order creation with items and coupon, order list and details, payment through the checkout page and return by `payment_id`, payment cancel, order cancel, refund.
+Done: catalogue, basket with coupon, order creation, order list and details, payment through the checkout page and return by `payment_id`, payment cancel, order cancel, refund, statement. Changing the coupon of a created order is API-only (`docs/assumptions.md`, Orders).
 
 ## 2. Automated tests (brief 8.5)
 
@@ -39,15 +39,6 @@ Mock provider keys and webhook secrets have hardcoded defaults. Validate require
 ### Stale build output
 
 `nest build` does not clean `dist`; files of removed modules stay there. Set `deleteOutDir` in `nest-cli.json`.
-
-### Simplify `StockService.replaceStockReservation`
-
-`apps/backend/src/modules/stock/stock.service.ts`
-
-- Extract a pure function `diffStockReservation(currentLines, nextLines)` that returns `{ productId, quantityDelta, inOrder }[]` sorted by product id.
-- Public methods: `reserveStock(manager, currency, lines)` for create, `replaceStockReservation(manager, currency, currentLines, nextLines)` for replacing items, `releaseReservedStock(manager, lines)` for cancel.
-- Inside `replaceStockReservation`, a plain loop over the diff: `takeProductStock(quantityDelta)` with the product snapshot for items of the order, `increaseProductStock(quantity)` for removed ones.
-- Keep a single pass in product id order. Releasing everything and then reserving again locks product rows in a different order in concurrent transactions and can deadlock (PostgreSQL aborts one of them with a 500).
 
 ### Catalogue search load
 

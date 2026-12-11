@@ -73,6 +73,7 @@ They describe business rules and requirements, not implementation. Names, number
 ## Payments
 
 - Payment goes through a mock of an external payment provider. The provider is the source of truth for the result (ADR 0004).
+- The mock payment provider keeps its state in memory only. After it restarts, it no longer knows the payments created before, and reconciliation logs `No such payment` as an error for each of them every minute. This is intended: a provider that cannot find our payment is a critical error and is not handled automatically. To start clean, restart the mock together with a fresh database.
 - An order can have several payments over time, but at most one payment in progress.
 - Order details list the names of the payment providers the customer can use now, taken from configuration (a provider is not checked before it is offered): none when the order cannot be paid, only the provider of the payment in progress if there is one, only `free` when the total is zero. `free` is accepted only for a zero total; for a zero total any provider is ignored.
 - A repeated request to start a payment returns the payment in progress. A request for another provider while a payment is in progress is rejected (`ORDER_NOT_PAYABLE`, reason `payment_in_progress`); the customer cancels the payment first.

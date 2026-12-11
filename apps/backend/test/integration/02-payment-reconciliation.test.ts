@@ -14,12 +14,16 @@ import type { OrderDetails } from '#modules/orders/orders.dto.js';
 import { REFUND_REASON_BY_ORDER_STATUS } from '#modules/payments/events/payment-events.constants.js';
 import { PAYMENT_RECONCILIATION_LEASE_SECONDS } from '#modules/payments/jobs/payment-reconciliation.constants.js';
 
-import { findSecondsUntilNextAttempt, makePaymentDue, moveOrderPastPaymentWindow } from '../support/database-time.js';
-import { FakeCreateFailure, FakePaymentStatus } from '../support/fake-payment-provider.constants.js';
-import type { FakePaymentProvider } from '../support/fake-payment-provider.js';
-import { cancelOrder, createOrder, getOrder, requestPayment, startPayment } from '../support/orders-api.js';
-import { startTestApp } from '../support/test-app.js';
-import type { TestApp } from '../support/test-app.types.js';
+import { cancelOrder, createOrder, getOrder, requestPayment, startPayment } from '../support/api/orders-api.js';
+import { startTestApp } from '../support/app/test-app.js';
+import type { TestApp } from '../support/app/test-app.types.js';
+import {
+  findSecondsUntilNextAttempt,
+  makePaymentDue,
+  moveOrderPastPaymentWindow,
+} from '../support/database/database-time.js';
+import { FakeCreateFailure, FakePaymentStatus } from '../support/fakes/fake-payment-provider.constants.js';
+import type { FakePaymentProvider } from '../support/fakes/fake-payment-provider.js';
 import {
   CARD_DECLINED_FAILURE_REASON,
   CUSTOMER_EMAIL,

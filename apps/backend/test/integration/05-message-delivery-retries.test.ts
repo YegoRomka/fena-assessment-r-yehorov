@@ -15,12 +15,12 @@ import {
   getOrderPaidMessageKey,
 } from '#modules/orders/messages/helpers/order-message-keys.js';
 
-import { findSecondsUntilMessageAttempt, makeMessageDue } from '../support/database-time.js';
-import { FakeSendFailure } from '../support/fake-mail-provider.constants.js';
-import type { FakeMailProvider } from '../support/fake-mail-provider.js';
-import { createOrder } from '../support/orders-api.js';
-import { startTestApp } from '../support/test-app.js';
-import type { TestApp } from '../support/test-app.types.js';
+import { createOrder } from '../support/api/orders-api.js';
+import { startTestApp } from '../support/app/test-app.js';
+import type { TestApp } from '../support/app/test-app.types.js';
+import { findSecondsUntilMessageAttempt, makeMessageDue } from '../support/database/database-time.js';
+import { FakeSendFailure } from '../support/fakes/fake-mail-provider.constants.js';
+import type { FakeMailProvider } from '../support/fakes/fake-mail-provider.js';
 import {
   CUSTOMER_EMAIL,
   DUPLICATE_MESSAGE_BODY,

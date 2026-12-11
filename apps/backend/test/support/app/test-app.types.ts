@@ -7,8 +7,8 @@ import type { OrderExpiryJob } from '#modules/orders/expiry/jobs/order-expiry.jo
 import type { PaymentReconciliationJob } from '#modules/payments/jobs/payment-reconciliation.job.js';
 import type { RefundReconciliationJob } from '#modules/payments/refunds/jobs/refund-reconciliation.job.js';
 
-import type { FakeMailProvider } from './fake-mail-provider.js';
-import type { FakePaymentProvider } from './fake-payment-provider.js';
+import type { FakeMailProvider } from '../fakes/fake-mail-provider.js';
+import type { FakePaymentProvider } from '../fakes/fake-payment-provider.js';
 
 export interface TestApp {
   app: INestApplication;

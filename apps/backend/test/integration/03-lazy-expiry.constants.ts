@@ -1,6 +1,11 @@
 import { MOCK_PAYMENT_PROVIDERS } from '#config/payments.js';
 
-import { SeedCouponCode, SeedCustomerEmail, SeedCustomerId, SeedProductId } from '../support/seed-data.constants.js';
+import {
+  SeedCouponCode,
+  SeedCustomerEmail,
+  SeedCustomerId,
+  SeedProductId,
+} from '../support/seed/seed-data.constants.js';
 
 export const CUSTOMER_EMAIL = SeedCustomerEmail.Alice;
 

@@ -21,9 +21,6 @@ import {
 } from '#modules/orders/messages/helpers/order-message-keys.js';
 import { insertPendingRefund } from '#modules/payments/refunds/helpers/refund-requests.js';
 
-import { makePaymentDue, moveOrderPastPaymentWindow, postponeDueRows } from '../support/database-time.js';
-import { FakePaymentStatus } from '../support/fake-payment-provider.constants.js';
-import type { FakePaymentProvider } from '../support/fake-payment-provider.js';
 import {
   createOrder,
   requestCouponChange,
@@ -32,11 +29,14 @@ import {
   requestPayment,
   requestRefund,
   startPayment,
-} from '../support/orders-api.js';
-import { PaymentEventType } from '../support/payment-webhooks.constants.js';
-import { sendSignedPaymentEvent } from '../support/payment-webhooks.js';
-import { startTestApp } from '../support/test-app.js';
-import type { TestApp } from '../support/test-app.types.js';
+} from '../support/api/orders-api.js';
+import { PaymentEventType } from '../support/api/payment-webhooks.constants.js';
+import { sendSignedPaymentEvent } from '../support/api/payment-webhooks.js';
+import { startTestApp } from '../support/app/test-app.js';
+import type { TestApp } from '../support/app/test-app.types.js';
+import { makePaymentDue, moveOrderPastPaymentWindow, postponeDueRows } from '../support/database/database-time.js';
+import { FakePaymentStatus } from '../support/fakes/fake-payment-provider.constants.js';
+import type { FakePaymentProvider } from '../support/fakes/fake-payment-provider.js';
 import {
   ALICE_EMAIL,
   ALICE_ID,

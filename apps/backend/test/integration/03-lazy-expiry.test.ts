@@ -18,8 +18,6 @@ import {
 import type { OrderStatusCount } from '#modules/orders/orders.dto.js';
 import { REFUND_REASON_BY_ORDER_STATUS } from '#modules/payments/events/payment-events.constants.js';
 
-import { moveOrderBeforePaymentWindowEnd, moveOrderPastPaymentWindow } from '../support/database-time.js';
-import { FakePaymentStatus } from '../support/fake-payment-provider.constants.js';
 import {
   createOrder,
   getOrder,
@@ -30,11 +28,13 @@ import {
   requestOrderCancel,
   requestPayment,
   startPayment,
-} from '../support/orders-api.js';
-import { PaymentEventType } from '../support/payment-webhooks.constants.js';
-import { sendSignedPaymentEvent } from '../support/payment-webhooks.js';
-import { startTestApp } from '../support/test-app.js';
-import type { TestApp } from '../support/test-app.types.js';
+} from '../support/api/orders-api.js';
+import { PaymentEventType } from '../support/api/payment-webhooks.constants.js';
+import { sendSignedPaymentEvent } from '../support/api/payment-webhooks.js';
+import { startTestApp } from '../support/app/test-app.js';
+import type { TestApp } from '../support/app/test-app.types.js';
+import { moveOrderBeforePaymentWindowEnd, moveOrderPastPaymentWindow } from '../support/database/database-time.js';
+import { FakePaymentStatus } from '../support/fakes/fake-payment-provider.constants.js';
 import {
   CANCEL_COUPON_CODE,
   CUSTOMER_EMAIL,

@@ -1,6 +1,6 @@
 import { MESSAGES_RETRY_BASE_DELAY_SECONDS } from '#modules/messages/jobs/message-sending.constants.js';
 
-import { SeedCustomerEmail, SeedProductId } from '../support/seed-data.constants.js';
+import { SeedCustomerEmail, SeedProductId } from '../support/seed/seed-data.constants.js';
 
 export const CUSTOMER_EMAIL = SeedCustomerEmail.Alice;
 

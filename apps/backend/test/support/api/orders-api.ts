@@ -4,7 +4,7 @@ import type { OrderDetails, OrderStatusCount, OrderSummary, UnpaidOrderCount } f
 import type { PaymentCheckout } from '#modules/payments/payments.dto.js';
 import type { OrderRefund } from '#modules/payments/refunds/refunds.dto.js';
 
-import { JSON_CONTENT_TYPE } from './fake-payment-provider.constants.js';
+import { JSON_CONTENT_TYPE } from '../fakes/fake-payment-provider.constants.js';
 
 export async function sendApiRequest(
   baseUrl: string,

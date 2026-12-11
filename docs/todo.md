@@ -29,7 +29,7 @@ Agreed on 2026-12-11, to do when the mock payment and mail providers are replace
 - Payment webhooks: signature check (missing, malformed, wrong secret, changed body, outside the tolerance), a body that is not JSON or has no data, an unsupported event type, an unknown provider in the URL (catalogue E2; former steps 1–4 of `docs/tests/01-webhook-edge-cases.md`).
 - Payment create response lost on the network: the payment is failed and a later check finds it by its idempotency key (E7; former step 6 of `02-payment-reconciliation.md`); the same for a refund (former `lost_response` variant of step 5 of `04-refund-retries.md`).
 - Mail provider answers: which statuses are temporary and which are permanent, and with which failure reason; a lost response is retried with the same idempotency key and the provider keeps one mail (I16; former steps 5–6 of `05-message-delivery-retries.md`).
-- The integration tests drive the domain through in-process HTTP fakes that speak the mock protocol (`apps/backend/test/support/fake-*.ts`). Replace them with in-memory implementations of `PaymentProvider` and `MailProvider`, so the domain scenarios do not depend on any provider's protocol.
+- The integration tests drive the domain through in-process HTTP fakes that speak the mock protocol (`apps/backend/test/support/fakes`). Replace them with in-memory implementations of `PaymentProvider` and `MailProvider`, so the domain scenarios do not depend on any provider's protocol.
 
 ## Known gaps: implement if time allows, otherwise document as limitations
 

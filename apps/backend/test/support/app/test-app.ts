@@ -13,9 +13,9 @@ import { PaymentsService } from '#modules/payments/payments.service.js';
 import { RefundReconciliationJob } from '#modules/payments/refunds/jobs/refund-reconciliation.job.js';
 import { RefundsService } from '#modules/payments/refunds/refunds.service.js';
 
-import { API_PREFIX, configureApp } from '../../src/app.setup.js';
-import { FakeMailProvider } from './fake-mail-provider.js';
-import { FakePaymentProvider } from './fake-payment-provider.js';
+import { API_PREFIX, configureApp } from '../../../src/app.setup.js';
+import { FakeMailProvider } from '../fakes/fake-mail-provider.js';
+import { FakePaymentProvider } from '../fakes/fake-payment-provider.js';
 import { FAKE_PROVIDER_API_KEY, FAKE_WEBHOOK_SECRET, TEST_APP_HOST } from './test-app.constants.js';
 import type { TestApp } from './test-app.types.js';
 import { prepareTestDatabase } from './test-database.js';

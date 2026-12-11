@@ -18,19 +18,19 @@ import {
   AUTOMATIC_REFUND_RETRY_DELAY_SECONDS,
 } from '#modules/payments/refunds/refunds.constants.js';
 
-import { findSecondsUntilRefundAttempt, makeRefundDue } from '../support/database-time.js';
+import { cancelOrder, createOrder, createRefund, startPayment } from '../support/api/orders-api.js';
+import { PaymentEventType, RefundEventType } from '../support/api/payment-webhooks.constants.js';
+import { buildRefundEventBody, postSignedWebhook, sendSignedPaymentEvent } from '../support/api/payment-webhooks.js';
+import { startTestApp } from '../support/app/test-app.js';
+import type { TestApp } from '../support/app/test-app.types.js';
+import { findSecondsUntilRefundAttempt, makeRefundDue } from '../support/database/database-time.js';
 import {
   FakeCreateFailure,
   FakePaymentStatus,
   FakeProviderErrorCode,
   FakeRefundStatus,
-} from '../support/fake-payment-provider.constants.js';
-import type { FakePaymentProvider } from '../support/fake-payment-provider.js';
-import { cancelOrder, createOrder, createRefund, startPayment } from '../support/orders-api.js';
-import { PaymentEventType, RefundEventType } from '../support/payment-webhooks.constants.js';
-import { buildRefundEventBody, postSignedWebhook, sendSignedPaymentEvent } from '../support/payment-webhooks.js';
-import { startTestApp } from '../support/test-app.js';
-import type { TestApp } from '../support/test-app.types.js';
+} from '../support/fakes/fake-payment-provider.constants.js';
+import type { FakePaymentProvider } from '../support/fakes/fake-payment-provider.js';
 import {
   AUTOMATIC_REFUND_REASON,
   CUSTOMER_EMAIL,

@@ -2,8 +2,8 @@ import { PaymentStatus } from '@orders/shared';
 
 import { MOCK_PAYMENT_PROVIDERS } from '#config/payments.js';
 
-import { FakePaymentStatus } from '../support/fake-payment-provider.constants.js';
-import { SeedCustomerEmail, SeedProductId } from '../support/seed-data.constants.js';
+import { FakePaymentStatus } from '../support/fakes/fake-payment-provider.constants.js';
+import { SeedCustomerEmail, SeedProductId } from '../support/seed/seed-data.constants.js';
 
 export const CUSTOMER_EMAIL = SeedCustomerEmail.Alice;
 

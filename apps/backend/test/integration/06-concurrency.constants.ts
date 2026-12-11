@@ -4,7 +4,12 @@ import { MOCK_PAYMENT_PROVIDERS } from '#config/payments.js';
 import { REFUND_REASON_BY_ORDER_STATUS } from '#modules/payments/events/payment-events.constants.js';
 import { PAYMENT_RECONCILIATION_BATCH_SIZE } from '#modules/payments/jobs/payment-reconciliation.constants.js';
 
-import { SeedCouponCode, SeedCustomerEmail, SeedCustomerId, SeedProductId } from '../support/seed-data.constants.js';
+import {
+  SeedCouponCode,
+  SeedCustomerEmail,
+  SeedCustomerId,
+  SeedProductId,
+} from '../support/seed/seed-data.constants.js';
 
 export const ALICE_EMAIL = SeedCustomerEmail.Alice;
 

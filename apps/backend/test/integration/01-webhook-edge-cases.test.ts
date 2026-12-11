@@ -11,12 +11,12 @@ import { PaymentProviderEvent } from '#common/entities/payment-provider-event.en
 import { Payment } from '#common/entities/payment.entity.js';
 import { Refund } from '#common/entities/refund.entity.js';
 
-import type { FakePayment } from '../support/fake-payment-provider.types.js';
-import { createOrder, startPayment } from '../support/orders-api.js';
-import { buildPaymentEventBody, postWebhook, signWebhookBody } from '../support/payment-webhooks.js';
-import { FAKE_WEBHOOK_SECRET } from '../support/test-app.constants.js';
-import { startTestApp } from '../support/test-app.js';
-import type { TestApp } from '../support/test-app.types.js';
+import { createOrder, startPayment } from '../support/api/orders-api.js';
+import { buildPaymentEventBody, postWebhook, signWebhookBody } from '../support/api/payment-webhooks.js';
+import { FAKE_WEBHOOK_SECRET } from '../support/app/test-app.constants.js';
+import { startTestApp } from '../support/app/test-app.js';
+import type { TestApp } from '../support/app/test-app.types.js';
+import type { FakePayment } from '../support/fakes/fake-payment-provider.types.js';
 
 const CUSTOMER_EMAIL = 'alice@example.com';
 const PROVIDER = 'mock_a';

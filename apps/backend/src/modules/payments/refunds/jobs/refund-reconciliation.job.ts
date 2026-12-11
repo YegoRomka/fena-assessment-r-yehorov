@@ -27,6 +27,10 @@ export class RefundReconciliationJob extends PollingJob {
   }
 
   protected async runBatch(): Promise<void> {
+    await this.reconcileDueRefunds();
+  }
+
+  async reconcileDueRefunds(): Promise<void> {
     const refundIds = await this.leaseDueRefunds();
 
     for (const refundId of refundIds) {

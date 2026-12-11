@@ -4,6 +4,11 @@ export const PaymentEventType = {
   Canceled: 'payment.canceled',
 } as const;
 
+export const RefundEventType = {
+  Succeeded: 'refund.succeeded',
+  Failed: 'refund.failed',
+} as const;
+
 export const FAKE_EVENT_ID_PREFIX = 'evt_';
 
 export const MS_PER_SECOND = 1_000;

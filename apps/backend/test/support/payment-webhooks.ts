@@ -3,8 +3,8 @@ import { createHmac, randomUUID } from 'node:crypto';
 import { SIGNATURE_HEADER } from '#modules/payments/providers/mock-payment.constants.js';
 
 import { JSON_CONTENT_TYPE } from './fake-payment-provider.constants.js';
-import { toPaymentJson } from './fake-payment-provider.js';
-import type { FakePayment } from './fake-payment-provider.types.js';
+import { toPaymentJson, toRefundJson } from './fake-payment-provider.js';
+import type { FakePayment, FakeRefund } from './fake-payment-provider.types.js';
 import {
   FAKE_EVENT_ID_PREFIX,
   MS_PER_SECOND,
@@ -23,12 +23,24 @@ export function signWebhookBody(body: string, secret: string, timestamp = toUnix
   return `t=${timestamp},v1=${signature}`;
 }
 
+function buildEventBody(type: string, data: Record<string, unknown>, eventId: string): string {
+  return JSON.stringify({ id: eventId, type, data });
+}
+
 export function buildPaymentEventBody(
   type: string,
   payment: FakePayment,
   eventId = `${FAKE_EVENT_ID_PREFIX}${randomUUID()}`,
 ): string {
-  return JSON.stringify({ id: eventId, type, data: toPaymentJson(payment) });
+  return buildEventBody(type, toPaymentJson(payment), eventId);
+}
+
+export function buildRefundEventBody(
+  type: string,
+  refund: FakeRefund,
+  eventId = `${FAKE_EVENT_ID_PREFIX}${randomUUID()}`,
+): string {
+  return buildEventBody(type, toRefundJson(refund), eventId);
 }
 
 export function postWebhook(
@@ -46,13 +58,15 @@ export function postWebhook(
   return fetch(`${baseUrl}/payments/webhooks/${providerName}`, { method: 'POST', headers, body });
 }
 
+export function postSignedWebhook(baseUrl: string, providerName: string, body: string): Promise<Response> {
+  return postWebhook(baseUrl, providerName, body, signWebhookBody(body, FAKE_WEBHOOK_SECRET));
+}
+
 export function sendSignedPaymentEvent(
   baseUrl: string,
   providerName: string,
   type: string,
   payment: FakePayment,
 ): Promise<Response> {
-  const body = buildPaymentEventBody(type, payment);
-
-  return postWebhook(baseUrl, providerName, body, signWebhookBody(body, FAKE_WEBHOOK_SECRET));
+  return postSignedWebhook(baseUrl, providerName, buildPaymentEventBody(type, payment));
 }

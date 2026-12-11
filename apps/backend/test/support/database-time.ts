@@ -3,17 +3,30 @@ import type { DataSource } from 'typeorm';
 import { ORDER_PAYMENT_WINDOW_MINUTES } from '#common/constants/order-payment-window.js';
 import { Order } from '#common/entities/order.entity.js';
 import { Payment } from '#common/entities/payment.entity.js';
+import { Refund } from '#common/entities/refund.entity.js';
 
 import { DUE_OFFSET_SECONDS } from './database-time.constants.js';
 
-export async function makePaymentDue(dataSource: DataSource, paymentId: string): Promise<void> {
+async function makeAttemptDue(
+  dataSource: DataSource,
+  entity: typeof Payment | typeof Refund,
+  id: string,
+): Promise<void> {
   await dataSource
     .createQueryBuilder()
-    .update(Payment)
+    .update(entity)
     .set({ nextAttemptAt: () => 'now() - make_interval(secs => :dueOffsetSeconds)' })
-    .where({ id: paymentId })
+    .where({ id })
     .setParameter('dueOffsetSeconds', DUE_OFFSET_SECONDS)
     .execute();
+}
+
+export function makePaymentDue(dataSource: DataSource, paymentId: string): Promise<void> {
+  return makeAttemptDue(dataSource, Payment, paymentId);
+}
+
+export function makeRefundDue(dataSource: DataSource, refundId: string): Promise<void> {
+  return makeAttemptDue(dataSource, Refund, refundId);
 }
 
 async function moveOrderCreation(dataSource: DataSource, orderId: string, offsetSeconds: number): Promise<void> {
@@ -38,12 +51,24 @@ export function moveOrderBeforePaymentWindowEnd(
   return moveOrderCreation(dataSource, orderId, -marginSeconds);
 }
 
-export async function findSecondsUntilNextAttempt(dataSource: DataSource, paymentId: string): Promise<number> {
+async function findSecondsUntilAttempt(
+  dataSource: DataSource,
+  entity: typeof Payment | typeof Refund,
+  id: string,
+): Promise<number> {
   const row = await dataSource
-    .createQueryBuilder(Payment, 'p')
-    .select('extract(epoch from p.nextAttemptAt - now())', 'seconds')
-    .where('p.id = :paymentId', { paymentId })
+    .createQueryBuilder(entity, 'e')
+    .select('extract(epoch from e.nextAttemptAt - now())', 'seconds')
+    .where('e.id = :id', { id })
     .getRawOne<{ seconds: string }>();
 
   return Number(row?.seconds);
+}
+
+export function findSecondsUntilNextAttempt(dataSource: DataSource, paymentId: string): Promise<number> {
+  return findSecondsUntilAttempt(dataSource, Payment, paymentId);
+}
+
+export function findSecondsUntilRefundAttempt(dataSource: DataSource, refundId: string): Promise<number> {
+  return findSecondsUntilAttempt(dataSource, Refund, refundId);
 }

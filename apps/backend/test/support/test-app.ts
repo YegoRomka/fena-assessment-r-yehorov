@@ -8,6 +8,8 @@ import { AppModule } from '#modules/app.module.js';
 import { OrderExpiryJob } from '#modules/orders/expiry/jobs/order-expiry.job.js';
 import { PaymentReconciliationJob } from '#modules/payments/jobs/payment-reconciliation.job.js';
 import { PaymentsService } from '#modules/payments/payments.service.js';
+import { RefundReconciliationJob } from '#modules/payments/refunds/jobs/refund-reconciliation.job.js';
+import { RefundsService } from '#modules/payments/refunds/refunds.service.js';
 
 import { API_PREFIX, configureApp } from '../../src/app.setup.js';
 import { FakePaymentProvider } from './fake-payment-provider.js';
@@ -45,6 +47,7 @@ export async function startTestApp(): Promise<TestApp> {
     dataSource,
     paymentProviders,
     paymentReconciliationJob: new PaymentReconciliationJob(dataSource, app.get(PaymentsService)),
+    refundReconciliationJob: new RefundReconciliationJob(dataSource, app.get(RefundsService)),
     orderExpiryJob: new OrderExpiryJob(dataSource),
     close: async () => {
       await app.close();

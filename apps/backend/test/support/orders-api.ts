@@ -2,6 +2,7 @@ import { CUSTOMER_EMAIL_HEADER } from '@orders/shared';
 
 import type { OrderDetails, OrderStatusCount, OrderSummary, UnpaidOrderCount } from '#modules/orders/orders.dto.js';
 import type { PaymentCheckout } from '#modules/payments/payments.dto.js';
+import type { OrderRefund } from '#modules/payments/refunds/refunds.dto.js';
 
 import { JSON_CONTENT_TYPE } from './fake-payment-provider.constants.js';
 
@@ -91,4 +92,12 @@ export async function startPayment(
   provider: string,
 ): Promise<PaymentCheckout> {
   return readSuccessBody<PaymentCheckout>(await requestPayment(baseUrl, customerEmail, orderId, provider));
+}
+
+export function requestRefund(baseUrl: string, customerEmail: string, orderId: string): Promise<Response> {
+  return sendApiRequest(baseUrl, customerEmail, 'POST', `/orders/${orderId}/refunds/create`);
+}
+
+export async function createRefund(baseUrl: string, customerEmail: string, orderId: string): Promise<OrderRefund> {
+  return readSuccessBody<OrderRefund>(await requestRefund(baseUrl, customerEmail, orderId));
 }

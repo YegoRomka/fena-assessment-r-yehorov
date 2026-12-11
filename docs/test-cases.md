@@ -17,7 +17,7 @@ One row per case. A case that needs several steps, time control or provider fail
 | [01-webhook-edge-cases](tests/01-webhook-edge-cases.md) | int | D6, D9, E2, E3, E4, E6, E9 |
 | [02-payment-reconciliation](tests/02-payment-reconciliation.md) | int | D8, E7, E8, E10, F4 |
 | [03-lazy-expiry](tests/03-lazy-expiry.md) | int | F5, F10, F11, F12, G8, K8 |
-| [04-refund-retries](tests/04-refund-retries.md) | int | H3, H8, H9, H10 |
+| [04-refund-retries](tests/04-refund-retries.md) | int | H3, H6, H8, H9, H10 |
 | [05-message-delivery-retries](tests/05-message-delivery-retries.md) | int | I3, I4, I5, I6, I16 |
 | [06-concurrency](tests/06-concurrency.md) | int | C9, C13, D7, D13, E5, F6, F7, G6, H5, I7, K7 |
 | [07-worker-crash-recovery](tests/07-worker-crash-recovery.md) | int | R1, R2, R3 |
@@ -181,7 +181,7 @@ Every rejection leaves no trace: no order, no message, stock and coupons unchang
 | H3 | Refund failed | int, e2e | Order stays Paid; a new refund can be requested → [04-refund-retries](tests/04-refund-retries.md) |
 | H4 | Refund for an order that is not Paid | int | `ORDER_NOT_REFUNDABLE` |
 | H5 | Second refund while one is in progress | int | → [06-concurrency](tests/06-concurrency.md) |
-| H6 | Duplicate refund webhook | int | No change; answered with success |
+| H6 | Duplicate refund webhook | int | No change; answered with success → [04-refund-retries](tests/04-refund-retries.md) |
 | H7 | Refund of an order with zero total | int, e2e | Order Refunded at once, no provider call → [12-free-order](tests/12-free-order.md) |
 | H8 | Refund webhook lost | int | → [04-refund-retries](tests/04-refund-retries.md) |
 | H9 | Automatic refund fails | int | → [04-refund-retries](tests/04-refund-retries.md) |

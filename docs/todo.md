@@ -4,9 +4,21 @@ Deferred work. Each item says what to do and why. Sections are in the order of w
 
 ## 1. Automated tests (brief 8.5)
 
-Only products and health are covered. Scope is chosen by the user from `docs/test-cases.md`.
+In progress: cases in `docs/test-cases.md`, scenarios in `docs/tests`, one at a time with the user's approval.
 
-## 2. Documentation (brief 8.2–8.7)
+## 2. Named constants instead of magic values
+
+Agreed on 2026-12-11, to do after the tests. No behaviour changes, only names; frontend imports updated where it uses the same values.
+
+- Refund reasons (`'customer_request'`, `'amount_mismatch'`, `'duplicate_payment'` in `refunds.service.ts` and `payment-events.service.ts`): a constant object in the style of `ErrorCode` instead of the `REFUND_REASONS` array.
+- Message failure reasons (`'provider_unavailable'`, `'internal'`, `'recipient_rejected'` in `mock-mail.provider.ts` and `message-sending.job.ts`): the same.
+- Payment failure reason `'provider_unavailable'` (twice in `payments.service.ts`): a named constant.
+- Error detail reasons `'invalid_status'` and `'payment_in_progress'` (`payments.errors.ts`, `orders.errors.ts`): constants in `packages/shared`, since the frontend reads them.
+- Numbers: `timeoutMs: 10_000` and `signatureToleranceSeconds: 300` in `config/mail.ts` and `config/payments.ts`; `/ 1000` (milliseconds per second) in `polling-job.ts` and `mock-payment.provider.ts`; `+ 50) / 100` in the rounding of `money.ts`; `* 60_000` (milliseconds per minute) in `orders/helpers/order-details.ts`.
+- `test/integration/01-webhook-edge-cases.test.ts`: HTTP statuses from `HttpStatus`, error codes from `ErrorCode`, message keys from `order-message-keys.ts`, signature tolerance from the config; seed data, event types, fake provider statuses and test values from the constants in `test/support`.
+- Test constants that repeat a value of `src` until it has a name there (`PROVIDER_UNAVAILABLE_FAILURE_REASON` in `02-payment-reconciliation.constants.ts`): import the `src` constant instead.
+
+## 3. Documentation (brief 8.2–8.7)
 
 Setup instructions in the README, architecture diagram (implemented, simulated, needed for production), key decisions and known limitations, production readiness, AI log. Known limitations and production needs are collected from the `Risk` items in `docs/assumptions.md` and the consequences in `docs/decisions`.
 

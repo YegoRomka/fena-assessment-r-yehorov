@@ -1414,7 +1414,7 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponseDto'];
         };
       };
-      /** @description ORDER_NOT_EDITABLE, COUPON_ALREADY_USED */
+      /** @description ORDER_NOT_EDITABLE: the order is not new (details.status), a payment is in progress (details.reason payment_in_progress) or the payment window is over (details.reason payment_window_closed); COUPON_ALREADY_USED */
       409: {
         headers: {
           [name: string]: unknown;
@@ -1465,7 +1465,7 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponseDto'];
         };
       };
-      /** @description INVALID_STATUS_TRANSITION */
+      /** @description INVALID_STATUS_TRANSITION: the order is not new (details.status) or its payment window is over (details.reason payment_window_closed) */
       409: {
         headers: {
           [name: string]: unknown;

@@ -49,7 +49,7 @@ They describe business rules and requirements, not implementation. Names, number
 - The expiry job checks every 10 seconds and expires up to 100 orders per check in each replica. Several replicas take different orders.
 - An expired order cannot become paid. On expiry, the open payment is canceled at the provider. A payment that still succeeds after expiry is refunded automatically and the customer is notified.
 - Items of an order cannot be changed after creation; the brief does not ask for it. To change them, the customer cancels the order (its coupon is returned) and creates a new one.
-- The coupon of a new order can be applied, replaced or removed until it is paid, canceled or expired. A replaced or removed coupon is returned to the customer. The frontend offers this on the order page: the customer picks another of their unused coupons or no coupon.
+- The coupon of a new order can be applied, replaced or removed until it is paid, canceled or expired, and not after its payment window ends, even if the expiry job has not run yet. A replaced or removed coupon is returned to the customer. The frontend offers this on the order page: the customer picks another of their unused coupons or no coupon.
 - The coupon of a new order cannot be changed while a payment is in progress, because the amount sent to the provider would no longer match the order. The customer cancels the payment first.
 - A change does not extend the expiry time: it is still counted from creation.
 - No message is sent on a change, because the status does not change.
@@ -58,6 +58,7 @@ They describe business rules and requirements, not implementation. Names, number
 - Risk, accepted: a repeated create request (double click, retry after a timeout) creates a duplicate order. It holds its stock until it expires after 10 minutes and counts as abandoned. Money cannot be charged twice (ADR 0007).
 - The amount and currency the provider reports for a payment are compared with the ones we sent, on every path (webhook, reconciliation, API). A payment that succeeds with a different amount does not pay the order: it is refunded automatically, its record takes the charged amount, and an error is logged. The order stays new; the customer can pay again or it expires. Typical e-commerce systems put such an order on hold for manual review instead; an on-hold status is not implemented and is needed in production. Our backend computes the amount and creates the payment, so a mismatch means a bug on our side or the provider's, not a fee: provider fees are reported separately and do not change the charged amount.
 - Refunds are not compared: a refund is always full and carries no amount at the provider.
+- A new order can be canceled only within its payment window. After it the order waits for the expiry job, so a late cancel cannot return the coupon that an expiry keeps.
 - An order with a payment in progress can be canceled. The order is canceled at once and the payment is canceled at the provider asynchronously. If the payment still succeeds, it is refunded automatically, as after expiry.
 
 ## Stock

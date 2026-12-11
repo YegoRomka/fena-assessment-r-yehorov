@@ -110,6 +110,7 @@ Every rejection leaves no trace: no order, stock and coupons unchanged.
 | G4 | Cancel an order that is not new | Rejected |
 | G5 | Repeated cancel | No change; stock returned once |
 | G6 | Cancel and expiry at the same moment | One wins; stock returned once |
+| G8 | Cancel after the payment window, before the expiry job ran | Rejected, `payment_window_closed`; coupon not returned |
 
 ## H. Refund
 
@@ -167,6 +168,7 @@ Every rejection leaves no trace: coupons unchanged.
 | K5 | Change the coupon of an order that is not new | canceled, paid, expired | Rejected |
 | K6 | Expiry time after a coupon change | any change | Still 10 minutes from creation |
 | K7 | Coupon change and cancel at the same moment | | One waits for the other; coupons consistent |
+| K8 | Change the coupon after the payment window, before the expiry job ran | any change | Rejected, `payment_window_closed` |
 
 ## Open questions
 

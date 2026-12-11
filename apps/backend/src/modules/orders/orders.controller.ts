@@ -84,7 +84,13 @@ export class OrdersController {
     type: OrderDetails,
     description: 'Applies, replaces or removes (couponCode null) the coupon; the previous one is returned',
   })
-  @ApiConflictResponse({ type: ErrorResponseDto, description: 'ORDER_NOT_EDITABLE, COUPON_ALREADY_USED' })
+  @ApiConflictResponse({
+    type: ErrorResponseDto,
+    description:
+      'ORDER_NOT_EDITABLE: the order is not new (details.status), a payment is in progress ' +
+      '(details.reason payment_in_progress) or the payment window is over (details.reason payment_window_closed); ' +
+      'COUPON_ALREADY_USED',
+  })
   changeOrderCoupon(
     @CurrentCustomer() customer: Customer,
     @OrderIdParam() orderId: string,
@@ -96,7 +102,12 @@ export class OrdersController {
   @Post(':orderId/cancel')
   @HttpCode(HttpStatus.OK)
   @ApiOkResponse({ type: OrderDetails })
-  @ApiConflictResponse({ type: ErrorResponseDto, description: 'INVALID_STATUS_TRANSITION' })
+  @ApiConflictResponse({
+    type: ErrorResponseDto,
+    description:
+      'INVALID_STATUS_TRANSITION: the order is not new (details.status) or its payment window is over ' +
+      '(details.reason payment_window_closed)',
+  })
   cancelOrder(@CurrentCustomer() customer: Customer, @OrderIdParam() orderId: string): Promise<OrderDetails> {
     return this.ordersService.cancelOrder(customer, orderId);
   }

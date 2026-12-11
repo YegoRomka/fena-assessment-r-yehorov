@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { OrderStatus, PaymentStatus, transitionSources } from '@orders/shared';
 import { DataSource, In, type EntityManager } from 'typeorm';
 
+import { ORDER_PAYMENT_WINDOW_MINUTES } from '#common/constants/order-payment-window.js';
 import type { Customer } from '#common/entities/customer.entity.js';
 import { OrderItem } from '#common/entities/order-item.entity.js';
 import { Order } from '#common/entities/order.entity.js';
@@ -45,7 +46,9 @@ import type {
   UnpaidOrderCount,
 } from './orders.dto.js';
 import {
+  OrderCancelWindowClosedError,
   OrderEditBlockedByPaymentError,
+  OrderEditWindowClosedError,
   OrderNotCancelableError,
   OrderNotEditableError,
   OrderNotFoundError,
@@ -129,6 +132,9 @@ export class OrdersService {
         .update(Order)
         .set({ status: OrderStatus.Canceled, updatedAt: getDatabaseNow })
         .where({ id: orderId, customerId: customer.id, status: In(transitionSources(OrderStatus.Canceled)) })
+        .andWhere('created_at > now() - make_interval(mins => :paymentWindow)', {
+          paymentWindow: ORDER_PAYMENT_WINDOW_MINUTES,
+        })
         .returning(['couponCode', 'number'])
         .updateEntity(false)
         .execute();
@@ -137,7 +143,13 @@ export class OrdersService {
       if (!canceledOrder) {
         const order = await manager.findOneBy(Order, { id: orderId, customerId: customer.id });
 
-        throw order ? new OrderNotCancelableError(orderId, order.status) : new OrderNotFoundError(orderId);
+        if (!order) {
+          throw new OrderNotFoundError(orderId);
+        }
+
+        throw order.status === OrderStatus.New
+          ? new OrderCancelWindowClosedError(orderId)
+          : new OrderNotCancelableError(orderId, order.status);
       }
 
       await StockService.releaseReservedStock(manager, await manager.findBy(OrderItem, { orderId }));
@@ -298,10 +310,13 @@ export class OrdersService {
   }
 
   private static async lockOrderForEdit(manager: EntityManager, customerId: string, orderId: string): Promise<Order> {
-    const order = await manager.findOne(Order, {
-      where: { id: orderId, customerId },
-      lock: { mode: 'pessimistic_write' },
-    });
+    const { entities, raw } = await selectWithinPaymentWindow(
+      manager
+        .createQueryBuilder(Order, 'o')
+        .where('o.id = :orderId AND o.customerId = :customerId', { orderId, customerId })
+        .setLock('pessimistic_write'),
+    ).getRawAndEntities<PaymentWindowRow>();
+    const [order] = entities;
 
     if (!order) {
       throw new OrderNotFoundError(orderId);
@@ -309,6 +324,10 @@ export class OrdersService {
 
     if (order.status !== OrderStatus.New) {
       throw new OrderNotEditableError(orderId, order.status);
+    }
+
+    if (!raw[0].withinPaymentWindow) {
+      throw new OrderEditWindowClosedError(orderId);
     }
 
     if (await manager.existsBy(Payment, { orderId, status: PaymentStatus.Pending })) {

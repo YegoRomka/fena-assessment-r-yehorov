@@ -12,10 +12,7 @@ import {
   PAYMENT_RECONCILIATION_LEASE_SECONDS,
   PAYMENT_RECONCILIATION_POLL_INTERVAL_MS,
 } from './payment-reconciliation.constants.js';
-
-interface LeasedPaymentRow {
-  id: string;
-}
+import type { LeasedPaymentRow } from './payment-reconciliation.types.js';
 
 @Injectable()
 export class PaymentReconciliationJob extends PollingJob {

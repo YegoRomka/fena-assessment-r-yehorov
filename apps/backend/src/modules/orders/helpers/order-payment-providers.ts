@@ -1,15 +1,7 @@
 import { OrderStatus, PaymentStatus } from '@orders/shared';
 
 import { FREE_PAYMENT_PROVIDER } from '#common/constants/free-payment-provider.js';
-
-import type { PaymentView } from '../orders.dto.js';
-
-export interface PaymentProviderChoice {
-  status: OrderStatus;
-  withinPaymentWindow: boolean;
-  totalMinor: number;
-  payments: PaymentView[];
-}
+import type { PaymentProviderChoice } from '#modules/orders/orders.types.js';
 
 export function toAvailablePaymentProviders(order: PaymentProviderChoice, providerNames: string[]): string[] {
   if (order.status !== OrderStatus.New || !order.withinPaymentWindow) {

@@ -1,6 +1,7 @@
 import { ErrorCode } from '@orders/shared';
 import { In, type EntityManager } from 'typeorm';
 
+import { PRICE_FIELD_BY_CURRENCY } from '#common/constants/price-field-by-currency.js';
 import { Product } from '#common/entities/product.entity.js';
 import { DomainError } from '#common/errors/domain-error.js';
 import { calculateAvailableQuantity } from '#common/helpers/available-quantity.js';
@@ -8,44 +9,15 @@ import { sortByProductId } from '#common/helpers/sort-by-product-id.js';
 import type { OrderCurrency } from '#common/types/order-currency.js';
 import { parseBigint } from '#db/transformers/bigint.transformer.js';
 
-export interface StockReservationLine {
-  productId: string;
-  quantity: number;
-}
-
-export interface ProductSnapshot {
-  productId: string;
-  name: string;
-  category: string;
-  priceMinor: number;
-}
-
-export type StockCheckErrorCode =
-  typeof ErrorCode.ProductNotFound | typeof ErrorCode.ProductPriceUnavailable | typeof ErrorCode.InsufficientStock;
-
-export interface UnavailableStockLine extends StockReservationLine {
-  code: StockCheckErrorCode;
-  name: string | null;
-  availableQuantity: number | null;
-}
-
-export interface StockCheck {
-  productSnapshots: Map<string, ProductSnapshot>;
-  availableQuantities: Map<string, number | null>;
-  unavailableLines: UnavailableStockLine[];
-}
-
-interface ReservedProductRow {
-  id: string;
-  name: string;
-  category: string;
-  price_minor: string;
-}
-
-type PriceColumn = 'gbp_minor' | 'eur_minor';
-
-const PRICE_COLUMN_BY_CURRENCY: Record<OrderCurrency, PriceColumn> = { GBP: 'gbp_minor', EUR: 'eur_minor' };
-const PRICE_FIELD_BY_CURRENCY: Record<OrderCurrency, 'gbpMinor' | 'eurMinor'> = { GBP: 'gbpMinor', EUR: 'eurMinor' };
+import { PRICE_COLUMN_BY_CURRENCY } from './stock.constants.js';
+import type {
+  PriceColumn,
+  ProductSnapshot,
+  ReservedProductRow,
+  StockCheck,
+  StockReservationLine,
+  UnavailableStockLine,
+} from './stock.types.js';
 
 export class StockService {
   static async reserveStock(

@@ -8,20 +8,19 @@ import { Refund } from '#common/entities/refund.entity.js';
 import { DomainError } from '#common/errors/domain-error.js';
 import { getDatabaseNow } from '#common/helpers/database-now.js';
 import { toRefundView } from '#modules/orders/helpers/order-details.js';
-import { OrderPaymentsService, type LockedOrder } from '#modules/orders/order-payments.service.js';
+import { OrderPaymentsService } from '#modules/orders/order-payments.service.js';
+import type { LockedOrder } from '#modules/orders/order-payments.types.js';
 
 import { insertPendingRefund } from './helpers/refund-requests.js';
 import type { OrderRefund } from './payments.dto.js';
 import { PaymentProviderRegistry } from './providers/payment-provider-registry.js';
 import { PaymentProviderRejectedError, PaymentProviderUnavailableError } from './providers/payment-provider.errors.js';
-import type { ProviderRefund } from './providers/payment-provider.js';
 import {
   AUTOMATIC_REFUND_MAX_ATTEMPTS,
   AUTOMATIC_REFUND_RETRY_DELAY_SECONDS,
   REFUND_PROVIDER_CALL_GRACE_SECONDS,
 } from './refunds.constants.js';
-
-export type ProviderRefundResult = Pick<ProviderRefund, 'status' | 'failureReason'> & { id: string | null };
+import type { ProviderRefundResult } from './refunds.types.js';
 
 @Injectable()
 export class RefundsService {

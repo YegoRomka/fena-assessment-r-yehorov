@@ -1,27 +1,13 @@
 import { OrderStatus } from '@orders/shared';
 
 import { ORDER_PAYMENT_WINDOW_MINUTES } from '#common/constants/order-payment-window.js';
-import type { OrderItem } from '#common/entities/order-item.entity.js';
 import type { Order } from '#common/entities/order.entity.js';
 import type { Payment } from '#common/entities/payment.entity.js';
 import type { Refund } from '#common/entities/refund.entity.js';
+import type { OrderPricingItem, OrderPricingView } from '#modules/orders/orders.types.js';
 
-import type {
-  OrderCouponView,
-  OrderDetails,
-  OrderItemView,
-  OrderTotals,
-  PaymentView,
-  RefundView,
-} from '../orders.dto.js';
+import type { OrderCouponView, OrderDetails, PaymentView, RefundView } from '../orders.dto.js';
 import { calculateOrderAmounts } from './order-pricing.js';
-
-export type OrderPricingItem = Pick<OrderItem, 'productId' | 'name' | 'category' | 'quantity' | 'priceMinor'>;
-
-export interface OrderPricingView {
-  items: OrderItemView[];
-  totals: OrderTotals;
-}
 
 export function toRefundView(refund: Refund): RefundView {
   return {

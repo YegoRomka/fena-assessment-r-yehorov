@@ -31,7 +31,7 @@ import {
   buildOrderStatementMessage,
 } from './helpers/order-messages.js';
 import { toAvailablePaymentProviders } from './helpers/order-payment-providers.js';
-import { getOrderWithItemsQuery, selectWithinPaymentWindow, type PaymentWindowRow } from './helpers/order-queries.js';
+import { getOrderWithItemsQuery, selectWithinPaymentWindow } from './helpers/order-queries.js';
 import { OrderPaymentsService } from './order-payments.service.js';
 import type {
   ApplyOrderCouponBody,
@@ -42,11 +42,7 @@ import type {
   PreviewOrderBody,
   UnpaidOrderCount,
 } from './orders.dto.js';
-
-interface CanceledOrderRow {
-  coupon_code: string | null;
-  number: string;
-}
+import type { CanceledOrderRow, PaymentWindowRow } from './orders.types.js';
 
 @Injectable()
 export class OrdersService {

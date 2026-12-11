@@ -23,7 +23,7 @@ import { REFUND_REASONS } from '#common/constants/refund-reasons.js';
 import type { DeliveryCountry } from '#common/types/delivery-country.js';
 import type { OrderCurrency } from '#common/types/order-currency.js';
 import type { RefundReason } from '#common/types/refund-reason.js';
-import type { StockCheckErrorCode } from '#modules/stock/stock.service.js';
+import type { StockCheckErrorCode } from '#modules/stock/stock.types.js';
 
 const MAX_ORDER_ITEMS = 100;
 const MAX_ORDER_ITEM_QUANTITY = 10_000;

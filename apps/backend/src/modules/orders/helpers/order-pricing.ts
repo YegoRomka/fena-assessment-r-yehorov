@@ -1,33 +1,5 @@
 import { calculatePercentageHalfUp, calculatePriceWithVatMinor, calculateVatMinor } from '#common/helpers/money.js';
-
-export interface PricingLine {
-  category: string;
-  quantity: number;
-  priceMinor: number;
-}
-
-export interface PricingCoupon {
-  category: string | null;
-  discountPercentage: number;
-}
-
-export interface OrderLineAmounts {
-  unitPriceWithVatMinor: number;
-  subtotalMinor: number;
-  discountMinor: number;
-  afterDiscountMinor: number;
-  vatMinor: number;
-  totalMinor: number;
-}
-
-export interface OrderAmounts {
-  lines: OrderLineAmounts[];
-  subtotalMinor: number;
-  discountMinor: number;
-  afterDiscountMinor: number;
-  vatMinor: number;
-  totalMinor: number;
-}
+import type { OrderAmounts, OrderLineAmounts, PricingCoupon, PricingLine } from '#modules/orders/orders.types.js';
 
 function calculateOrderLineAmounts(
   line: PricingLine,

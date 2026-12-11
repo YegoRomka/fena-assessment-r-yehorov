@@ -22,6 +22,7 @@ Orders module for an e-commerce assessment (UK and Ireland market). Full brief: 
 - `apps/backend/src/common/entities` — TypeORM entities;
 - `apps/backend/src/common/enums`, `apps/backend/src/common/types`, `apps/backend/src/common/constants` — enums, types and constants;
 - `apps/backend/src/modules/{module-name}/{content}.{ext}` — Nest modules; `app.module.ts` is in `src/modules`;
+- Services, jobs, providers and helpers declare no interfaces, types or constant values. They go next to the file, in `{name}.types.ts` and `{name}.constants.ts`, where `{name}` is the file name without its role (`stock.service.ts` → `stock.types.ts`, `order-expiry.job.ts` → `order-expiry.constants.ts`). Those of `helpers` go to `{module-name}.types.ts` and `{module-name}.constants.ts` in the module root. Used by several modules → `src/common/types` or `src/common/constants`. Exceptions: provider contracts (`providers/*-provider.ts`), DTOs, entities, and runtime objects such as a `Logger` or `Intl` formatter;
 - `seed` — initial data from the assessment;
 - `docs/assumptions.md` — working assumptions;
 - `docs/decisions` — accepted decisions (ADR). Decisions and assumptions state requirements; names, signatures, numbers and code in them are examples, not contracts, unless explicitly marked as decided.

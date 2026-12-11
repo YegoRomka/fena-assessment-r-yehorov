@@ -1,5 +1,5 @@
 import { OrderItem } from '#common/entities/order-item.entity.js';
-import type { ProductSnapshot, StockReservationLine } from '#modules/stock/stock.service.js';
+import type { ProductSnapshot, StockReservationLine } from '#modules/stock/stock.types.js';
 
 export function toOrderItems(
   orderId: string,

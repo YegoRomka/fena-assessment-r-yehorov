@@ -4,30 +4,18 @@ import { COUNTRY_CURRENCY, ErrorCode } from '@orders/shared';
 import { Brackets, Repository, type SelectQueryBuilder } from 'typeorm';
 
 import { ORDER_CURRENCIES } from '#common/constants/order-currencies.js';
+import { PRICE_FIELD_BY_CURRENCY } from '#common/constants/price-field-by-currency.js';
 import type { Customer } from '#common/entities/customer.entity.js';
 import { Product } from '#common/entities/product.entity.js';
 import { DomainError } from '#common/errors/domain-error.js';
 import { calculateAvailableQuantity } from '#common/helpers/available-quantity.js';
 import { calculatePriceWithVatMinor } from '#common/helpers/money.js';
 import { getCurrentVatRate } from '#common/helpers/vat-rate.js';
-import type { DeliveryCountry } from '#common/types/delivery-country.js';
 import type { OrderCurrency } from '#common/types/order-currency.js';
 
+import { MAX_SEARCH_TOKENS } from './products.constants.js';
 import type { ProductCatalogueQuery, ProductList, ProductListQuery, ProductView } from './products.dto.js';
-
-const PRICE_FIELD_BY_CURRENCY: Record<OrderCurrency, 'gbpMinor' | 'eurMinor'> = { GBP: 'gbpMinor', EUR: 'eurMinor' };
-const MAX_SEARCH_TOKENS = 10;
-
-interface CatalogueContext {
-  country: DeliveryCountry;
-  primaryCurrency: OrderCurrency;
-  currencies: OrderCurrency[];
-  vatRatePercentage: number;
-}
-
-interface CategoryRow {
-  category: string;
-}
+import type { CatalogueContext, CategoryRow } from './products.types.js';
 
 @Injectable()
 export class ProductsService {

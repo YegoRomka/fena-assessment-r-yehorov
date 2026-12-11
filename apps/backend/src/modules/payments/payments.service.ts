@@ -17,17 +17,15 @@ import {
   toCreatePaymentInput,
   translateProviderErrors,
 } from './helpers/provider-calls.js';
-import { PaymentEventsService, type AppliedPayment } from './payment-events.service.js';
+import { PaymentEventsService } from './payment-events.service.js';
+import type { AppliedPayment } from './payment-events.types.js';
 import { PAYMENT_FIRST_CHECK_DELAY_SECONDS } from './payments.constants.js';
 import type { CreateOrderPaymentBody, PaymentCheckout } from './payments.dto.js';
+import type { InsertedPaymentRow } from './payments.types.js';
 import { PaymentProviderHealth } from './providers/payment-provider-health.js';
 import { PaymentProviderRegistry } from './providers/payment-provider-registry.js';
 import { PaymentProviderUnavailableError } from './providers/payment-provider.errors.js';
 import type { PaymentProvider, ProviderPayment } from './providers/payment-provider.js';
-
-interface InsertedPaymentRow {
-  id: string;
-}
 
 @Injectable()
 export class PaymentsService {

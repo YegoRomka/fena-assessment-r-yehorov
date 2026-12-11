@@ -6,26 +6,16 @@ import { PaymentProviderEvent } from '#common/entities/payment-provider-event.en
 import { Payment } from '#common/entities/payment.entity.js';
 import { DomainError } from '#common/errors/domain-error.js';
 import { getDatabaseNow } from '#common/helpers/database-now.js';
-import type { RefundReason } from '#common/types/refund-reason.js';
-import { OrderPaymentsService, type LockedOrder } from '#modules/orders/order-payments.service.js';
+import { OrderPaymentsService } from '#modules/orders/order-payments.service.js';
+import type { LockedOrder } from '#modules/orders/order-payments.types.js';
 
 import { findPaymentByMerchantReference, findRefundByMerchantReference } from './helpers/payment-queries.js';
 import { insertPendingRefund } from './helpers/refund-requests.js';
+import { REFUND_REASON_BY_ORDER_STATUS } from './payment-events.constants.js';
+import type { AppliedPayment, ReceivedWebhook } from './payment-events.types.js';
 import { PaymentProviderRegistry } from './providers/payment-provider-registry.js';
-import type { ProviderEvent, ProviderPayment, WebhookRequest } from './providers/payment-provider.js';
+import type { ProviderEvent, ProviderPayment } from './providers/payment-provider.js';
 import { RefundsService } from './refunds.service.js';
-
-export interface ReceivedWebhook {
-  rawBody: Buffer | undefined;
-  headers: WebhookRequest['headers'];
-}
-
-export type AppliedPayment = Pick<Payment, 'id' | 'status'>;
-
-const REFUND_REASON_BY_ORDER_STATUS: Partial<Record<OrderStatus, RefundReason>> = {
-  [OrderStatus.Expired]: 'order_expired',
-  [OrderStatus.Canceled]: 'order_canceled',
-};
 
 @Injectable()
 export class PaymentEventsService {

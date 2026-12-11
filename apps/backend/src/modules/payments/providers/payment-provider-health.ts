@@ -1,14 +1,9 @@
 import { Injectable, Logger } from '@nestjs/common';
 
+import { HEALTH_CACHE_TTL_MS } from './payment-provider-health.constants.js';
+import type { HealthEntry } from './payment-provider-health.types.js';
 import { PaymentProviderRegistry } from './payment-provider-registry.js';
 import type { PaymentProvider } from './payment-provider.js';
-
-const HEALTH_CACHE_TTL_MS = 10_000;
-
-interface HealthEntry {
-  checkedAt: number;
-  check: Promise<boolean>;
-}
 
 @Injectable()
 export class PaymentProviderHealth {

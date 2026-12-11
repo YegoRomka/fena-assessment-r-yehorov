@@ -12,15 +12,11 @@ import { parseBigint } from '#db/transformers/bigint.transformer.js';
 import { MessagesService } from '#modules/messages/messages.service.js';
 import { buildOrderExpiredMessage } from '#modules/orders/helpers/order-messages.js';
 import { OrderPaymentsService } from '#modules/orders/order-payments.service.js';
-import { StockService, type StockReservationLine } from '#modules/stock/stock.service.js';
+import { StockService } from '#modules/stock/stock.service.js';
+import type { StockReservationLine } from '#modules/stock/stock.types.js';
 
 import { ORDER_EXPIRY_BATCH_SIZE, ORDER_EXPIRY_POLL_INTERVAL_MS } from './order-expiry.constants.js';
-
-interface ExpiredOrderRow {
-  id: string;
-  customer_id: string;
-  number: string;
-}
+import type { ExpiredOrderRow } from './order-expiry.types.js';
 
 @Injectable()
 export class OrderExpiryJob extends PollingJob {

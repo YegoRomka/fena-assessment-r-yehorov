@@ -3,32 +3,11 @@ import { formatMinor, OrderStatus, PaymentStatus, RefundStatus } from '@orders/s
 
 import { escapeHtml } from '#common/helpers/escape-html.js';
 import type { OrderCurrency } from '#common/types/order-currency.js';
-import type { MessageRequest } from '#modules/messages/messages.service.js';
+import type { MessageRequest } from '#modules/messages/messages.types.js';
+import { MAIL_STYLE, MAIL_TIME_ZONE } from '#modules/orders/orders.constants.js';
+import type { MailColumn, OrderReference } from '#modules/orders/orders.types.js';
 
 import type { OrderDetails, PaymentView } from '../orders.dto.js';
-
-const MAIL_TIME_ZONE = 'Europe/London';
-
-const MAIL_STYLE = {
-  table: 'width:100%;border-collapse:collapse;margin:16px 0;font-size:14px',
-  headCell: 'padding:8px 10px;border-bottom:2px solid #dbe0d6;background:#f0f1ea;font-weight:bold',
-  cell: 'padding:8px 10px;border-bottom:1px solid #dbe0d6',
-  totalCell: 'padding:10px;border-top:2px solid #dbe0d6;font-weight:bold',
-  infoLabel: 'padding:4px 16px 4px 0;color:#505d53;white-space:nowrap;vertical-align:top',
-  infoValue: 'padding:4px 0',
-  heading: 'margin:24px 0 0;font-size:16px',
-  reference: 'margin:24px 0 0;color:#505d53;font-size:12px',
-} as const;
-
-export interface OrderReference {
-  id: string;
-  number: number;
-}
-
-interface MailColumn {
-  label: string;
-  numeric?: boolean;
-}
 
 const dateFormat = new Intl.DateTimeFormat('en-GB', {
   day: 'numeric',

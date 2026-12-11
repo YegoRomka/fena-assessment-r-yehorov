@@ -14,28 +14,17 @@ import {
   buildOrderPaidMessage,
   buildOrderRefundedMessage,
   buildPaymentRefundedMessage,
-  type OrderReference,
 } from './helpers/order-messages.js';
-import { getOrderWithItemsQuery, selectWithinPaymentWindow, type PaymentWindowRow } from './helpers/order-queries.js';
+import { getOrderWithItemsQuery, selectWithinPaymentWindow } from './helpers/order-queries.js';
+import type {
+  LockedOrder,
+  OrderWithPendingPayment,
+  PayableOrder,
+  RefundedAmount,
+  RefundedPayment,
+} from './order-payments.types.js';
 import type { PaymentView } from './orders.dto.js';
-
-export interface LockedOrder {
-  id: string;
-  status: OrderStatus;
-}
-
-export interface PayableOrder extends LockedOrder {
-  currency: Order['currency'];
-  totalMinor: number;
-  withinPaymentWindow: boolean;
-  pendingPayment: Payment | null;
-}
-
-export type RefundedAmount = Pick<Payment, 'amountMinor' | 'currency'>;
-
-export type RefundedPayment = RefundedAmount & Pick<Payment, 'id'>;
-
-type OrderWithPendingPayment = Order & { pendingPayment?: Payment };
+import type { OrderReference, PaymentWindowRow } from './orders.types.js';
 
 export class OrderPaymentsService {
   static async lockOrder(manager: EntityManager, orderId: string, customerId?: string): Promise<LockedOrder> {

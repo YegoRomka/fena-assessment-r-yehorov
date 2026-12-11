@@ -12,10 +12,7 @@ import {
   REFUND_RECONCILIATION_LEASE_SECONDS,
   REFUND_RECONCILIATION_POLL_INTERVAL_MS,
 } from './refund-reconciliation.constants.js';
-
-interface LeasedRefundRow {
-  id: string;
-}
+import type { LeasedRefundRow } from './refund-reconciliation.types.js';
 
 @Injectable()
 export class RefundReconciliationJob extends PollingJob {

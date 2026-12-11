@@ -12,12 +12,7 @@ import {
   MESSAGES_POLL_INTERVAL_MS,
   MESSAGES_RETRY_BASE_DELAY_SECONDS,
 } from './message-sending.constants.js';
-
-interface DispatchSummary {
-  sent: number;
-  retried: number;
-  failed: number;
-}
+import type { DispatchSummary } from './message-sending.types.js';
 
 @Injectable()
 export class MessageSendingJob extends PollingJob {

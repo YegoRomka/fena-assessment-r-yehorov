@@ -1,46 +1,27 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { HttpStatus } from '@nestjs/common';
-import { ErrorCode, PaymentStatus, RefundStatus } from '@orders/shared';
+import { ErrorCode } from '@orders/shared';
 
 import { DomainError } from '#common/errors/domain-error.js';
 import type { MockPaymentProviderConfig } from '#config/payments.js';
 
+import {
+  PAYMENT_STATUS_BY_NAME,
+  REFUND_STATUS_BY_NAME,
+  SIGNATURE_HEADER,
+  SUPPORTED_EVENT_TYPES,
+} from './mock-payment.constants.js';
+import type { JsonObject } from './mock-payment.types.js';
 import { PaymentProviderRejectedError, PaymentProviderUnavailableError } from './payment-provider.errors.js';
 import {
   PaymentProvider,
   type CreatePaymentInput,
   type CreateRefundInput,
   type ProviderEvent,
-  type ProviderEventType,
   type ProviderPayment,
   type ProviderRefund,
   type WebhookRequest,
 } from './payment-provider.js';
-
-type JsonObject = Record<string, unknown>;
-
-const SIGNATURE_HEADER = 'x-mock-signature';
-
-const PAYMENT_STATUS_BY_NAME: Record<string, PaymentStatus> = {
-  pending: PaymentStatus.Pending,
-  succeeded: PaymentStatus.Succeeded,
-  failed: PaymentStatus.Failed,
-  canceled: PaymentStatus.Canceled,
-};
-
-const REFUND_STATUS_BY_NAME: Record<string, RefundStatus> = {
-  pending: RefundStatus.Pending,
-  succeeded: RefundStatus.Succeeded,
-  failed: RefundStatus.Failed,
-};
-
-const SUPPORTED_EVENT_TYPES: readonly ProviderEventType[] = [
-  'payment.succeeded',
-  'payment.failed',
-  'payment.canceled',
-  'refund.succeeded',
-  'refund.failed',
-];
 
 function isJsonObject(value: unknown): value is JsonObject {
   return typeof value === 'object' && value !== null && !Array.isArray(value);

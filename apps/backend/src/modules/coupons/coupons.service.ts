@@ -8,18 +8,7 @@ import { DomainError } from '#common/errors/domain-error.js';
 import { trimEnd } from '#db/transformers/trim-end.transformer.js';
 
 import type { AvailableCoupon } from './coupons.dto.js';
-
-export interface RedeemedCoupon {
-  code: string;
-  discountPercentage: number;
-  category: string | null;
-}
-
-interface RedeemedCouponRow {
-  code: string;
-  discount_percentage: number;
-  category: string | null;
-}
+import type { RedeemedCoupon, RedeemedCouponRow } from './coupons.types.js';
 
 @Injectable()
 export class CouponsService {

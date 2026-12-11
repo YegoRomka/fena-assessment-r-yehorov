@@ -83,7 +83,7 @@ Integration tests run against real PostgreSQL. Scenarios and what each proves: [
 - **Independent messages module** with retries in its own worker ([ADR 0006](docs/decisions/0006-notifications.md)).
 - **Idempotency.** Payment creation is idempotent. Order creation is not; a duplicate order is an accepted risk ([ADR 0007](docs/decisions/0007-api-idempotency.md)).
 
-Business assumptions: [docs/assumptions.md](docs/assumptions.md). Order lifecycle: [docs/order-flow.md](docs/order-flow.md).
+Business assumptions: [docs/assumptions.md](docs/assumptions.md). Order lifecycle: [docs/order-flow.md](docs/order-flow.md). Module boundaries, data flows and splitting into services: [docs/architecture.md](docs/architecture.md).
 
 ## Architecture
 

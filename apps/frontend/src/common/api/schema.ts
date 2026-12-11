@@ -1514,7 +1514,7 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponseDto'];
         };
       };
-      /** @description ORDER_NOT_PAYABLE */
+      /** @description ORDER_NOT_PAYABLE; details.reason: invalid_status (the order is not new), payment_window_closed (the order is new, but its 10 minutes have passed), payment_in_progress (another provider has a payment in progress, named in details.provider; cancel it first) */
       409: {
         headers: {
           [name: string]: unknown;
@@ -1523,7 +1523,7 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponseDto'];
         };
       };
-      /** @description PAYMENT_PROVIDER_UNAVAILABLE; repeat the request */
+      /** @description PAYMENT_PROVIDER_UNAVAILABLE; the provider did not answer, nothing was recorded; retry or choose another provider */
       503: {
         headers: {
           [name: string]: unknown;

@@ -24,10 +24,17 @@ export class PaymentsController {
       'Creates a payment, or continues the one in progress: a repeated request returns the same payment. ' +
       'An order with a zero total is paid at once, without a provider',
   })
-  @ApiConflictResponse({ type: ErrorResponseDto, description: 'ORDER_NOT_PAYABLE' })
+  @ApiConflictResponse({
+    type: ErrorResponseDto,
+    description:
+      'ORDER_NOT_PAYABLE; details.reason: invalid_status (the order is not new), ' +
+      'payment_window_closed (the order is new, but its 10 minutes have passed), ' +
+      'payment_in_progress (another provider has a payment in progress, named in details.provider; cancel it first)',
+  })
   @ApiServiceUnavailableResponse({
     type: ErrorResponseDto,
-    description: 'PAYMENT_PROVIDER_UNAVAILABLE; repeat the request',
+    description:
+      'PAYMENT_PROVIDER_UNAVAILABLE; the provider did not answer, nothing was recorded; retry or choose another provider',
   })
   createOrderPayment(
     @CurrentCustomer() customer: Customer,

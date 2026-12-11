@@ -20,10 +20,6 @@ Setup instructions in the README, architecture diagram (implemented, simulated, 
 
 `completedOrdersCount` and `abandonedOrdersCount` are computed from orders (assumptions, Data model), but nothing computes or returns them; `GET /customers/me` could return them.
 
-### Swagger responses
-
-Document the new rejection reasons of `POST /orders/:orderId/payments/create`: `ORDER_NOT_PAYABLE` with `payment_in_progress` for another provider.
-
 ### Configuration at startup
 
 Mock provider keys and webhook secrets have hardcoded defaults. Validate required variables at startup and describe it under production readiness.

@@ -46,6 +46,7 @@ export function OrderActions({
       {canCancelPayment && (
         <Button
           variant="outline"
+          size="lg"
           isPending={isCancelingPayment}
           isDisabled={isBusy}
           onPress={onCancelPayment}
@@ -54,24 +55,11 @@ export function OrderActions({
           {t('order.actions.cancelPayment')}
         </Button>
       )}
-      {canCancelOrder && (
-        <ConfirmDialog
-          triggerLabel={t('order.actions.cancelOrder')}
-          triggerVariant="outline"
-          title={t('order.actions.cancelOrderTitle')}
-          description={t('order.actions.cancelOrderDescription')}
-          confirmLabel={t('order.actions.cancelOrderConfirm')}
-          cancelLabel={t('order.actions.keep')}
-          isPending={isCancelingOrder}
-          isDisabled={isBusy}
-          onConfirm={onCancelOrder}
-          className={styles.destructiveButton()}
-        />
-      )}
       {canRefund && (
         <ConfirmDialog
           triggerLabel={t('order.actions.refund')}
           triggerVariant="outline"
+          triggerSize="lg"
           title={t('order.actions.refundTitle')}
           description={t('order.actions.refundDescription')}
           confirmLabel={t('order.actions.refundConfirm')}
@@ -86,6 +74,7 @@ export function OrderActions({
       <div className={styles.secondary()}>
         <Button
           variant="outline"
+          size="lg"
           isPending={isSendingStatement}
           isDisabled={isBusy}
           onPress={onSendStatement}
@@ -97,6 +86,21 @@ export function OrderActions({
           <p role="status" className={styles.note()}>
             {t('order.actions.statementSent')}
           </p>
+        )}
+        {canCancelOrder && (
+          <ConfirmDialog
+            triggerLabel={t('order.actions.cancelOrder')}
+            triggerVariant="danger"
+            triggerSize="lg"
+            title={t('order.actions.cancelOrderTitle')}
+            description={t('order.actions.cancelOrderDescription')}
+            confirmLabel={t('order.actions.cancelOrderConfirm')}
+            cancelLabel={t('order.actions.keep')}
+            isPending={isCancelingOrder}
+            isDisabled={isBusy}
+            onConfirm={onCancelOrder}
+            className={styles.button()}
+          />
         )}
       </div>
       {errorCode && (

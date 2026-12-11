@@ -37,7 +37,7 @@ export function useOrderData(email: string | null, orderId: string) {
   return useQuery({
     queryKey: ordersQueryKeys.detail(email ?? '', orderId),
     queryFn: email ? () => getOrder(email, orderId) : skipToken,
-    refetchInterval: (query) => toOrderPollInterval(query.state.data),
+    refetchInterval: (query) => toOrderPollInterval(query.state.data, Date.now()),
   });
 }
 

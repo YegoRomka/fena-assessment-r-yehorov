@@ -7,6 +7,7 @@ import { ConfirmDialogContent } from './confirm-dialog-content.tsx';
 interface ConfirmDialogProps {
   triggerLabel: string;
   triggerVariant?: ButtonProps['variant'];
+  triggerSize?: ButtonProps['size'];
   title: string;
   description: string;
   confirmLabel: string;
@@ -20,6 +21,7 @@ interface ConfirmDialogProps {
 export function ConfirmDialog({
   triggerLabel,
   triggerVariant = 'secondary',
+  triggerSize,
   isPending,
   isDisabled,
   className,
@@ -27,7 +29,13 @@ export function ConfirmDialog({
 }: ConfirmDialogProps) {
   return (
     <AlertDialog>
-      <Button variant={triggerVariant} isPending={isPending} isDisabled={isDisabled} className={className}>
+      <Button
+        variant={triggerVariant}
+        size={triggerSize}
+        isPending={isPending}
+        isDisabled={isDisabled}
+        className={className}
+      >
         {triggerLabel}
       </Button>
       <AlertDialog.Backdrop>

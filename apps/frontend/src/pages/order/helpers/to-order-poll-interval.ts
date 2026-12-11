@@ -5,7 +5,7 @@ import type { OrderDetails } from '#common/api/api-types.ts';
 import { NEW_ORDER_POLL_MS, PENDING_POLL_MS } from '../order.constants.ts';
 import { hasPendingRefund } from './has-pending-refund.ts';
 
-export function toOrderPollInterval(order: OrderDetails | undefined): number | false {
+export function toOrderPollInterval(order: OrderDetails | undefined, now: number): number | false {
   if (!order) {
     return false;
   }
@@ -14,5 +14,11 @@ export function toOrderPollInterval(order: OrderDetails | undefined): number | f
     return PENDING_POLL_MS;
   }
 
-  return order.status === OrderStatus.New ? NEW_ORDER_POLL_MS : false;
+  if (order.status !== OrderStatus.New) {
+    return false;
+  }
+
+  const msLeft = order.expiresAt ? new Date(order.expiresAt).getTime() - now : NEW_ORDER_POLL_MS;
+
+  return Math.min(NEW_ORDER_POLL_MS, Math.max(msLeft, PENDING_POLL_MS));
 }

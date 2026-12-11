@@ -9,6 +9,7 @@ import { toOrderTotalsView } from '#modules/orders/helpers/to-order-totals-view.
 import { toPaymentProviderKey } from '#modules/payments/helpers/to-payment-provider-key.ts';
 
 import { hasPendingRefund } from './helpers/has-pending-refund.ts';
+import { isPaymentWindowOver } from './helpers/is-payment-window-over.ts';
 import { toCouponLineView } from './helpers/to-coupon-line-view.ts';
 import { toOrderHeaderView } from './helpers/to-order-header-view.ts';
 import { toOrderItemLineViews } from './helpers/to-order-item-line-views.ts';
@@ -48,6 +49,7 @@ export function useOrderPage() {
   const details = order.data;
   const pendingPayment = details?.payments.find((payment) => payment.status === PaymentStatus.Pending);
   const isRefundPending = details ? hasPendingRefund(details) : false;
+  const isWindowOver = details ? isPaymentWindowOver(details, now) : false;
 
   const resetActions = () => {
     actionMutations.forEach((mutation) => mutation.reset());
@@ -98,7 +100,7 @@ export function useOrderPage() {
   };
 
   const actions: OrderActionsState = {
-    payOptions: (details?.paymentProviders ?? []).map((provider) => ({
+    payOptions: (isWindowOver ? [] : (details?.paymentProviders ?? [])).map((provider) => ({
       provider,
       providerKey: toPaymentProviderKey(provider),
       isPending: createPayment.isPending && createPayment.variables === provider,
@@ -106,7 +108,7 @@ export function useOrderPage() {
     })),
     canCancelPayment: details?.status === OrderStatus.New && pendingPayment !== undefined,
     isCancelingPayment: cancelPayment.isPending,
-    canCancelOrder: details ? canTransition(details.status, OrderStatus.Canceled) : false,
+    canCancelOrder: details ? canTransition(details.status, OrderStatus.Canceled) && !isWindowOver : false,
     isCancelingOrder: cancelOrder.isPending,
     canRefund: details ? canTransition(details.status, OrderStatus.Refunded) && !isRefundPending : false,
     isRefunding: createRefund.isPending,

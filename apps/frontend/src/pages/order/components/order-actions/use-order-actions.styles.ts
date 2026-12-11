@@ -5,7 +5,7 @@ export const useStyles = tv({
     root: 'flex flex-col gap-3',
     button: 'w-full',
     outlineButton:
-      'w-full [--button-bg-hover:var(--surface)] [--button-bg-pressed:var(--surface-tertiary)] [--button-bg:var(--surface)] hover:border-[var(--field-border-hover)]',
+      'w-full [--button-bg-hover:var(--surface-tertiary)] [--button-bg-pressed:var(--surface-tertiary)] [--button-bg:var(--surface)]',
     destructiveButton:
       'w-full border-danger [--button-bg-hover:var(--danger-soft)] [--button-bg-pressed:var(--danger-soft)] [--button-bg:var(--surface)] [--button-fg:var(--danger)]',
     secondary: 'mt-2 flex flex-col gap-3 border-t border-border pt-5',

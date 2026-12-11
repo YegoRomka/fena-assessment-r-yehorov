@@ -4,6 +4,7 @@ import { useBasketItemCount } from '#modules/basket/basket.store.ts';
 import { useCustomerSessionStore } from '#modules/customers/customers.store.ts';
 
 import { toOrderCardView } from './helpers/to-order-card-view.ts';
+import { toOrderGroups } from './helpers/to-order-groups.ts';
 import { toOrdersPageStatus } from './helpers/to-orders-page-status.ts';
 import { EXPIRY_TICK_MS, SKELETON_COUNT } from './orders.constants.ts';
 import type { OrdersErrorState } from './orders.types.ts';
@@ -13,7 +14,8 @@ export function useOrdersPage() {
   const email = useCustomerSessionStore((state) => state.email);
   const orders = useOrderListData(email);
   const basketItemCount = useBasketItemCount();
-  const hasNewOrders = orders.data?.some((order) => order.expiresAt !== null) ?? false;
+  const { newOrders, pastOrders } = toOrderGroups(orders.data ?? []);
+  const hasNewOrders = newOrders.length > 0;
   const now = useNow(EXPIRY_TICK_MS, hasNewOrders);
 
   const handleRetry = () => {
@@ -23,8 +25,12 @@ export function useOrdersPage() {
   const error: OrdersErrorState = { errorCode: toErrorCode(orders.error), onRetry: handleRetry };
 
   return {
-    status: toOrdersPageStatus(orders.isPending, orders.isError, orders.data?.length ?? 0),
-    orders: (orders.data ?? []).map((order) => toOrderCardView(order, now)),
+    status: toOrdersPageStatus(orders.isPending, orders.isError),
+    newOrders: newOrders.map((order) => toOrderCardView(order, now)),
+    pastOrders: pastOrders.map((order) => toOrderCardView(order, now)),
+    hasNewOrders,
+    hasPastOrders: pastOrders.length > 0,
+    showBasketPlaceholder: !hasNewOrders && basketItemCount > 0,
     skeletonCount: SKELETON_COUNT,
     basketItemCount,
     error,

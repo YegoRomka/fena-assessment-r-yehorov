@@ -5,8 +5,8 @@ import { PATHS } from '#common/routing/paths.ts';
 import { Button } from '#ui/button/button.ts';
 import { MessagePanel } from '#ui/message-panel/message-panel.tsx';
 
-import { OrderCard } from './components/order-card/order-card.tsx';
 import { OrderListSkeleton } from './components/order-list-skeleton/order-list-skeleton.tsx';
+import { OrderList } from './components/order-list/order-list.tsx';
 import { useStyles } from './use-orders-page.styles.ts';
 import { useOrdersPage } from './use-orders-page.ts';
 
@@ -18,17 +18,6 @@ export function OrdersPage() {
   return (
     <div className={styles.root()}>
       <h1 className={styles.title()}>{t('orders.title')}</h1>
-      {page.basketItemCount > 0 && (
-        <MessagePanel
-          title={t('orders.basketReminder.title', { count: page.basketItemCount })}
-          description={t('orders.basketReminder.description')}
-          action={
-            <Link to={PATHS.basket} className={styles.primaryLink()}>
-              {t('orders.basketReminder.link')}
-            </Link>
-          }
-        />
-      )}
       {page.status === 'loading' && <OrderListSkeleton count={page.skeletonCount} />}
       {page.status === 'error' && (
         <MessagePanel
@@ -42,23 +31,41 @@ export function OrdersPage() {
           }
         />
       )}
-      {page.status === 'empty' && (
-        <MessagePanel
-          title={t('orders.empty.title')}
-          description={t('orders.empty.description')}
-          action={
-            <Link to={PATHS.shop} className={styles.primaryLink()}>
-              {t('orders.empty.shop')}
-            </Link>
-          }
-        />
+      {page.status === 'ready' && page.hasNewOrders && (
+        <section className={styles.section()}>
+          <h2 className={styles.sectionTitle()}>{t('orders.newOrders')}</h2>
+          <OrderList orders={page.newOrders} />
+        </section>
       )}
-      {page.status === 'ready' && (
-        <ul className={styles.list()}>
-          {page.orders.map((order) => (
-            <OrderCard key={order.id} order={order} />
-          ))}
-        </ul>
+      {page.status === 'ready' && !page.hasNewOrders && (
+        <div className={styles.placeholders()}>
+          {page.showBasketPlaceholder && (
+            <MessagePanel
+              title={t('orders.basketPlaceholder.title', { count: page.basketItemCount })}
+              description={t('orders.basketPlaceholder.description')}
+              action={
+                <Link to={PATHS.basket} className={styles.primaryLink()}>
+                  {t('orders.basketPlaceholder.link')}
+                </Link>
+              }
+            />
+          )}
+          <MessagePanel
+            title={t('orders.shopPlaceholder.title')}
+            description={t('orders.shopPlaceholder.description')}
+            action={
+              <Link to={PATHS.shop} className={styles.primaryLink()}>
+                {t('orders.shopPlaceholder.link')}
+              </Link>
+            }
+          />
+        </div>
+      )}
+      {page.status === 'ready' && page.hasPastOrders && (
+        <section className={styles.section()}>
+          <h2 className={styles.sectionTitle()}>{t('orders.history')}</h2>
+          <OrderList orders={page.pastOrders} />
+        </section>
       )}
     </div>
   );

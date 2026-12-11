@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { formatMinor, formatOrderNumber, OrderStatus, PaymentStatus, RefundStatus } from '@orders/shared';
+import { formatMinor, OrderStatus, PaymentStatus, RefundStatus } from '@orders/shared';
 
 import { escapeHtml } from '#common/helpers/escape-html.js';
 import type { OrderCurrency } from '#common/types/order-currency.js';
@@ -148,7 +148,7 @@ function renderOrderCoupon(order: OrderDetails): string {
 
 function renderOrderInfo(order: OrderDetails): string {
   const rows: [string, string][] = [
-    ['Order number', formatOrderNumber(order.number)],
+    ['Order number', String(order.number)],
     ['Order ID', order.id],
     ['Status', OrderStatus[order.status]],
     ['Created', formatMailDate(order.createdAt)],
@@ -205,7 +205,7 @@ function renderOrder(order: OrderDetails): string {
 }
 
 export function buildOrderCreatedMessage(recipient: string, order: OrderDetails): MessageRequest {
-  const orderNumber = formatOrderNumber(order.number);
+  const orderNumber = String(order.number);
   const payBefore = order.expiresAt ? ` Please pay before ${formatMailDate(order.expiresAt)}.` : '';
 
   return {
@@ -217,7 +217,7 @@ export function buildOrderCreatedMessage(recipient: string, order: OrderDetails)
 }
 
 export function buildOrderCanceledMessage(recipient: string, order: OrderReference): MessageRequest {
-  const orderNumber = formatOrderNumber(order.number);
+  const orderNumber = String(order.number);
 
   return {
     recipient,
@@ -228,7 +228,7 @@ export function buildOrderCanceledMessage(recipient: string, order: OrderReferen
 }
 
 export function buildOrderExpiredMessage(recipient: string, order: OrderReference): MessageRequest {
-  const orderNumber = formatOrderNumber(order.number);
+  const orderNumber = String(order.number);
 
   return {
     recipient,
@@ -244,7 +244,7 @@ export function buildOrderRefundedMessage(
   refundedMinor: number,
   currency: OrderCurrency,
 ): MessageRequest {
-  const orderNumber = formatOrderNumber(order.number);
+  const orderNumber = String(order.number);
 
   return {
     recipient,
@@ -263,7 +263,7 @@ export function buildPaymentRefundedMessage(
   refundedMinor: number,
   currency: OrderCurrency,
 ): MessageRequest {
-  const orderNumber = formatOrderNumber(order.number);
+  const orderNumber = String(order.number);
 
   return {
     recipient,
@@ -276,7 +276,7 @@ export function buildPaymentRefundedMessage(
 }
 
 export function buildOrderPaidMessage(recipient: string, order: OrderDetails): MessageRequest {
-  const orderNumber = formatOrderNumber(order.number);
+  const orderNumber = String(order.number);
 
   return {
     recipient,
@@ -287,7 +287,7 @@ export function buildOrderPaidMessage(recipient: string, order: OrderDetails): M
 }
 
 export function buildOrderStatementMessage(recipient: string, order: OrderDetails): MessageRequest {
-  const orderNumber = formatOrderNumber(order.number);
+  const orderNumber = String(order.number);
 
   return {
     recipient,

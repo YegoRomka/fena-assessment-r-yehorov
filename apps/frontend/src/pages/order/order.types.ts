@@ -13,6 +13,7 @@ export type OrderPageStatus = 'loading' | 'not-found' | 'error' | 'ready';
 
 export interface OrderHeaderView {
   number: string;
+  numberValue: string;
   status: OrderStatus;
   createdAt: string;
   countdown: string | null;

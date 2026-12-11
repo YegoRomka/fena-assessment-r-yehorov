@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
 import { OrderStatusBadge } from '#modules/orders/components/order-status-badge/order-status-badge.tsx';
+import { CopyButton } from '#ui/copy-button/copy-button.tsx';
 
 import type { OrderCardView } from '../../orders.types.ts';
 import { useStyles } from './use-order-card.styles.ts';
@@ -17,9 +18,22 @@ export function OrderCard({ order }: OrderCardProps) {
   return (
     <li className={styles.root()}>
       <div className={styles.header()}>
-        <Link to={order.path} className={styles.link()}>
-          {t('orders.number', { number: order.number })}
-        </Link>
+        <div className={styles.numberRow()}>
+          <Link
+            to={order.path}
+            aria-label={t('orders.number', { number: order.numberValue })}
+            className={styles.link()}
+          >
+            {t('orders.numberLabel')}
+          </Link>
+          <CopyButton
+            value={order.numberValue}
+            label={t('orders.copyNumber', { number: order.numberValue })}
+            copiedLabel={t('orders.copied')}
+          >
+            {order.number}
+          </CopyButton>
+        </div>
         <OrderStatusBadge status={order.status} />
       </div>
       <p className={styles.date()}>{order.createdAt}</p>

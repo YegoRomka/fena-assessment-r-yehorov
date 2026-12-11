@@ -12,6 +12,7 @@ export function toOrderCardView(order: OrderSummary, now: number): OrderCardView
   return {
     id: order.id,
     number: formatOrderNumber(order.number),
+    numberValue: String(order.number),
     path: toOrderPath(order.id),
     createdAt: formatDateTime(order.createdAt),
     status: order.status,

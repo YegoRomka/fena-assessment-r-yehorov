@@ -103,17 +103,22 @@
   },
   "orders": {
     "title": "Orders",
+    "numberLabel": "Order №",
     "number": "Order {{number}}",
+    "copyNumber": "Copy order number {{number}}",
+    "copied": "Order number copied",
     "minutesLeft_one": "{{count}} minute left to pay",
     "minutesLeft_other": "{{count}} minutes left to pay",
     "error": "Orders could not be loaded",
     "retry": "Try again",
-    "empty": {
-      "title": "No orders yet",
-      "description": "Orders you place will appear here.",
-      "shop": "Go to the shop"
+    "newOrders": "Awaiting payment",
+    "history": "Order history",
+    "shopPlaceholder": {
+      "title": "No orders awaiting payment",
+      "description": "Find something you like in the shop and place an order.",
+      "link": "Go to the shop"
     },
-    "basketReminder": {
+    "basketPlaceholder": {
       "title_one": "You have {{count}} item in your basket",
       "title_other": "You have {{count}} items in your basket",
       "description": "Place the order to pay for it.",
@@ -157,7 +162,6 @@
   },
   "order": {
     "back": "All orders",
-    "title": "Order {{number}}",
     "createdAt": "Placed on {{date}}",
     "countdown": "Pay within {{time}}, or the order expires.",
     "notFound": {

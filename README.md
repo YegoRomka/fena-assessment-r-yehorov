@@ -23,19 +23,7 @@ pnpm start
 
 `pnpm start` sets up the database, builds the backend and the mocks, and runs every process in one terminal: the API, the worker, both payment mocks, the mail mock and the frontend. Ctrl+C stops all of them.
 
-Or run the whole stack in containers:
-
-```bash
-docker compose up --build --detach --wait
-docker compose down
-```
-
-| Mode           | Frontend              | API                       |
-| -------------- | --------------------- | ------------------------- |
-| `pnpm start`   | http://localhost:5173 | http://localhost:3000/api |
-| Docker Compose | http://localhost:8080 | http://localhost:3000/api |
-
-Swagger UI is at `/api/docs`. Ports and URLs come from `.env`.
+Frontend: http://localhost:5173. API: http://localhost:3000/api. Swagger UI is at `/api/docs`. Ports and URLs come from `.env`.
 
 The customer is identified by the `X-Customer-Email` header. There is no authentication.
 
@@ -52,20 +40,12 @@ Run each process separately, with rebuild on change:
 | `pnpm dev:payment-provider` | Mock `mock_a` on http://localhost:4000 (`mock_b`: `pnpm dev:payment-provider mock_b`, port 4001) |
 | `pnpm dev:mail-provider`    | Mock mail provider on http://localhost:4100                                                      |
 
-`dev:backend` and `dev:worker` compile to the same `dist`; starting either rebuilds it for both. The API cannot run both natively and in Compose at once, because both use port 3000.
+`dev:backend` and `dev:worker` compile to the same `dist`; starting either rebuilds it for both.
 
 ## Database
 
 - `pnpm db:setup`: start PostgreSQL, apply migrations, load seed data. Safe to run again.
 - `pnpm db:migrate`, `pnpm db:revert`, `pnpm db:seed`, `pnpm db:down`.
-
-## Docker
-
-- `pnpm docker:build` builds three images: `orders-api`, `orders-worker`, `orders-frontend`.
-- The API and the worker come from one Dockerfile (`apps/backend/Dockerfile`) and contain production dependencies only. They take their configuration from the environment, not from `.env`.
-- The frontend is served by nginx, which proxies `/api` to `API_URL`.
-- `docker-compose.yml` runs PostgreSQL, `migrate` (migrations and seed, then exits), the API (healthy on `/api/health/ready`), the worker and the frontend. Backend services read `.env` when it exists; Compose overrides `DATABASE_URL`, the mock URLs (`host.docker.internal`) and `FRONTEND_URL`.
-- Inside a container, `localhost` is the container itself. Use addresses reachable from it.
 
 ## Configuration
 
@@ -130,7 +110,16 @@ flowchart LR
 - No authentication; customers are identified by the email header.
 - Payment and mail providers are mocks; no real payments or emails are sent.
 - No partial refunds.
-- Not production-ready yet: real providers, authentication, monitoring, backups and a personal-data policy are still missing.
+
+## Next steps to production
+
+- **Real integrations.** Replace the payment and mail mocks with real providers; cover their adapters with contract tests and a sandbox smoke test ([docs/tests.md](docs/tests.md)).
+- **Build and deploy.** Container images for the API, the worker and the frontend; a CI pipeline with build, lint and tests; migrations as a release step; secrets from a secret store.
+- **Infrastructure.** As in the diagram above: several API tasks behind a load balancer, worker jobs scaled separately, managed PostgreSQL with backups.
+- **Authentication** in place of the email header, with rate limits on statements and message resends.
+- **Monitoring and alerts:** message queue lag, automatic refunds that need manual handling, payment amount mismatches, a worker heartbeat.
+- **Known risks to close:** messages sent outside the batch transaction, an on-hold status for amount mismatches, stored order amounts, retention of personal data. All are listed in [docs/assumptions.md](docs/assumptions.md).
+- **Confirm with the business** the open assumptions: VAT rates and rounding, coupon rules, the meaning of selling out of stock.
 
 ## AI-assisted development
 

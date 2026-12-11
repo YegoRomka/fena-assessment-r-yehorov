@@ -8,14 +8,14 @@ import { DomainError } from '#common/errors/domain-error.js';
 import { getDatabaseNow } from '#common/helpers/database-now.js';
 import { OrderPaymentsService } from '#modules/orders/order-payments.service.js';
 import type { LockedOrder } from '#modules/orders/order-payments.types.js';
+import { PaymentProviderRegistry } from '#modules/payments/providers/payment-provider-registry.js';
+import type { ProviderEvent, ProviderPayment } from '#modules/payments/providers/payment-provider.js';
+import { insertPendingRefund } from '#modules/payments/refunds/helpers/refund-requests.js';
+import { RefundsService } from '#modules/payments/refunds/refunds.service.js';
 
 import { findPaymentByMerchantReference, findRefundByMerchantReference } from './helpers/payment-queries.js';
-import { insertPendingRefund } from './helpers/refund-requests.js';
 import { REFUND_REASON_BY_ORDER_STATUS } from './payment-events.constants.js';
 import type { AppliedPayment, ReceivedWebhook } from './payment-events.types.js';
-import { PaymentProviderRegistry } from './providers/payment-provider-registry.js';
-import type { ProviderEvent, ProviderPayment } from './providers/payment-provider.js';
-import { RefundsService } from './refunds.service.js';
 
 @Injectable()
 export class PaymentEventsService {

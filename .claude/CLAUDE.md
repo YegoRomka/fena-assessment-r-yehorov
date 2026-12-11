@@ -13,7 +13,7 @@ Orders module for an e-commerce assessment (UK and Ireland market). Full brief: 
 
 ## Layout
 
-- `apps/backend` — HTTP API (`src/main.ts`) and worker (`src/worker.ts`, separate process: order expiry, messages sending, payment reconciliation). Each job lives in the module it belongs to, in `{module-name}/jobs/{name}.job.ts`, and extends `PollingJob` (`src/common/jobs/polling-job.ts`); `src/modules/worker.module.ts` wires the jobs
+- `apps/backend` — HTTP API (`src/main.ts`) and worker (`src/worker.ts`, separate process: order expiry, messages sending, payment reconciliation). Each job lives in the module it belongs to, in `{module-name}/jobs/{name}.job.ts` (or in the `jobs` folder of its feature folder), and extends `PollingJob` (`src/common/jobs/polling-job.ts`); `src/modules/worker.module.ts` wires the jobs
 - `apps/payment-provider` — mock of an external payment provider (plain `node:http`, in-memory, no shared code with the app)
 - `apps/frontend` — frontend
 - `packages/shared` — order statuses and allowed transitions, API error codes; the only source of truth for them
@@ -22,7 +22,8 @@ Orders module for an e-commerce assessment (UK and Ireland market). Full brief: 
 - `apps/backend/src/common/entities` — TypeORM entities;
 - `apps/backend/src/common/enums`, `apps/backend/src/common/types`, `apps/backend/src/common/constants` — enums, types and constants;
 - `apps/backend/src/modules/{module-name}/{content}.{ext}` — Nest modules; `app.module.ts` is in `src/modules`;
-- Services, jobs, providers and helpers declare no interfaces, types or constant values. They go next to the file, in `{name}.types.ts` and `{name}.constants.ts`, where `{name}` is the file name without its role (`stock.service.ts` → `stock.types.ts`, `order-expiry.job.ts` → `order-expiry.constants.ts`). Those of `helpers` go to `{module-name}.types.ts` and `{module-name}.constants.ts` in the module root. Used by several modules → `src/common/types` or `src/common/constants`. Exceptions: provider contracts (`providers/*-provider.ts`), DTOs, entities, and runtime objects such as a `Logger` or `Intl` formatter;
+- A large module may split into feature folders inside it, one Nest module still (`payments/refunds`, `payments/events`). A feature folder follows the module rules: its own `helpers/`, `jobs/`, `{feature}.types.ts` and `{feature}.constants.ts`. It imports the module root and other feature folders through the alias (`#modules/payments/payments.service.js`);
+- Services, jobs, providers and helpers declare no interfaces, types or constant values. They go next to the file, in `{name}.types.ts` and `{name}.constants.ts`, where `{name}` is the file name without its role (`stock.service.ts` → `stock.types.ts`, `order-expiry.job.ts` → `order-expiry.constants.ts`). Those of `helpers` go to `{module-name}.types.ts` and `{module-name}.constants.ts` in the root of the module or of its feature folder. Used by several modules → `src/common/types` or `src/common/constants`. Exceptions: provider contracts (`providers/*-provider.ts`), DTOs, entities, and runtime objects such as a `Logger` or `Intl` formatter;
 - `seed` — initial data from the assessment;
 - `docs/assumptions.md` — working assumptions;
 - `docs/decisions` — accepted decisions (ADR). Decisions and assumptions state requirements; names, signatures, numbers and code in them are examples, not contracts, unless explicitly marked as decided.

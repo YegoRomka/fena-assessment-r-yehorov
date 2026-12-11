@@ -3,7 +3,7 @@ import type { EntityManager } from 'typeorm';
 
 import { Refund } from '#common/entities/refund.entity.js';
 import type { RefundReason } from '#common/types/refund-reason.js';
-import type { InsertedRefundRow } from '#modules/payments/payments.types.js';
+import type { InsertedRefundRow } from '#modules/payments/refunds/refunds.types.js';
 
 export async function insertPendingRefund(
   manager: EntityManager,

@@ -6,7 +6,7 @@ import type { Customer } from '#common/entities/customer.entity.js';
 import { ErrorResponseDto } from '#common/errors/error-response.dto.js';
 import { ApiCustomerHeader, CurrentCustomer } from '#modules/customers/current-customer.decorator.js';
 
-import { OrderRefund } from './payments.dto.js';
+import { OrderRefund } from './refunds.dto.js';
 import { RefundsService } from './refunds.service.js';
 
 @ApiTags('refunds')

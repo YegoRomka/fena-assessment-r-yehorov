@@ -10,16 +10,19 @@ import { getDatabaseNow } from '#common/helpers/database-now.js';
 import { toRefundView } from '#modules/orders/helpers/order-details.js';
 import { OrderPaymentsService } from '#modules/orders/order-payments.service.js';
 import type { LockedOrder } from '#modules/orders/order-payments.types.js';
+import { PaymentProviderRegistry } from '#modules/payments/providers/payment-provider-registry.js';
+import {
+  PaymentProviderRejectedError,
+  PaymentProviderUnavailableError,
+} from '#modules/payments/providers/payment-provider.errors.js';
 
 import { insertPendingRefund } from './helpers/refund-requests.js';
-import type { OrderRefund } from './payments.dto.js';
-import { PaymentProviderRegistry } from './providers/payment-provider-registry.js';
-import { PaymentProviderRejectedError, PaymentProviderUnavailableError } from './providers/payment-provider.errors.js';
 import {
   AUTOMATIC_REFUND_MAX_ATTEMPTS,
   AUTOMATIC_REFUND_RETRY_DELAY_SECONDS,
   REFUND_PROVIDER_CALL_GRACE_SECONDS,
 } from './refunds.constants.js';
+import type { OrderRefund } from './refunds.dto.js';
 import type { ProviderRefundResult } from './refunds.types.js';
 
 @Injectable()

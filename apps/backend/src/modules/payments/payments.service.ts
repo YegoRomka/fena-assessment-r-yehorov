@@ -10,6 +10,8 @@ import { getDatabaseNow } from '#common/helpers/database-now.js';
 import { OrderPaymentsService } from '#modules/orders/order-payments.service.js';
 import type { PaymentView } from '#modules/orders/orders.dto.js';
 
+import { PaymentEventsService } from './events/payment-events.service.js';
+import type { AppliedPayment } from './events/payment-events.types.js';
 import { getPaymentNotCancelableError, getPaymentNotFoundError } from './helpers/payment-errors.js';
 import {
   cancelPaymentAtProvider,
@@ -17,8 +19,6 @@ import {
   toCreatePaymentInput,
   translateProviderErrors,
 } from './helpers/provider-calls.js';
-import { PaymentEventsService } from './payment-events.service.js';
-import type { AppliedPayment } from './payment-events.types.js';
 import { PAYMENT_FIRST_CHECK_DELAY_SECONDS } from './payments.constants.js';
 import type { CreateOrderPaymentBody, PaymentCheckout } from './payments.dto.js';
 import type { InsertedPaymentRow } from './payments.types.js';

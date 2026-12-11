@@ -9,8 +9,8 @@ import { MessageSendingJob } from './messages/jobs/message-sending.job.js';
 import { MessagesWorkerModule } from './messages/messages-worker.module.js';
 import { OrderExpiryJob } from './orders/jobs/order-expiry.job.js';
 import { PaymentReconciliationJob } from './payments/jobs/payment-reconciliation.job.js';
-import { RefundReconciliationJob } from './payments/jobs/refund-reconciliation.job.js';
 import { PaymentsWorkerModule } from './payments/payments-worker.module.js';
+import { RefundReconciliationJob } from './payments/refunds/jobs/refund-reconciliation.job.js';
 
 interface WorkerJobDefinition {
   job: Type<PollingJob>;

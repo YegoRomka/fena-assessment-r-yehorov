@@ -5,7 +5,7 @@ import { DataSource } from 'typeorm';
 import { Order } from '#common/entities/order.entity.js';
 import { Refund } from '#common/entities/refund.entity.js';
 import { PollingJob } from '#common/jobs/polling-job.js';
-import { RefundsService } from '#modules/payments/refunds.service.js';
+import { RefundsService } from '#modules/payments/refunds/refunds.service.js';
 
 import {
   REFUND_RECONCILIATION_BATCH_SIZE,

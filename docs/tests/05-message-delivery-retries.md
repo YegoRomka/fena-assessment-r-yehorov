@@ -4,23 +4,24 @@
 
 **Level.** int.
 
-**Data.** C001; any order that queues a message.
+**Data.** C001; P003 ×1. The target of each step is the "order created" message of a new order.
 
-**Control.** Fake mail provider: `sendFailure = none | temporary | permanent | lost_response`. The messages job runs through `dispatchPendingMessages` after moving `next_attempt_at` into the past.
+**Control.**
+
+- Fake mail provider (in-process HTTP server): `sendFailure = none | temporary (503) | permanent (422) | rejected (400) | lost_response`. With `lost_response` it stores the mail under the idempotency key (the message id), then drops the connection.
+- The messages job runs one pass through `MessageSendingJob.dispatchPendingMessages()` after moving `next_attempt_at` of the target message into the past.
 
 ## Steps
 
 | # | Action | Expected |
 |---|---|---|
-| 1 | `temporary`; run the job | Attempts 1; Pending; `next_attempt_at` ≈ now + 60 s; reason `provider_unavailable` |
-| 2 | Run again before `next_attempt_at` | Not picked up |
-| 3 | Move the time; run | Attempts 2; `next_attempt_at` ≈ now + 120 s |
-| 4 | `none`; move the time; run | Sent; `last_error` and reason cleared |
-| 5 | New message; `temporary` three times | Failed after attempt 3 |
-| 6 | New message; `permanent` | Failed after attempt 1, reason `recipient_rejected` |
-| 7 | New message; `lost_response`, then `none` | The provider stores the mail, the job sees a failure and retries with the same idempotency key (the message id); the provider holds one mail; message Sent |
-| 8 | Request the same message twice (same key, for example `order:{id}:paid`) | One message row |
-| 9 | A failed message | Order and payment unchanged |
+| 1 | `temporary`; run the job | Attempts 1; Pending; `next_attempt_at` ≈ now + 60 s; reason `provider_unavailable`; error recorded |
+| 2 | `temporary`, then `none`; run again before `next_attempt_at` | Not picked up: attempts 1, nothing at the provider |
+| 3 | `temporary` twice, then `none` | After 2 attempts `next_attempt_at` ≈ now + 120 s; then Sent, attempts 3, error and reason cleared; one mail at the provider |
+| 4 | `temporary` on every attempt | Failed after attempt 3, reason `provider_unavailable`; a further run changes nothing |
+| 5 | `permanent` (422) and `rejected` (400) | Failed after attempt 1 with `recipient_rejected` and `internal`; the order stays New |
+| 6 | `lost_response`, then `none` | The job sees a failure and retries with the same key; the provider holds one mail; message Sent |
+| 7 | Request the same message twice (same key `order:{id}:paid`) | One message row |
 
 ## Cases
 

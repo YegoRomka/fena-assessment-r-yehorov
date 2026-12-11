@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
-import type { AddressInfo } from 'node:net';
 import { HttpStatus } from '@nestjs/common';
 
+import { readJsonBody, sendError, sendJson, startFakeServer, stopFakeServer } from './fake-http.js';
 import {
   FAKE_CANCEL_PATH_SUFFIX,
   FAKE_CHECKOUT_BASE_URL,
@@ -20,7 +20,6 @@ import {
   FakeProviderErrorCode,
   FakeRefundStatus,
   IDEMPOTENCY_KEY_HEADER,
-  JSON_CONTENT_TYPE,
 } from './fake-payment-provider.constants.js';
 import type {
   BeforeCreateResponseHook,
@@ -57,27 +56,6 @@ export function toRefundJson(refund: FakeRefund): Record<string, unknown> {
   };
 }
 
-async function readJsonBody(request: IncomingMessage): Promise<Record<string, unknown>> {
-  const chunks: Buffer[] = [];
-
-  for await (const chunk of request) {
-    chunks.push(chunk as Buffer);
-  }
-
-  const text = Buffer.concat(chunks).toString('utf8');
-
-  return text === '' ? {} : (JSON.parse(text) as Record<string, unknown>);
-}
-
-function sendJson(response: ServerResponse, status: HttpStatus, body: unknown): void {
-  response.writeHead(status, { 'content-type': JSON_CONTENT_TYPE });
-  response.end(JSON.stringify(body));
-}
-
-function sendError(response: ServerResponse, status: HttpStatus, code: string, message: string): void {
-  sendJson(response, status, { error: { code, message } });
-}
-
 export class FakePaymentProvider {
   readonly payments = new Map<string, FakePayment>();
   beforeCreateResponse: BeforeCreateResponseHook | null = null;
@@ -97,17 +75,12 @@ export class FakePaymentProvider {
     });
   }
 
-  async start(): Promise<string> {
-    await new Promise<void>((resolve) => this.server.listen(0, FAKE_PROVIDER_HOST, resolve));
-
-    const address = this.server.address() as AddressInfo;
-
-    return `http://${FAKE_PROVIDER_HOST}:${address.port}`;
+  start(): Promise<string> {
+    return startFakeServer(this.server);
   }
 
-  async stop(): Promise<void> {
-    this.server.closeAllConnections();
-    await new Promise<void>((resolve, reject) => this.server.close((error) => (error ? reject(error) : resolve())));
+  stop(): Promise<void> {
+    return stopFakeServer(this.server);
   }
 
   reset(): void {

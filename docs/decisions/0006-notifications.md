@@ -26,9 +26,11 @@ Accepted.
 - If a message failed or is missing, the customer can request a statement of the order at any time (see `assumptions.md`). Showing the delivery status of messages in the order details is possible but not planned now.
 
 ### Mock email provider
-- Sending is simulated by writing the HTML of the message to a local folder, ignored by git.
-- A repeated send of the same message does not create a duplicate file.
-- A configurable failure mode demonstrates retries and the failed state.
+- The email provider is simulated by a separate process with an HTTP API, like the mock payment provider (ADR 0004). The worker sends each message to it over HTTP, so a real provider can replace the mock without changing the queue or the retries.
+- The mock writes the HTML of an accepted message to a local folder, ignored by git.
+- Every request carries the id of our message as an idempotency key. A repeated send of the same message, for example after a lost response, does not create a duplicate.
+- The worker classifies the answer: a timeout, a network error, 408, 429 or 5xx is temporary; any other 4xx is permanent.
+- An admin page of the mock switches failure modes (temporary error, permanent rejection, lost response) to demonstrate retries and the failed state, and shows the accepted messages and the log of send requests.
 
 ## Alternatives considered
 - Outbox of domain events in Orders, with a handler that turns events into emails. Two queues for one email; an event table is not needed while emails are the only side effect.

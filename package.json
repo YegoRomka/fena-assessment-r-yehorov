@@ -8,6 +8,7 @@
     "dev:web": "pnpm --filter @orders/frontend dev",
     "dev:worker": "pnpm --filter '@orders/api^...' build && pnpm --filter @orders/api dev:worker",
     "dev:provider": "pnpm --filter @orders/payment-provider dev",
+    "dev:mail": "pnpm --filter @orders/mail-provider dev",
     "db:migrate": "pnpm --filter '@orders/api^...' build && pnpm --filter @orders/api db:migrate",
     "db:revert": "pnpm --filter '@orders/api^...' build && pnpm --filter @orders/api db:revert",
     "db:seed": "pnpm --filter '@orders/api^...' build && pnpm --filter @orders/api db:seed",

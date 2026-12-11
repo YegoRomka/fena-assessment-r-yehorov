@@ -1,32 +1,76 @@
-import { mkdir, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
-import { Injectable } from '@nestjs/common';
+import { HttpStatus, Injectable } from '@nestjs/common';
 
-import { escapeHtml } from '#common/helpers/escape-html.js';
-import { getWorkerMailOutboxDir } from '#config/worker.js';
+import { getMockMailProviderConfig } from '#config/mail.js';
 
 import { MailProvider, type MailSendResult, type OutgoingMail } from './mail-provider.js';
+import { TEMPORARY_FAILURE_STATUSES } from './mock-mail.constants.js';
 
 @Injectable()
 export class MockMailProvider extends MailProvider {
-  private readonly outboxDir = getWorkerMailOutboxDir();
+  private readonly config = getMockMailProviderConfig();
 
   async sendMail(mail: OutgoingMail): Promise<MailSendResult> {
-    const mailHtml = [
-      '<!doctype html>',
-      `<html><head><meta charset="utf-8"><title>${escapeHtml(mail.subject)}</title></head>`,
-      '<body style="margin:0;padding:24px;background:#f0f1ea">',
-      '<div style="max-width:720px;margin:0 auto;padding:24px 32px;background:#ffffff;border:1px solid #dbe0d6;' +
-        'border-radius:16px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5;color:#222a23">',
-      `<p style="margin:0 0 16px;color:#505d53;font-size:13px">To: ${escapeHtml(mail.recipient)}</p>`,
-      `<h1 style="margin:0 0 16px;font-size:20px">${escapeHtml(mail.subject)}</h1>`,
-      mail.body,
-      '</div></body></html>',
-    ].join('\n');
+    let response: Response;
 
-    await mkdir(this.outboxDir, { recursive: true });
-    await writeFile(join(this.outboxDir, `${mail.id}.html`), mailHtml);
+    try {
+      response = await fetch(new URL('/v1/messages', this.config.baseUrl), {
+        method: 'POST',
+        headers: {
+          authorization: `Bearer ${this.config.apiKey}`,
+          'content-type': 'application/json',
+          'idempotency-key': mail.id,
+        },
+        body: JSON.stringify({ to: mail.recipient, subject: mail.subject, html: mail.body }),
+        signal: AbortSignal.timeout(this.config.timeoutMs),
+      });
+    } catch (error) {
+      return {
+        ok: false,
+        permanent: false,
+        error: `Mail provider unreachable: ${MockMailProvider.describeCause(error)}`,
+      };
+    }
 
-    return { ok: true };
+    if (response.ok) {
+      return { ok: true };
+    }
+
+    const responseStatus = response.status as HttpStatus;
+    const responseBody: unknown = await response.json().catch(() => null);
+    const isTemporary =
+      responseStatus >= HttpStatus.INTERNAL_SERVER_ERROR || TEMPORARY_FAILURE_STATUSES.has(responseStatus);
+
+    return {
+      ok: false,
+      permanent: !isTemporary,
+      error: `Mail provider answered ${MockMailProvider.describeError(responseStatus, responseBody)}`,
+    };
+  }
+
+  private static describeCause(error: unknown): string {
+    if (!(error instanceof Error)) {
+      return String(error);
+    }
+
+    const { cause } = error;
+
+    if (!(cause instanceof Error)) {
+      return error.message;
+    }
+
+    const causeCode = 'code' in cause && typeof cause.code === 'string' ? cause.code : null;
+
+    return `${error.message} (${causeCode ?? cause.message})`;
+  }
+
+  private static describeError(responseStatus: number, responseBody: unknown): string {
+    const error =
+      typeof responseBody === 'object' && responseBody !== null && 'error' in responseBody ? responseBody.error : null;
+
+    if (typeof error === 'object' && error !== null && 'message' in error && typeof error.message === 'string') {
+      return `${responseStatus}: ${error.message}`;
+    }
+
+    return String(responseStatus);
   }
 }

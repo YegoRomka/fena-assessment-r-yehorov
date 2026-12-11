@@ -92,6 +92,7 @@ They describe business rules and requirements, not implementation. Names, number
 - Messages are sent asynchronously and do not affect payment or order status.
 - Temporary delivery failures are retried by the messages module: 3 attempts in total, the next one after 1 minute, then after 2 minutes. After the last attempt, or at once on a permanent failure, the message is marked as failed.
 - The worker checks the queue once a minute and takes up to 100 due messages per check. Several worker replicas take different messages.
+- Risk, not handled yet: the worker keeps the messages of a batch locked in one transaction while it sends them one by one over HTTP. With a slow provider (up to 10 seconds per message) the transaction stays open for minutes and holds a database connection. Needed: take messages with a lease, as payments do, and send them outside the transaction.
 - Risk, not handled yet: one worker sends at most 100 messages a minute. In production messages can arrive faster, and the queue then grows without anyone noticing. Needed: an alert when the queue lags (for example the age of the oldest due message), and a way to catch up (more replicas, or taking the next batch at once while batches come back full).
 - A statement can be requested in any order status. It is a fallback when a message could not be delivered; message failures do not block the order flow.
 - The "order created", "order confirmed" and statement messages carry the full order: items with prices, discount, VAT and totals. The statement also lists the payments and their refunds.

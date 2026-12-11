@@ -1,3 +1,15 @@
+x-backend: &backend
+  env_file:
+    - path: .env
+      required: false
+  environment: &backend-environment
+    DATABASE_URL: postgres://postgres:postgres@postgres:5432/orders
+    PAYMENT_MOCK_A_URL: http://host.docker.internal:4000
+    PAYMENT_MOCK_B_URL: http://host.docker.internal:4001
+    MAIL_MOCK_URL: http://host.docker.internal:4100
+  extra_hosts:
+    - host.docker.internal:host-gateway
+
 services:
   postgres:
     image: postgres:19
@@ -12,3 +24,60 @@ services:
       interval: 1s
       timeout: 5s
       retries: 30
+
+  migrate:
+    <<: *backend
+    image: orders-api
+    build:
+      context: .
+      dockerfile: apps/backend/Dockerfile
+      target: api
+    command:
+      - sh
+      - -c
+      - node_modules/.bin/typeorm migration:run -d dist/src/db/cli-data-source.js && node dist/src/db/run-seed.js
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    <<: *backend
+    image: orders-api
+    environment:
+      <<: *backend-environment
+      PORT: 3000
+      FRONTEND_URL: http://localhost:8080
+    ports:
+      - '3000:3000'
+    healthcheck:
+      test: ['CMD', 'wget', '--quiet', '--spider', 'http://localhost:3000/api/health/ready']
+      interval: 2s
+      timeout: 5s
+      retries: 30
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  worker:
+    <<: *backend
+    image: orders-worker
+    build:
+      context: .
+      dockerfile: apps/backend/Dockerfile
+      target: worker
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  frontend:
+    image: orders-frontend
+    build:
+      context: .
+      dockerfile: apps/frontend/Dockerfile
+    environment:
+      API_URL: http://api:3000
+    ports:
+      - '8080:80'
+    depends_on:
+      api:
+        condition: service_healthy

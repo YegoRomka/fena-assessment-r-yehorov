@@ -33,14 +33,14 @@ pnpm start
 
 For development, run the processes separately, with rebuild on change:
 
-| Command | What it runs |
-| --- | --- |
-| `pnpm dev:backend` | API on http://localhost:3000/api (health checks: `/api/health/live`, `/api/health/ready`), Swagger UI on http://localhost:3000/api/docs |
-| `pnpm dev:frontend` | Frontend on http://localhost:5173, proxies `/api` to the API |
-| `pnpm dev:worker` | Worker: sends queued messages to the mail provider, expires unpaid orders, cancels open payments of canceled and expired orders, sends refunds and reconciles payments and refunds with the provider |
-| `pnpm dev:payment-provider` | Mock payment provider `mock_a` on http://localhost:4000 (admin page: `/admin`) |
-| `pnpm dev:payment-provider mock_b` | Optional second provider on http://localhost:4001 |
-| `pnpm dev:mail-provider` | Mock mail provider on http://localhost:4100 (admin page: `/admin`) |
+| Command                            | What it runs                                                                                                                                                                                         |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm dev:backend`                 | API on http://localhost:3000/api (health checks: `/api/health/live`, `/api/health/ready`), Swagger UI on http://localhost:3000/api/docs                                                              |
+| `pnpm dev:frontend`                | Frontend on http://localhost:5173, proxies `/api` to the API                                                                                                                                         |
+| `pnpm dev:worker`                  | Worker: sends queued messages to the mail provider, expires unpaid orders, cancels open payments of canceled and expired orders, sends refunds and reconciles payments and refunds with the provider |
+| `pnpm dev:payment-provider`        | Mock payment provider `mock_a` on http://localhost:4000 (admin page: `/admin`)                                                                                                                       |
+| `pnpm dev:payment-provider mock_b` | Optional second provider on http://localhost:4001                                                                                                                                                    |
+| `pnpm dev:mail-provider`           | Mock mail provider on http://localhost:4100 (admin page: `/admin`)                                                                                                                                   |
 
 `WORKER_JOBS` selects the jobs a worker process runs, so each job can be scaled with its own number of replicas; replicas of the same job are safe to run together. `dev:backend` and `dev:worker` compile to the same `dist`; starting one of them rebuilds it for both.
 
@@ -64,22 +64,60 @@ pnpm db:revert   # revert the last migration
 pnpm test        # tests; backend integration tests recreate the database <name>_test from DATABASE_URL (or use TEST_DATABASE_URL)
 ```
 
+### Docker images
+
+The API, the worker and the frontend build into separate images. The build context is the repository root.
+
+| Command                      | Image             | What it runs                                                           |
+| ---------------------------- | ----------------- | ---------------------------------------------------------------------- |
+| `pnpm docker:build`          | all three         |                                                                        |
+| `pnpm docker:build:api`      | `orders-api`      | API (`node dist/src/main.js`), listens on `PORT`                       |
+| `pnpm docker:build:worker`   | `orders-worker`   | Worker (`node dist/src/worker.js`); `WORKER_JOBS` selects its jobs     |
+| `pnpm docker:build:frontend` | `orders-frontend` | nginx on port 80: the built frontend, with `/api` proxied to `API_URL` |
+
+The API and the worker come from one Dockerfile (`apps/backend/Dockerfile`, targets `api` and `worker`) and contain only production dependencies. They take their variables from the container environment (see below), not from a `.env` file. Migrations and the seed run from the API image:
+
+```
+docker run --rm --env-file .env orders-api node_modules/.bin/typeorm migration:run -d dist/src/db/cli-data-source.js
+docker run --rm --env-file .env orders-api node dist/src/db/run-seed.js
+docker run --rm -p 8080:80 -e API_URL=http://api:3000 orders-frontend
+```
+
+Inside a container, `localhost` is the container itself: `DATABASE_URL` and the provider URLs must use addresses reachable from it, for example `host.docker.internal` for services on the host.
+
+`docker-compose.yml` runs the whole application in containers:
+
+```
+docker compose up --build --detach --wait   # PostgreSQL, migrations and seed, API, worker, frontend
+docker compose down                         # stop everything
+```
+
+| Service    | Port | What it does                                                                                      |
+| ---------- | ---- | ------------------------------------------------------------------------------------------------- |
+| `postgres` | 5432 | Database                                                                                          |
+| `migrate`  |      | Applies migrations and loads the seed, then exits; the API and the worker start after it          |
+| `api`      | 3000 | API; healthy when `/api/health/ready` answers                                                     |
+| `worker`   |      | Worker, all jobs                                                                                  |
+| `frontend` | 8080 | Frontend on http://localhost:8080, proxies `/api` to the `api` service; starts when it is healthy |
+
+The backend services read `.env` when it exists; `docker-compose.yml` overrides the addresses: `DATABASE_URL` points to the `postgres` service, the mock providers are expected on the host (`pnpm dev:payment-provider`, `pnpm dev:mail-provider`) at `host.docker.internal`, and `FRONTEND_URL` is http://localhost:8080. The API takes port 3000, so it cannot run together with `pnpm dev:backend`.
+
 ### Environment variables
 
 All processes read the `.env` file in the repository root; `.env.example` lists every variable with development values. A process stops at startup when a required variable is missing. A deployed process gets only the variables of its groups.
 
-| Group                                                      | Variable                                                         | Required                                   | Meaning                                                                                                                               |
-| ---------------------------------------------------------- | ---------------------------------------------------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
-| Shared: API, worker, migrations, seed, tests               | `DATABASE_URL`                                                   | yes                                        | PostgreSQL connection string                                                                                                          |
-| Shared: API, worker, mock payment providers                | `PAYMENT_MOCK_A_URL`, `PAYMENT_MOCK_B_URL`                       | yes                                        | Provider base URL; the mock listens on its port                                                                                       |
-|                                                            | `PAYMENT_MOCK_A_API_KEY`, `PAYMENT_MOCK_B_API_KEY`               | yes                                        | API key of the provider                                                                                                               |
-|                                                            | `PAYMENT_MOCK_A_WEBHOOK_SECRET`, `PAYMENT_MOCK_B_WEBHOOK_SECRET` | yes                                        | Webhook signing secret                                                                                                                |
-| API                                                        | `PORT`                                                           | yes                                        | Port the API listens on                                                                                                               |
-|                                                            | `FRONTEND_URL`                                                   | yes                                        | Public URL of the frontend; the customer returns there after checkout                                                                 |
-|                                                            | `API_DEV_ENDPOINTS_ENABLED`                                      | no, default `false`                        | `true` adds the dev endpoints; never in production                                                                                    |
-| Worker                                                     | `WORKER_JOBS`                                                    | no, default all                            | Comma-separated jobs: `messages`, `order-expiry`, `payment-reconciliation`, `refund-reconciliation`                                   |
-| Shared: worker, mock mail provider                         | `MAIL_MOCK_URL`                                                  | yes                                        | Mail provider base URL; the mock listens on its port                                                                                  |
-|                                                            | `MAIL_MOCK_API_KEY`                                              | yes                                        | API key of the mail provider                                                                                                          |
-| Mock mail provider                                         | `MAIL_MOCK_OUTBOX_DIR`                                           | yes                                        | Folder for accepted messages; a relative path starts at the repository root                                                           |
-| Development tools: mock payment providers, Vite, API types | `API_URL`                                                        | yes                                        | Public URL of the API without `/api`: webhook target of the mock, `/api` proxy of the Vite dev server, source of the OpenAPI document |
-| Tests                                                      | `TEST_DATABASE_URL`                                              | no, default `<DATABASE_URL database>_test` | Database the integration tests recreate                                                                                               |
+| Group                                                                      | Variable                                                         | Required                                   | Meaning                                                                                                                                                                      |
+| -------------------------------------------------------------------------- | ---------------------------------------------------------------- | ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Shared: API, worker, migrations, seed, tests                               | `DATABASE_URL`                                                   | yes                                        | PostgreSQL connection string                                                                                                                                                 |
+| Shared: API, worker, mock payment providers                                | `PAYMENT_MOCK_A_URL`, `PAYMENT_MOCK_B_URL`                       | yes                                        | Provider base URL; the mock listens on its port                                                                                                                              |
+|                                                                            | `PAYMENT_MOCK_A_API_KEY`, `PAYMENT_MOCK_B_API_KEY`               | yes                                        | API key of the provider                                                                                                                                                      |
+|                                                                            | `PAYMENT_MOCK_A_WEBHOOK_SECRET`, `PAYMENT_MOCK_B_WEBHOOK_SECRET` | yes                                        | Webhook signing secret                                                                                                                                                       |
+| API                                                                        | `PORT`                                                           | yes                                        | Port the API listens on                                                                                                                                                      |
+|                                                                            | `FRONTEND_URL`                                                   | yes                                        | Public URL of the frontend; the customer returns there after checkout                                                                                                        |
+|                                                                            | `API_DEV_ENDPOINTS_ENABLED`                                      | no, default `false`                        | `true` adds the dev endpoints; never in production                                                                                                                           |
+| Worker                                                                     | `WORKER_JOBS`                                                    | no, default all                            | Comma-separated jobs: `messages`, `order-expiry`, `payment-reconciliation`, `refund-reconciliation`                                                                          |
+| Shared: worker, mock mail provider                                         | `MAIL_MOCK_URL`                                                  | yes                                        | Mail provider base URL; the mock listens on its port                                                                                                                         |
+|                                                                            | `MAIL_MOCK_API_KEY`                                              | yes                                        | API key of the mail provider                                                                                                                                                 |
+| Mock mail provider                                                         | `MAIL_MOCK_OUTBOX_DIR`                                           | yes                                        | Folder for accepted messages; a relative path starts at the repository root                                                                                                  |
+| Development tools: mock payment providers, Vite, API types; frontend image | `API_URL`                                                        | yes                                        | Public URL of the API without `/api`: webhook target of the mock, `/api` proxy of the Vite dev server and of the nginx of the frontend image, source of the OpenAPI document |
+| Tests                                                                      | `TEST_DATABASE_URL`                                              | no, default `<DATABASE_URL database>_test` | Database the integration tests recreate                                                                                                                                      |

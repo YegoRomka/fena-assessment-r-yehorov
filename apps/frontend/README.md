@@ -9,7 +9,7 @@ This file is the source of truth for how the frontend is built. Update it when a
 Run from the repository root:
 
 ```
-pnpm dev:web                                 # dev server on http://localhost:5173, proxies /api to API_URL
+pnpm dev:frontend                            # dev server on http://localhost:5173, proxies /api to API_URL
 pnpm --filter @orders/frontend build         # type check and production build
 pnpm --filter @orders/frontend api:types     # regenerate API types (see below)
 pnpm lint                                    # ESLint for the whole repository

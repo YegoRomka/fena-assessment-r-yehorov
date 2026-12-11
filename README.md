@@ -17,44 +17,32 @@ Work in progress. The full README (setup, decisions, assumptions, limitations, p
 - `apps/backend/src/modules` — Nest modules
 - `seed` — initial customers and products from the assessment
 
-## Order Status
-
-This is a simplification: an order can have many more statuses, and in production I would definitely ask the business which order statuses it plans to use. For the current assessment, and to keep it simple, an order can have only 5 statuses:
-
-- New: when the customer places the order;
-- Paid: when the customer has paid for the order;
-- Canceled: if the customer cancels the order themselves before payment;
-- Expired: if the order is not paid within the time set in the brief (10 minutes);
-- Refunded: when the customer cancels the order and receives a refund.
-
-New -> Paid -> Refunded
--> Canceled
--> Expired
-
 ## Running (draft)
 
-Requires Node.js 24 (`.nvmrc`) and pnpm.
+Requires Node.js 24 (`.nvmrc`), pnpm and Docker.
 
 ```
-cp .env.example .env   # see Environment variables below; DATABASE_URL must match docker-compose.yml
 pnpm install
-pnpm db:up
-pnpm db:migrate        # apply TypeORM migrations
-pnpm db:seed           # load seed/001_reference_data.sql (once, on an empty database)
+cp .env.example .env   # see Environment variables below; DATABASE_URL must match docker-compose.yml
+pnpm start
 ```
 
-Run the API and the frontend in separate terminals:
+`pnpm start` sets up the database (`pnpm db:setup`), builds the backend and the mock providers, and runs every process in one terminal, each line prefixed with its name: the API, the worker, the mock payment providers `mock_a` and `mock_b`, the mock mail provider and the frontend. Ctrl+C stops all of them; when one of them stops, the others stop too.
 
-```
-pnpm dev:api   # API on http://localhost:3000/api (health checks: /api/health/live, /api/health/ready), Swagger UI on http://localhost:3000/api/docs
-pnpm dev:web   # frontend on http://localhost:5173, proxies /api to the API
-pnpm dev:worker   # worker: sends queued messages to the mail provider, expires unpaid orders, cancels open payments of canceled and expired orders, sends refunds and reconciles payments and refunds with the provider
-pnpm dev:provider        # mock payment provider mock_a on http://localhost:4000 (admin page: /admin)
-pnpm dev:provider mock_b # optional second provider on http://localhost:4001
-pnpm dev:mail     # mock mail provider on http://localhost:4100 (admin page: /admin)
-```
+`pnpm db:setup` starts PostgreSQL in Docker, applies the migrations and loads the seed data, then prints `Database is ready`, or the step that failed. It is safe to run again: applied migrations are skipped, and the seed is skipped when the database already has customers.
 
-`WORKER_JOBS` selects the jobs a worker process runs, so each job can be scaled with its own number of replicas; replicas of the same job are safe to run together. `dev:api` and `dev:worker` compile to the same `dist`; starting one of them rebuilds it for both.
+For development, run the processes separately, with rebuild on change:
+
+| Command | What it runs |
+| --- | --- |
+| `pnpm dev:backend` | API on http://localhost:3000/api (health checks: `/api/health/live`, `/api/health/ready`), Swagger UI on http://localhost:3000/api/docs |
+| `pnpm dev:frontend` | Frontend on http://localhost:5173, proxies `/api` to the API |
+| `pnpm dev:worker` | Worker: sends queued messages to the mail provider, expires unpaid orders, cancels open payments of canceled and expired orders, sends refunds and reconciles payments and refunds with the provider |
+| `pnpm dev:payment-provider` | Mock payment provider `mock_a` on http://localhost:4000 (admin page: `/admin`) |
+| `pnpm dev:payment-provider mock_b` | Optional second provider on http://localhost:4001 |
+| `pnpm dev:mail-provider` | Mock mail provider on http://localhost:4100 (admin page: `/admin`) |
+
+`WORKER_JOBS` selects the jobs a worker process runs, so each job can be scaled with its own number of replicas; replicas of the same job are safe to run together. `dev:backend` and `dev:worker` compile to the same `dist`; starting one of them rebuilds it for both.
 
 The mock payment provider keeps everything in memory; a restart clears it. It has a Stripe-like API (`/v1/payments`, `/v1/refunds`, `Authorization: Bearer`, `Idempotency-Key`), a checkout page where the customer pays, declines or cancels, and signed webhooks (`X-Mock-Signature: t=<unix time>,v1=<HMAC-SHA256 of "<t>.<body>">`), retried after 10 s, 30 s, 1 min, 5 min and 15 min until the answer is 2xx. The admin page shows payments, refunds and webhook deliveries, resends an event and switches failure modes: dropped webhooks, errors or a lost response on payment creation, failing cancel, failing refunds, charging a different amount. Two providers are configured, `mock_a` (default) and `mock_b`; each is a separate instance of the mock.
 
@@ -69,6 +57,9 @@ Logs go to the console as text; `JSON_LOGS` in `apps/backend/src/config/logger.t
 Other commands:
 
 ```
+pnpm db:up       # start PostgreSQL only
+pnpm db:migrate  # apply migrations
+pnpm db:seed     # load seed data (skipped when the database already has customers)
 pnpm db:revert   # revert the last migration
 pnpm test        # tests; backend integration tests recreate the database <name>_test from DATABASE_URL (or use TEST_DATABASE_URL)
 ```

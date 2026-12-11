@@ -1,0 +1,3 @@
+export const INTERNAL_SERVER_ERROR_STATUS = 500;
+
+export const FIRST_SERVER_ERROR_STATUS = 500;

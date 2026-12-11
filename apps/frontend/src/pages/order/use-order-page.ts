@@ -6,6 +6,7 @@ import { useLocation, useNavigate, useParams, useSearchParams } from 'react-rout
 import { toErrorCode } from '#common/api/to-error-code.ts';
 import { useNow } from '#common/hooks/use-now.ts';
 import { usePageRestore } from '#common/hooks/use-page-restore.ts';
+import { FIRST_LOCATION_KEY } from '#common/routing/routing.constants.ts';
 import { NO_COUPON } from '#modules/coupons/coupons.constants.ts';
 import { toCouponCode } from '#modules/coupons/helpers/to-coupon-code.ts';
 import { toCouponOptions } from '#modules/coupons/helpers/to-coupon-options.ts';
@@ -37,8 +38,6 @@ import {
   useRequestStatementData,
   useResendFailedMessagesData,
 } from './use-order-page.data.ts';
-
-const FIRST_LOCATION_KEY = 'default';
 
 export function useOrderPage() {
   const { t } = useTranslation();

@@ -53,11 +53,12 @@ src/
   common/
     api/                HTTP client, API errors, generated API types
     i18n/               i18next setup and locales
-    routing/            route paths (`PATHS`)
+    routing/            route paths (`PATHS`), routing constants
     styles/             Tailwind entry, HeroUI styles, color schemes
     theme/              color scheme selection
     hooks/              generic React hooks (`useDebouncedValue`)
     helpers/
+    constants/          values shared across the app (`MS_PER_SECOND`, `MS_PER_MINUTE`)
 ```
 
 - Imports go `pages → modules → ui, common`. `ui` and `common` never import from `modules` or `pages`; modules never import from pages.

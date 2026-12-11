@@ -37,10 +37,6 @@ export const FURNITURE_COUPON_CODE = SeedCouponCode.Furniture20;
 
 export const [PRIMARY_PROVIDER, SECONDARY_PROVIDER] = MOCK_PAYMENT_PROVIDERS;
 
-export const PAYMENT_IN_PROGRESS_REASON = 'payment_in_progress';
-
-export const DUPLICATE_PAYMENT_REASON = 'duplicate_payment';
-
 export const EXPIRED_REFUND_REASON = REFUND_REASON_BY_ORDER_STATUS[OrderStatus.Expired];
 
 export const CANCELED_REFUND_REASON = REFUND_REASON_BY_ORDER_STATUS[OrderStatus.Canceled];

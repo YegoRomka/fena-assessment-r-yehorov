@@ -3,6 +3,7 @@ import { OrderStatus, PaymentStatus } from '@orders/shared';
 import { DataSource, IsNull, type EntityManager, type QueryDeepPartialEntity } from 'typeorm';
 
 import { ORDER_CURRENCIES } from '#common/constants/order-currencies.js';
+import { REFUND_REASON } from '#common/constants/refund-reasons.js';
 import { PaymentProviderEvent } from '#common/entities/payment-provider-event.entity.js';
 import { Payment } from '#common/entities/payment.entity.js';
 import { getDatabaseNow } from '#common/helpers/database-now.js';
@@ -144,7 +145,7 @@ export class PaymentEventsService {
       return;
     }
 
-    await insertPendingRefund(manager, payment.id, 'amount_mismatch');
+    await insertPendingRefund(manager, payment.id, REFUND_REASON.AmountMismatch);
 
     this.logger.error(
       `Payment ${payment.id} succeeded for order ${lockedOrder.id} with a different amount: ${amountDescription}; ` +
@@ -246,7 +247,7 @@ export class PaymentEventsService {
     }
 
     const orderStatus = isExpired ? OrderStatus.Expired : lockedOrder.status;
-    const refundReason = REFUND_REASON_BY_ORDER_STATUS[orderStatus] ?? 'duplicate_payment';
+    const refundReason = REFUND_REASON_BY_ORDER_STATUS[orderStatus] ?? REFUND_REASON.DuplicatePayment;
 
     await insertPendingRefund(manager, payment.id, refundReason);
 

@@ -1,5 +1,6 @@
 import { ErrorCode, OrderStatus } from '@orders/shared';
 
+import { ERROR_DETAIL_REASON } from '#common/constants/error-detail-reasons.js';
 import type { Payment } from '#common/entities/payment.entity.js';
 import { DomainError } from '#common/errors/domain-error.js';
 
@@ -19,7 +20,7 @@ export class OrderNotPayableError extends DomainError {
   constructor(orderId: string, status: OrderStatus) {
     super(ErrorCode.OrderNotPayable, `Order ${orderId} cannot be paid`, {
       status,
-      reason: 'invalid_status',
+      reason: ERROR_DETAIL_REASON.InvalidStatus,
     });
   }
 }
@@ -27,7 +28,7 @@ export class OrderNotPayableError extends DomainError {
 export class OrderPaymentInProgressError extends DomainError {
   constructor(orderId: string, provider: string) {
     super(ErrorCode.OrderNotPayable, `Order ${orderId} has a payment in progress`, {
-      reason: 'payment_in_progress',
+      reason: ERROR_DETAIL_REASON.PaymentInProgress,
       provider,
     });
   }

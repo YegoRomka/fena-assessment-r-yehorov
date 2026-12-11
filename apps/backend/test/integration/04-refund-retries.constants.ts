@@ -13,8 +13,6 @@ export const ORDER_ITEMS = [{ productId: PRODUCT_ID, quantity: 1 }];
 
 export const [PROVIDER] = MOCK_PAYMENT_PROVIDERS;
 
-export const CUSTOMER_REQUEST_REASON = 'customer_request';
-
 export const AUTOMATIC_REFUND_REASON = REFUND_REASON_BY_ORDER_STATUS[OrderStatus.Canceled];
 
 export const REFUND_DECLINED_FAILURE_REASON = 'refund_declined';

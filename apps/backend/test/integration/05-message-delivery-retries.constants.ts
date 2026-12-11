@@ -1,4 +1,7 @@
-import { MESSAGES_RETRY_BASE_DELAY_SECONDS } from '#modules/messages/jobs/message-sending.constants.js';
+import {
+  MESSAGES_RETRY_BACKOFF_FACTOR,
+  MESSAGES_RETRY_BASE_DELAY_SECONDS,
+} from '#modules/messages/jobs/message-sending.constants.js';
 
 import { SeedCustomerEmail, SeedProductId } from '../support/seed/seed-data.constants.js';
 
@@ -6,11 +9,7 @@ export const CUSTOMER_EMAIL = SeedCustomerEmail.Alice;
 
 export const ORDER_ITEMS = [{ productId: SeedProductId.Notebook, quantity: 1 }];
 
-export const PROVIDER_UNAVAILABLE_REASON = 'provider_unavailable';
-
-export const RETRY_BACKOFF_FACTOR = 2;
-
-export const SECOND_RETRY_DELAY_SECONDS = MESSAGES_RETRY_BASE_DELAY_SECONDS * RETRY_BACKOFF_FACTOR;
+export const SECOND_RETRY_DELAY_SECONDS = MESSAGES_RETRY_BASE_DELAY_SECONDS * MESSAGES_RETRY_BACKOFF_FACTOR;
 
 export const RETRY_DELAY_TOLERANCE_SECONDS = 5;
 

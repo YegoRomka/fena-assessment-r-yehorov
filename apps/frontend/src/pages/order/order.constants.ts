@@ -10,3 +10,5 @@ export const MESSAGE_FAILURE_REASON_PRIORITY: readonly MessageFailureReason[] = 
   'provider_unavailable',
   'internal',
 ];
+
+export const DEFAULT_MESSAGE_FAILURE_REASON: MessageFailureReason = 'internal';

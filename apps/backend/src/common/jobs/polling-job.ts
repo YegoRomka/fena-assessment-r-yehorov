@@ -1,5 +1,7 @@
 import type { BeforeApplicationShutdown, Logger, OnApplicationBootstrap } from '@nestjs/common';
 
+import { MS_PER_SECOND } from '#common/constants/time.js';
+
 export abstract class PollingJob implements OnApplicationBootstrap, BeforeApplicationShutdown {
   protected abstract readonly logger: Logger;
   protected abstract readonly pollIntervalMs: number;
@@ -10,7 +12,7 @@ export abstract class PollingJob implements OnApplicationBootstrap, BeforeApplic
   protected abstract runBatch(): Promise<void>;
 
   onApplicationBootstrap(): void {
-    this.logger.log(`Polling every ${this.pollIntervalMs / 1000}s`);
+    this.logger.log(`Polling every ${this.pollIntervalMs / MS_PER_SECOND}s`);
     this.runBatchAndScheduleNext();
   }
 

@@ -1,5 +1,4 @@
-const MS_PER_SECOND = 1_000;
-const SECONDS_PER_MINUTE = 60;
+import { MS_PER_SECOND, SECONDS_PER_MINUTE } from '#common/constants/time.ts';
 
 export function formatCountdown(expiresAt: string | null, now: number): string | null {
   if (!expiresAt) {

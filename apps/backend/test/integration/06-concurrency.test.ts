@@ -5,6 +5,8 @@ import { after, before, beforeEach, describe, it } from 'node:test';
 import { ErrorCode, OrderStatus, PaymentStatus, type ErrorResponse } from '@orders/shared';
 import { In } from 'typeorm';
 
+import { ERROR_DETAIL_REASON } from '#common/constants/error-detail-reasons.js';
+import { REFUND_REASON } from '#common/constants/refund-reasons.js';
 import { Coupon } from '#common/entities/coupon.entity.js';
 import { Message } from '#common/entities/message.entity.js';
 import { Order } from '#common/entities/order.entity.js';
@@ -42,7 +44,6 @@ import {
   ALICE_ID,
   BOB_EMAIL,
   CANCELED_REFUND_REASON,
-  DUPLICATE_PAYMENT_REASON,
   EXPIRED_REFUND_REASON,
   FURNITURE_COUPON_CODE,
   FURNITURE_ITEMS,
@@ -51,7 +52,6 @@ import {
   LAST_UNIT_STOCK,
   ORDER_COUPON_CODE,
   ORDER_ITEMS,
-  PAYMENT_IN_PROGRESS_REASON,
   PLENTIFUL_PRODUCT_ID,
   POSTPONE_SECONDS,
   PRIMARY_PROVIDER,
@@ -225,7 +225,7 @@ describe('06 concurrency', () => {
     const body = (await response.json()) as ErrorResponse & { details: { reason: string } };
 
     assert.equal(body.code, ErrorCode.OrderNotPayable);
-    assert.equal(body.details.reason, PAYMENT_IN_PROGRESS_REASON);
+    assert.equal(body.details.reason, ERROR_DETAIL_REASON.PaymentInProgress);
     assert.equal(await testApp.dataSource.getRepository(Payment).countBy({ orderId }), 1);
   });
 
@@ -337,7 +337,7 @@ describe('06 concurrency', () => {
     assert.equal(await findOrderStatus(orderId), OrderStatus.Paid);
     assert.equal(await countMessages(getOrderPaidMessageKey(orderId)), 1);
     assert.deepEqual(await findRefundReasons(paymentId), []);
-    assert.deepEqual(await findRefundReasons(duplicatePaymentId), [DUPLICATE_PAYMENT_REASON]);
+    assert.deepEqual(await findRefundReasons(duplicatePaymentId), [REFUND_REASON.DuplicatePayment]);
   });
 
   it('10. a webhook and the payment check for one payment apply it once', async () => {
@@ -421,7 +421,7 @@ describe('06 concurrency', () => {
       const insertedRefundIds: string[] = [];
 
       for (const paymentId of paymentIds) {
-        insertedRefundIds.push(await insertPendingRefund(manager, paymentId, DUPLICATE_PAYMENT_REASON));
+        insertedRefundIds.push(await insertPendingRefund(manager, paymentId, REFUND_REASON.DuplicatePayment));
       }
 
       return insertedRefundIds;

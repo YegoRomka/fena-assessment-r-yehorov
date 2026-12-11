@@ -11,8 +11,6 @@ export const RefundEventType = {
 
 export const FAKE_EVENT_ID_PREFIX = 'evt_';
 
-export const MS_PER_SECOND = 1_000;
-
 export const SIGNATURE_ALGORITHM = 'sha256';
 
 export const SIGNATURE_ENCODING = 'hex';

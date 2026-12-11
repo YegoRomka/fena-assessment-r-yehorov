@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { after, before, beforeEach, describe, it } from 'node:test';
 import { OrderStatus, RefundStatus } from '@orders/shared';
 
+import { REFUND_REASON } from '#common/constants/refund-reasons.js';
 import { Message } from '#common/entities/message.entity.js';
 import { Order } from '#common/entities/order.entity.js';
 import { Product } from '#common/entities/product.entity.js';
@@ -34,7 +35,6 @@ import type { FakePaymentProvider } from '../support/fakes/fake-payment-provider
 import {
   AUTOMATIC_REFUND_REASON,
   CUSTOMER_EMAIL,
-  CUSTOMER_REQUEST_REASON,
   ORDER_ITEMS,
   PRODUCT_ID,
   PROVIDER,
@@ -165,7 +165,7 @@ describe('04 refund retries', () => {
     const refund = await requestCustomerRefund(orderId);
 
     assert.equal(refund.status, RefundStatus.Pending);
-    assert.equal(refund.reason, CUSTOMER_REQUEST_REASON);
+    assert.equal(refund.reason, REFUND_REASON.CustomerRequest);
 
     await failRefundByWebhook(refund.id);
 

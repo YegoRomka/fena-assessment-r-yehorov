@@ -5,6 +5,7 @@ import { after, before, beforeEach, describe, it } from 'node:test';
 import { HttpStatus } from '@nestjs/common';
 import { ErrorCode, OrderStatus, PaymentStatus, type ErrorResponse } from '@orders/shared';
 
+import { ERROR_DETAIL_REASON } from '#common/constants/error-detail-reasons.js';
 import { Coupon } from '#common/entities/coupon.entity.js';
 import { Message } from '#common/entities/message.entity.js';
 import { Order } from '#common/entities/order.entity.js';
@@ -40,7 +41,6 @@ import {
   CUSTOMER_EMAIL,
   CUSTOMER_ID,
   EDIT_COUPON_CODE,
-  INVALID_STATUS_REASON,
   ORDER_ITEMS,
   PRODUCT_ID,
   PROVIDER,
@@ -168,7 +168,7 @@ describe('03 lazy expiry', () => {
     const response = await requestPayment(testApp.baseUrl, CUSTOMER_EMAIL, orderId, PROVIDER);
     const body = await assertConflict(response, ErrorCode.OrderNotPayable);
 
-    assert.equal((body.details as { reason: string }).reason, INVALID_STATUS_REASON);
+    assert.equal((body.details as { reason: string }).reason, ERROR_DETAIL_REASON.InvalidStatus);
     assert.equal(await testApp.dataSource.getRepository(Payment).countBy({ orderId }), 0);
     await assertExpiredOnce(orderId, stockBefore);
   });

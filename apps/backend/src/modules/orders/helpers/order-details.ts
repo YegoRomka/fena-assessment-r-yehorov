@@ -1,6 +1,7 @@
 import { OrderStatus } from '@orders/shared';
 
 import { ORDER_PAYMENT_WINDOW_MINUTES } from '#common/constants/order-payment-window.js';
+import { MS_PER_MINUTE } from '#common/constants/time.js';
 import type { Order } from '#common/entities/order.entity.js';
 import type { Payment } from '#common/entities/payment.entity.js';
 import type { Refund } from '#common/entities/refund.entity.js';
@@ -51,7 +52,7 @@ export function calculateOrderExpiresAt(order: Pick<Order, 'status' | 'createdAt
     return null;
   }
 
-  return new Date(order.createdAt.getTime() + ORDER_PAYMENT_WINDOW_MINUTES * 60_000);
+  return new Date(order.createdAt.getTime() + ORDER_PAYMENT_WINDOW_MINUTES * MS_PER_MINUTE);
 }
 
 export function toOrderPricingView(

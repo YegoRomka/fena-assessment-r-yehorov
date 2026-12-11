@@ -1,5 +1,7 @@
+import { HALF_UP_OFFSET, PERCENTAGE_BASE } from '#common/constants/money.js';
+
 export function calculatePercentageHalfUp(amountMinor: number, percentage: number): number {
-  return Math.floor((amountMinor * percentage + 50) / 100);
+  return Math.floor((amountMinor * percentage + HALF_UP_OFFSET) / PERCENTAGE_BASE);
 }
 
 export function calculateVatMinor(netMinor: number, vatRatePercentage: number): number {

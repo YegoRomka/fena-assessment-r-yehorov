@@ -11,8 +11,6 @@ export const ORDER_ITEMS = [{ productId: SeedProductId.OakDiningTable, quantity:
 
 export const [PRIMARY_PROVIDER, SECONDARY_PROVIDER] = MOCK_PAYMENT_PROVIDERS;
 
-export const PROVIDER_UNAVAILABLE_FAILURE_REASON = 'provider_unavailable';
-
 export const CARD_DECLINED_FAILURE_REASON = 'card_declined';
 
 export const LEASE_TOLERANCE_SECONDS = 5;

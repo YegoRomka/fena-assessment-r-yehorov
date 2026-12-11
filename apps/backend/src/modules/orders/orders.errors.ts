@@ -1,5 +1,6 @@
 import { ErrorCode, type OrderStatus } from '@orders/shared';
 
+import { ERROR_DETAIL_REASON } from '#common/constants/error-detail-reasons.js';
 import { DomainError } from '#common/errors/domain-error.js';
 
 export class OrderNotFoundError extends DomainError {
@@ -17,7 +18,7 @@ export class OrderNotEditableError extends DomainError {
 export class OrderEditBlockedByPaymentError extends DomainError {
   constructor(orderId: string) {
     super(ErrorCode.OrderNotEditable, `Order ${orderId} has a payment in progress`, {
-      reason: 'payment_in_progress',
+      reason: ERROR_DETAIL_REASON.PaymentInProgress,
     });
   }
 }

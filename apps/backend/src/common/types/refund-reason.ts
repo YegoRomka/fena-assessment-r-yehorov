@@ -1,3 +1,3 @@
-import type { REFUND_REASONS } from '#common/constants/refund-reasons.js';
+import type { REFUND_REASON } from '#common/constants/refund-reasons.js';
 
-export type RefundReason = (typeof REFUND_REASONS)[number];
+export type RefundReason = (typeof REFUND_REASON)[keyof typeof REFUND_REASON];

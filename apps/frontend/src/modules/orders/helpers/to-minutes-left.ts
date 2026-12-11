@@ -1,4 +1,4 @@
-const MS_PER_MINUTE = 60_000;
+import { MS_PER_MINUTE } from '#common/constants/time.ts';
 
 export function toMinutesLeft(expiresAt: string | null, now: number): number | null {
   if (!expiresAt) {

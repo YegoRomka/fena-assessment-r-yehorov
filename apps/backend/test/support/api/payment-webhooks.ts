@@ -1,17 +1,13 @@
 import { createHmac, randomUUID } from 'node:crypto';
 
+import { MS_PER_SECOND } from '#common/constants/time.js';
 import { SIGNATURE_HEADER } from '#modules/payments/providers/mock-payment.constants.js';
 
 import { FAKE_WEBHOOK_SECRET } from '../app/test-app.constants.js';
 import { JSON_CONTENT_TYPE } from '../fakes/fake-payment-provider.constants.js';
 import { toPaymentJson, toRefundJson } from '../fakes/fake-payment-provider.js';
 import type { FakePayment, FakeRefund } from '../fakes/fake-payment-provider.types.js';
-import {
-  FAKE_EVENT_ID_PREFIX,
-  MS_PER_SECOND,
-  SIGNATURE_ALGORITHM,
-  SIGNATURE_ENCODING,
-} from './payment-webhooks.constants.js';
+import { FAKE_EVENT_ID_PREFIX, SIGNATURE_ALGORITHM, SIGNATURE_ENCODING } from './payment-webhooks.constants.js';
 
 export function toUnixSeconds(date: Date): number {
   return Math.floor(date.getTime() / MS_PER_SECOND);

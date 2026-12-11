@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { OrderStatus, PaymentStatus } from '@orders/shared';
 import { DataSource, IsNull } from 'typeorm';
 
+import { PAYMENT_FAILURE_REASON } from '#common/constants/payment-failure-reasons.js';
 import type { Customer } from '#common/entities/customer.entity.js';
 import { Order } from '#common/entities/order.entity.js';
 import { Payment } from '#common/entities/payment.entity.js';
@@ -217,7 +218,11 @@ export class PaymentsService {
       const updateResult = await manager.update(
         Payment,
         { id: payment.id, status: PaymentStatus.Pending, providerPaymentId: IsNull() },
-        { status: PaymentStatus.Canceled, failureReason: 'provider_unavailable', updatedAt: getDatabaseNow },
+        {
+          status: PaymentStatus.Canceled,
+          failureReason: PAYMENT_FAILURE_REASON.ProviderUnavailable,
+          updatedAt: getDatabaseNow,
+        },
       );
 
       return updateResult.affected === 1;
@@ -239,7 +244,11 @@ export class PaymentsService {
       const updateResult = await manager.update(
         Payment,
         { id: payment.id, status: PaymentStatus.Pending, providerPaymentId: IsNull() },
-        { status: PaymentStatus.Failed, failureReason: 'provider_unavailable', updatedAt: getDatabaseNow },
+        {
+          status: PaymentStatus.Failed,
+          failureReason: PAYMENT_FAILURE_REASON.ProviderUnavailable,
+          updatedAt: getDatabaseNow,
+        },
       );
 
       if (updateResult.affected === 1) {

@@ -1,4 +1,5 @@
 import { getRequiredEnv, getRequiredUrlEnv } from './env.js';
+import { PAYMENT_PROVIDER_TIMEOUT_MS, WEBHOOK_SIGNATURE_TOLERANCE_SECONDS } from './payments.constants.js';
 
 export const MOCK_PAYMENT_PROVIDERS = ['mock_a', 'mock_b'] as const;
 
@@ -19,7 +20,7 @@ export function getMockPaymentProviderConfig(name: MockPaymentProviderName): Moc
     baseUrl: getRequiredUrlEnv(`${prefix}URL`),
     apiKey: getRequiredEnv(`${prefix}API_KEY`),
     webhookSecret: getRequiredEnv(`${prefix}WEBHOOK_SECRET`),
-    timeoutMs: 10_000,
-    signatureToleranceSeconds: 300,
+    timeoutMs: PAYMENT_PROVIDER_TIMEOUT_MS,
+    signatureToleranceSeconds: WEBHOOK_SIGNATURE_TOLERANCE_SECONDS,
   };
 }

@@ -1,6 +1,7 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { HttpStatus } from '@nestjs/common';
 
+import { MS_PER_SECOND } from '#common/constants/time.js';
 import type { MockPaymentProviderConfig } from '#config/payments.js';
 import {
   InvalidWebhookSignatureError,
@@ -180,7 +181,7 @@ export class MockPaymentProvider extends PaymentProvider {
       throw new InvalidWebhookSignatureError('Webhook signature is malformed');
     }
 
-    const signatureAgeSeconds = Math.abs(Date.now() / 1000 - timestamp);
+    const signatureAgeSeconds = Math.abs(Date.now() / MS_PER_SECOND - timestamp);
 
     if (signatureAgeSeconds > this.config.signatureToleranceSeconds) {
       throw new InvalidWebhookSignatureError('Webhook signature is too old');

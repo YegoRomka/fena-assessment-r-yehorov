@@ -5,6 +5,7 @@ import { after, before, beforeEach, describe, it } from 'node:test';
 import { HttpStatus } from '@nestjs/common';
 import { ErrorCode, OrderStatus, PaymentStatus, type ErrorResponse } from '@orders/shared';
 
+import { PAYMENT_FAILURE_REASON } from '#common/constants/payment-failure-reasons.js';
 import { Message } from '#common/entities/message.entity.js';
 import { Order } from '#common/entities/order.entity.js';
 import { Payment } from '#common/entities/payment.entity.js';
@@ -30,7 +31,6 @@ import {
   LEASE_TOLERANCE_SECONDS,
   ORDER_ITEMS,
   PRIMARY_PROVIDER,
-  PROVIDER_UNAVAILABLE_FAILURE_REASON,
   SECONDARY_PROVIDER,
   UNSUCCESSFUL_OUTCOMES,
 } from './02-payment-reconciliation.constants.js';
@@ -175,7 +175,7 @@ describe('02 payment reconciliation', () => {
     assert.equal(response.status, HttpStatus.SERVICE_UNAVAILABLE);
     assert.equal(((await response.json()) as ErrorResponse).code, ErrorCode.PaymentProviderUnavailable);
     assert.equal(failedPayment.status, PaymentStatus.Failed);
-    assert.equal(failedPayment.failureReason, PROVIDER_UNAVAILABLE_FAILURE_REASON);
+    assert.equal(failedPayment.failureReason, PAYMENT_FAILURE_REASON.ProviderUnavailable);
 
     const checkout = await startPayment(testApp.baseUrl, CUSTOMER_EMAIL, order.id, SECONDARY_PROVIDER);
 
@@ -212,7 +212,7 @@ describe('02 payment reconciliation', () => {
     const payment = await findPayment(paymentId);
 
     assert.equal(payment.status, PaymentStatus.Failed);
-    assert.equal(payment.failureReason, PROVIDER_UNAVAILABLE_FAILURE_REASON);
+    assert.equal(payment.failureReason, PAYMENT_FAILURE_REASON.ProviderUnavailable);
   });
 
   it('8. cancels at the provider the payment of a canceled or expired order', async () => {

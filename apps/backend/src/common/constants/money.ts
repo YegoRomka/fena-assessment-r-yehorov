@@ -1,0 +1,2 @@
+export const PERCENTAGE_BASE = 100;
+export const HALF_UP_OFFSET = PERCENTAGE_BASE / 2;

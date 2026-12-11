@@ -3,6 +3,7 @@ import 'reflect-metadata';
 import assert from 'node:assert/strict';
 import { after, before, beforeEach, describe, it } from 'node:test';
 
+import { MESSAGE_FAILURE_REASON } from '#common/constants/message-failure-reasons.js';
 import { Message } from '#common/entities/message.entity.js';
 import { MessageStatus } from '#common/enums/message-status.js';
 import {
@@ -27,7 +28,6 @@ import {
   DUPLICATE_MESSAGE_SUBJECT,
   FAILED_ATTEMPTS_BEFORE_SUCCESS,
   ORDER_ITEMS,
-  PROVIDER_UNAVAILABLE_REASON,
   RETRY_DELAY_TOLERANCE_SECONDS,
   SECOND_RETRY_DELAY_SECONDS,
 } from './05-message-delivery-retries.constants.js';
@@ -84,7 +84,7 @@ describe('05 message delivery retries', () => {
 
     assert.equal(message.status, MessageStatus.Pending);
     assert.equal(message.attempts, 1);
-    assert.equal(message.failureReason, PROVIDER_UNAVAILABLE_REASON);
+    assert.equal(message.failureReason, MESSAGE_FAILURE_REASON.ProviderUnavailable);
     assert.ok(message.lastError);
     await assertNextAttemptIn(messageId, MESSAGES_RETRY_BASE_DELAY_SECONDS);
   });
@@ -144,7 +144,7 @@ describe('05 message delivery retries', () => {
 
     assert.equal(message.status, MessageStatus.Failed);
     assert.equal(message.attempts, MESSAGES_MAX_ATTEMPTS);
-    assert.equal(message.failureReason, PROVIDER_UNAVAILABLE_REASON);
+    assert.equal(message.failureReason, MESSAGE_FAILURE_REASON.ProviderUnavailable);
   });
 
   it('5. the same message requested twice is stored once', async () => {

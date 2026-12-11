@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { DataSource, Raw, type EntityManager } from 'typeorm';
 
+import { MESSAGE_FAILURE_REASON } from '#common/constants/message-failure-reasons.js';
 import { Message } from '#common/entities/message.entity.js';
 import { MessageStatus } from '#common/enums/message-status.js';
 import { PollingJob } from '#common/jobs/polling-job.js';
@@ -10,6 +11,7 @@ import {
   MESSAGES_BATCH_SIZE,
   MESSAGES_MAX_ATTEMPTS,
   MESSAGES_POLL_INTERVAL_MS,
+  MESSAGES_RETRY_BACKOFF_FACTOR,
   MESSAGES_RETRY_BASE_DELAY_SECONDS,
 } from './message-sending.constants.js';
 import type { DispatchSummary } from './message-sending.types.js';
@@ -67,7 +69,7 @@ export class MessageSendingJob extends PollingJob {
       return {
         ok: false,
         permanent: false,
-        reason: 'internal',
+        reason: MESSAGE_FAILURE_REASON.Internal,
         error: error instanceof Error ? error.message : String(error),
       };
     }
@@ -111,7 +113,7 @@ export class MessageSendingJob extends PollingJob {
       return 'failed';
     }
 
-    const delaySeconds = MESSAGES_RETRY_BASE_DELAY_SECONDS * 2 ** (attemptNumber - 1);
+    const delaySeconds = MESSAGES_RETRY_BASE_DELAY_SECONDS * MESSAGES_RETRY_BACKOFF_FACTOR ** (attemptNumber - 1);
 
     await manager
       .createQueryBuilder()

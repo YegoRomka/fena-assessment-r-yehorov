@@ -21,6 +21,4 @@ export const CANCEL_COUPON_CODE = SeedCouponCode.AllItems10;
 
 export const EDIT_COUPON_CODE = SeedCouponCode.Furniture20;
 
-export const INVALID_STATUS_REASON = 'invalid_status';
-
 export const WINDOW_END_MARGIN_SECONDS = 5;

@@ -1,0 +1,1 @@
+export const MAIL_PROVIDER_TIMEOUT_MS = 10_000;

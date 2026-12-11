@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { OrderStatus, PaymentStatus, RefundStatus } from '@orders/shared';
 import { DataSource, IsNull, type EntityManager } from 'typeorm';
 
+import { REFUND_REASON } from '#common/constants/refund-reasons.js';
 import type { Customer } from '#common/entities/customer.entity.js';
 import { Payment } from '#common/entities/payment.entity.js';
 import { Refund } from '#common/entities/refund.entity.js';
@@ -59,7 +60,12 @@ export class RefundsService {
         throw new RefundInProgressError(orderId);
       }
 
-      return insertPendingRefund(manager, orderPayment.id, 'customer_request', REFUND_PROVIDER_CALL_GRACE_SECONDS);
+      return insertPendingRefund(
+        manager,
+        orderPayment.id,
+        REFUND_REASON.CustomerRequest,
+        REFUND_PROVIDER_CALL_GRACE_SECONDS,
+      );
     });
 
     if (refundId === null) {
@@ -153,7 +159,7 @@ export class RefundsService {
     refund: Refund,
     payment: Payment,
   ): Promise<void> {
-    if (refund.reason !== 'customer_request') {
+    if (refund.reason !== REFUND_REASON.CustomerRequest) {
       await OrderPaymentsService.requestPaymentRefundedMessage(manager, lockedOrder.id, payment);
 
       return;
@@ -172,7 +178,7 @@ export class RefundsService {
     refund: Refund,
     failureReason: string | null,
   ): Promise<void> {
-    if (refund.reason === 'customer_request') {
+    if (refund.reason === REFUND_REASON.CustomerRequest) {
       this.logger.warn(
         `Refund ${refund.id} of order ${lockedOrder.id} failed (${failureReason}); the customer can request a new one`,
       );
@@ -208,7 +214,7 @@ export class RefundsService {
       .where('p.orderId = :orderId', { orderId })
       .andWhere('p.status = :succeededStatus', { succeededStatus: PaymentStatus.Succeeded })
       .andWhere('NOT EXISTS (SELECT 1 FROM refunds r WHERE r.payment_id = p.id AND r.reason <> :customerReason)', {
-        customerReason: 'customer_request',
+        customerReason: REFUND_REASON.CustomerRequest,
       })
       .getOne();
   }

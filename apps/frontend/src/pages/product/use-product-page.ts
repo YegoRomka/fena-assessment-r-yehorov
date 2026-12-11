@@ -3,6 +3,7 @@ import { useLocation, useNavigate, useParams } from 'react-router';
 
 import { toErrorCode } from '#common/api/to-error-code.ts';
 import { toReturnToState } from '#common/routing/helpers/to-return-to-state.ts';
+import { FIRST_LOCATION_KEY } from '#common/routing/routing.constants.ts';
 import { MIN_ITEM_QUANTITY } from '#modules/basket/basket.constants.ts';
 import { useBasketItems, useBasketStore } from '#modules/basket/basket.store.ts';
 import { toItemQuantity } from '#modules/basket/helpers/to-item-quantity.ts';
@@ -13,8 +14,6 @@ import { toProductDetailsView } from './helpers/to-product-details-view.ts';
 import { toProductPageStatus } from './helpers/to-product-page-status.ts';
 import type { AddToBasketState, ProductErrorState } from './product.types.ts';
 import { useProductData } from './use-product-page.data.ts';
-
-const FIRST_LOCATION_KEY = 'default';
 
 export function useProductPage() {
   const { productId = '' } = useParams();

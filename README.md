@@ -13,7 +13,7 @@ The Orders module for an e-commerce platform serving the UK (GBP) and Ireland (E
 
 ## Quick start
 
-Requires Node.js 24 (`.nvmrc`), pnpm and Docker.
+Requires Node.js 24.15+ (`.nvmrc`), pnpm and Docker.
 
 ```bash
 cp .env.example .env

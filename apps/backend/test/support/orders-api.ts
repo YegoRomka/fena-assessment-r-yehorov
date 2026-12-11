@@ -1,0 +1,69 @@
+import { CUSTOMER_EMAIL_HEADER } from '@orders/shared';
+
+import type { OrderDetails } from '#modules/orders/orders.dto.js';
+import type { PaymentCheckout } from '#modules/payments/payments.dto.js';
+
+import { JSON_CONTENT_TYPE } from './fake-payment-provider.constants.js';
+
+export async function sendApiRequest(
+  baseUrl: string,
+  customerEmail: string,
+  method: string,
+  path: string,
+  body?: unknown,
+): Promise<Response> {
+  return fetch(`${baseUrl}${path}`, {
+    method,
+    headers: { 'content-type': JSON_CONTENT_TYPE, [CUSTOMER_EMAIL_HEADER]: customerEmail },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+}
+
+async function readSuccessBody<T>(response: Response): Promise<T> {
+  if (!response.ok) {
+    throw new Error(`${response.url} answered ${response.status}: ${await response.text()}`);
+  }
+
+  return (await response.json()) as T;
+}
+
+export async function createOrder(
+  baseUrl: string,
+  customerEmail: string,
+  items: { productId: string; quantity: number }[],
+  couponCode?: string,
+): Promise<OrderDetails> {
+  const response = await sendApiRequest(baseUrl, customerEmail, 'POST', '/orders/create', { items, couponCode });
+
+  return readSuccessBody<OrderDetails>(response);
+}
+
+export async function getOrder(baseUrl: string, customerEmail: string, orderId: string): Promise<OrderDetails> {
+  const response = await sendApiRequest(baseUrl, customerEmail, 'GET', `/orders/${orderId}`);
+
+  return readSuccessBody<OrderDetails>(response);
+}
+
+export async function cancelOrder(baseUrl: string, customerEmail: string, orderId: string): Promise<OrderDetails> {
+  const response = await sendApiRequest(baseUrl, customerEmail, 'POST', `/orders/${orderId}/cancel`);
+
+  return readSuccessBody<OrderDetails>(response);
+}
+
+export function requestPayment(
+  baseUrl: string,
+  customerEmail: string,
+  orderId: string,
+  provider: string,
+): Promise<Response> {
+  return sendApiRequest(baseUrl, customerEmail, 'POST', `/orders/${orderId}/payments/create`, { provider });
+}
+
+export async function startPayment(
+  baseUrl: string,
+  customerEmail: string,
+  orderId: string,
+  provider: string,
+): Promise<PaymentCheckout> {
+  return readSuccessBody<PaymentCheckout>(await requestPayment(baseUrl, customerEmail, orderId, provider));
+}

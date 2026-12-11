@@ -1,0 +1,46 @@
+import { createHmac, randomUUID } from 'node:crypto';
+
+import { SIGNATURE_HEADER } from '#modules/payments/providers/mock-payment.constants.js';
+
+import { JSON_CONTENT_TYPE } from './fake-payment-provider.constants.js';
+import { toPaymentJson } from './fake-payment-provider.js';
+import type { FakePayment } from './fake-payment-provider.types.js';
+import {
+  FAKE_EVENT_ID_PREFIX,
+  MS_PER_SECOND,
+  SIGNATURE_ALGORITHM,
+  SIGNATURE_ENCODING,
+} from './payment-webhooks.constants.js';
+
+export function toUnixSeconds(date: Date): number {
+  return Math.floor(date.getTime() / MS_PER_SECOND);
+}
+
+export function signWebhookBody(body: string, secret: string, timestamp = toUnixSeconds(new Date())): string {
+  const signature = createHmac(SIGNATURE_ALGORITHM, secret).update(`${timestamp}.${body}`).digest(SIGNATURE_ENCODING);
+
+  return `t=${timestamp},v1=${signature}`;
+}
+
+export function buildPaymentEventBody(
+  type: string,
+  payment: FakePayment,
+  eventId = `${FAKE_EVENT_ID_PREFIX}${randomUUID()}`,
+): string {
+  return JSON.stringify({ id: eventId, type, data: toPaymentJson(payment) });
+}
+
+export function postWebhook(
+  baseUrl: string,
+  providerName: string,
+  body: string,
+  signature: string | null,
+): Promise<Response> {
+  const headers: Record<string, string> = { 'content-type': JSON_CONTENT_TYPE };
+
+  if (signature !== null) {
+    headers[SIGNATURE_HEADER] = signature;
+  }
+
+  return fetch(`${baseUrl}/payments/webhooks/${providerName}`, { method: 'POST', headers, body });
+}

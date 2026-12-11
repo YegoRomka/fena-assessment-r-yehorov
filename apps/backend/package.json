@@ -11,7 +11,7 @@
     "db:migrate": "nest build && typeorm migration:run -d dist/src/db/cli-data-source.js",
     "db:revert": "nest build && typeorm migration:revert -d dist/src/db/cli-data-source.js",
     "db:seed": "nest build && node dist/src/db/run-seed.js",
-    "test": "tsc -p tsconfig.json && node --test --test-concurrency=1 \"dist/test/**/*.test.js\""
+    "test": "tsc -p tsconfig.json && node --test --test-concurrency=1 \"dist/src/**/*.test.js\" \"dist/test/**/*.test.js\""
   },
   "imports": {
     "#common/*": {

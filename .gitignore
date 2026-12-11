@@ -6,3 +6,4 @@ coverage
 var
 .DS_Store
 *.tsbuildinfo
+dist-test

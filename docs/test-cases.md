@@ -39,14 +39,11 @@ One row per case. A case that needs several steps, time control or provider fail
 | U5 | `toAvailablePaymentProviders` | unit | Not New or window over → none; total 0 → `free` only; payment in progress → its provider only; otherwise all configured providers |
 | U6 | `canTransition`, `transitionSources`, `ALLOWED_TRANSITIONS` | unit | Full 5 × 5 matrix: only the edges of `order-flow.md` section 1 are allowed |
 | U7 | Amount and currency check of a succeeded payment | unit | Same amount and currency → match; different amount, different currency, unknown currency → mismatch |
-| U8 | Webhook signature check of the mock payment provider | unit | Valid; wrong secret; changed body; missing, malformed or too old header → rejected |
-| U9 | Error classification of the mock mail provider | unit | 5xx, 408, 429, network error → temporary; 422 → permanent `recipient_rejected`; other 4xx → permanent `internal` |
-| U10 | Retry delay of messages | unit | 60 s after the first failure, 120 s after the second; failed after 3 attempts |
 | U11 | `formatMinor`, `formatOrderNumber` | unit | GBP and EUR, zero, thousands; order number grouping |
 | U12 | `escapeHtml` in messages | unit | `<`, `>`, `&`, `"`, `'` escaped; product name with HTML rendered as text |
 | U13 | `getOrderMessageKeys` | unit | Keys of `order-flow.md` section 4 |
 
-U7 and U10 are now private parts of a service and a job; they are moved to `helpers` to be tested.
+Each test file is next to the file it tests (`money.ts` → `money.test.ts`). U7 is moved from `payment-events.service.ts` to `payments/events/helpers` to be tested. The mock payment and mail providers are not unit tested: real integrations replace them. The retry delay of messages is covered by [05-message-delivery-retries](tests/05-message-delivery-retries.md).
 
 Frontend helpers (vitest):
 

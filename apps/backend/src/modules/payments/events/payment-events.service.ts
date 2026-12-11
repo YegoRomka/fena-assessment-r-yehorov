@@ -15,6 +15,7 @@ import type { ProviderEvent, ProviderPayment } from '#modules/payments/providers
 import { insertPendingRefund } from '#modules/payments/refunds/helpers/refund-requests.js';
 import { RefundsService } from '#modules/payments/refunds/refunds.service.js';
 
+import { isPaymentAmountMatching } from './helpers/payment-amounts.js';
 import { findPaymentByMerchantReference, findRefundByMerchantReference } from './helpers/payment-queries.js';
 import { REFUND_REASON_BY_ORDER_STATUS } from './payment-events.constants.js';
 import { WebhookBodyNotJsonError, WebhookProviderNotFoundError } from './payment-events.errors.js';
@@ -86,7 +87,7 @@ export class PaymentEventsService {
       return currentPayment;
     }
 
-    const amountMatches = PaymentEventsService.isPaymentAmountMatching(currentPayment, providerPayment);
+    const amountMatches = isPaymentAmountMatching(currentPayment, providerPayment);
     const chargedAmount =
       !amountMatches && providerPayment.status === PaymentStatus.Succeeded
         ? PaymentEventsService.toChargedAmount(providerPayment)
@@ -117,10 +118,6 @@ export class PaymentEventsService {
     }
 
     return { id: currentPayment.id, status: providerPayment.status };
-  }
-
-  private static isPaymentAmountMatching(payment: Payment, providerPayment: ProviderPayment): boolean {
-    return payment.amountMinor === providerPayment.amountMinor && payment.currency === providerPayment.currency;
   }
 
   private static toChargedAmount(providerPayment: ProviderPayment): Partial<Pick<Payment, 'amountMinor' | 'currency'>> {

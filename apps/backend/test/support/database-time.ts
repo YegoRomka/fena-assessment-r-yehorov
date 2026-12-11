@@ -74,3 +74,17 @@ export function findSecondsUntilRefundAttempt(dataSource: DataSource, refundId: 
 export function findSecondsUntilMessageAttempt(dataSource: DataSource, messageId: string): Promise<number> {
   return findSecondsUntilAttempt(dataSource, Message, messageId);
 }
+
+export async function postponeDueRows(
+  dataSource: DataSource,
+  entity: ScheduledEntity,
+  postponeSeconds: number,
+): Promise<void> {
+  await dataSource
+    .createQueryBuilder()
+    .update(entity)
+    .set({ nextAttemptAt: () => 'now() + make_interval(secs => :postponeSeconds)' })
+    .where('next_attempt_at <= now()')
+    .setParameter('postponeSeconds', postponeSeconds)
+    .execute();
+}

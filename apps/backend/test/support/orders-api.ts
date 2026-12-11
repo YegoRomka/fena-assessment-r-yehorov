@@ -28,15 +28,22 @@ async function readSuccessBody<T>(response: Response): Promise<T> {
   return (await response.json()) as T;
 }
 
+export function requestOrderCreate(
+  baseUrl: string,
+  customerEmail: string,
+  items: { productId: string; quantity: number }[],
+  couponCode?: string,
+): Promise<Response> {
+  return sendApiRequest(baseUrl, customerEmail, 'POST', '/orders/create', { items, couponCode });
+}
+
 export async function createOrder(
   baseUrl: string,
   customerEmail: string,
   items: { productId: string; quantity: number }[],
   couponCode?: string,
 ): Promise<OrderDetails> {
-  const response = await sendApiRequest(baseUrl, customerEmail, 'POST', '/orders/create', { items, couponCode });
-
-  return readSuccessBody<OrderDetails>(response);
+  return readSuccessBody<OrderDetails>(await requestOrderCreate(baseUrl, customerEmail, items, couponCode));
 }
 
 export async function getOrder(baseUrl: string, customerEmail: string, orderId: string): Promise<OrderDetails> {

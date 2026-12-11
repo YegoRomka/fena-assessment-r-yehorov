@@ -1,6 +1,12 @@
-import { CUSTOMER_EMAIL_HEADER } from '@orders/shared';
+import { CUSTOMER_EMAIL_HEADER, type ErrorCode, type ErrorResponse } from '@orders/shared';
 
-import type { OrderDetails, OrderStatusCount, OrderSummary, UnpaidOrderCount } from '#modules/orders/orders.dto.js';
+import type {
+  OrderDetails,
+  OrderPreview,
+  OrderStatusCount,
+  OrderSummary,
+  UnpaidOrderCount,
+} from '#modules/orders/orders.dto.js';
 import type { PaymentCheckout } from '#modules/payments/payments.dto.js';
 import type { OrderRefund } from '#modules/payments/refunds/refunds.dto.js';
 
@@ -20,6 +26,10 @@ export async function sendApiRequest(
   });
 }
 
+export async function readErrorCode(response: Response): Promise<ErrorCode> {
+  return ((await response.json()) as ErrorResponse).code;
+}
+
 async function readSuccessBody<T>(response: Response): Promise<T> {
   if (!response.ok) {
     throw new Error(`${response.url} answered ${response.status}: ${await response.text()}`);
@@ -28,13 +38,17 @@ async function readSuccessBody<T>(response: Response): Promise<T> {
   return (await response.json()) as T;
 }
 
+export function sendOrderCreate(baseUrl: string, customerEmail: string, body: unknown): Promise<Response> {
+  return sendApiRequest(baseUrl, customerEmail, 'POST', '/orders/create', body);
+}
+
 export function requestOrderCreate(
   baseUrl: string,
   customerEmail: string,
   items: { productId: string; quantity: number }[],
   couponCode?: string,
 ): Promise<Response> {
-  return sendApiRequest(baseUrl, customerEmail, 'POST', '/orders/create', { items, couponCode });
+  return sendOrderCreate(baseUrl, customerEmail, { items, couponCode });
 }
 
 export async function createOrder(
@@ -44,6 +58,24 @@ export async function createOrder(
   couponCode?: string,
 ): Promise<OrderDetails> {
   return readSuccessBody<OrderDetails>(await requestOrderCreate(baseUrl, customerEmail, items, couponCode));
+}
+
+export function requestOrderPreview(
+  baseUrl: string,
+  customerEmail: string,
+  items: { productId: string; quantity: number }[],
+  couponCode?: string,
+): Promise<Response> {
+  return sendApiRequest(baseUrl, customerEmail, 'POST', '/orders/preview', { items, couponCode });
+}
+
+export async function previewOrder(
+  baseUrl: string,
+  customerEmail: string,
+  items: { productId: string; quantity: number }[],
+  couponCode?: string,
+): Promise<OrderPreview> {
+  return readSuccessBody<OrderPreview>(await requestOrderPreview(baseUrl, customerEmail, items, couponCode));
 }
 
 export async function getOrder(baseUrl: string, customerEmail: string, orderId: string): Promise<OrderDetails> {

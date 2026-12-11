@@ -28,6 +28,8 @@ One row per case. A case that needs several steps, time control or provider fail
 | [12-free-order](tests/12-free-order.md) | e2e | B8, D12, H7 |
 | [13-resend-failed-messages](tests/13-resend-failed-messages.md) | e2e | I4, I12, I13, I14 |
 
+Single `int` cases without a scenario file are tested by catalogue section in `apps/backend/test/integration/{sections}-{topic}.test.ts` (for example `b-c-order-creation.test.ts`); each test name starts with its case ids.
+
 ## U. Pure functions
 
 | # | Function | Level | Expected |

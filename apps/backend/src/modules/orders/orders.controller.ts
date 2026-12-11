@@ -21,6 +21,7 @@ import {
   OrderSummary,
   PreviewOrderBody,
   ReplaceOrderItemsBody,
+  UnpaidOrderCount,
 } from './orders.dto.js';
 import { OrdersService } from './orders.service.js';
 
@@ -54,6 +55,12 @@ export class OrdersController {
   @ApiOkResponse({ type: [OrderSummary], description: 'New orders first, then the rest; newest first in each group' })
   getCustomerOrderList(@CurrentCustomer() customer: Customer): Promise<OrderSummary[]> {
     return this.ordersService.getCustomerOrderList(customer);
+  }
+
+  @Get('unpaid-count')
+  @ApiOkResponse({ type: UnpaidOrderCount, description: 'A light check for the navigation badge' })
+  getUnpaidOrderCount(@CurrentCustomer() customer: Customer): Promise<UnpaidOrderCount> {
+    return this.ordersService.getUnpaidOrderCount(customer);
   }
 
   @Get(':orderId')

@@ -1,6 +1,7 @@
 import type { ErrorCode } from '@orders/shared';
 
 import type { OrderPreview } from '#common/api/api-types.ts';
+import type { OrderTotalsView } from '#modules/orders/orders.types.ts';
 import type { SelectOption } from '#ui/select/select.tsx';
 
 export type BasketPageStatus = 'empty' | 'loading' | 'error' | 'ready';
@@ -36,14 +37,6 @@ export interface BasketLineState extends BasketLineView {
   onRemove: () => void;
 }
 
-export interface BasketTotalsView {
-  subtotal: string;
-  discount: string | null;
-  vatRatePercentage: number;
-  vat: string;
-  total: string;
-}
-
 export interface CouponState {
   value: string;
   options: SelectOption<string>[];
@@ -61,7 +54,7 @@ export interface CheckoutState {
 }
 
 export interface BasketSummaryState {
-  totals: BasketTotalsView | null;
+  totals: OrderTotalsView | null;
   isUpdating: boolean;
   coupon: CouponState;
   checkout: CheckoutState;

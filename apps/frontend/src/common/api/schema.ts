@@ -148,6 +148,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/orders/unpaid-count': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['OrdersController_getUnpaidOrderCount'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/orders/{orderId}': {
     parameters: {
       query?: never;
@@ -583,6 +599,11 @@ export interface components {
     OrderDetails: {
       /** Format: uuid */
       id: string;
+      /**
+       * @description Readable order number; shown to the customer
+       * @example 100000245
+       */
+      number: number;
       status: components['schemas']['OrderStatus'];
       /** @enum {string} */
       currency: 'GBP' | 'EUR';
@@ -707,6 +728,11 @@ export interface components {
     OrderSummary: {
       /** Format: uuid */
       id: string;
+      /**
+       * @description Readable order number; shown to the customer
+       * @example 100000245
+       */
+      number: number;
       status: components['schemas']['OrderStatus'];
       /** @enum {string} */
       currency: 'GBP' | 'EUR';
@@ -719,6 +745,13 @@ export interface components {
       expiresAt: string | null;
       /** Format: date-time */
       createdAt: string;
+    };
+    UnpaidOrderCount: {
+      /**
+       * @description Orders of the customer that await payment (status new)
+       * @example 1
+       */
+      count: number;
     };
     ReplaceOrderItemsBody: {
       items: components['schemas']['OrderItemInput'][];
@@ -1192,6 +1225,47 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['OrderSummary'][];
+        };
+      };
+      /** @description VALIDATION_FAILED, CUSTOMER_EMAIL_REQUIRED */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+      /** @description CUSTOMER_NOT_FOUND and resource not found codes */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+    };
+  };
+  OrdersController_getUnpaidOrderCount: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Customer email */
+        'x-customer-email': string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description A light check for the navigation badge */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['UnpaidOrderCount'];
         };
       };
       /** @description VALIDATION_FAILED, CUSTOMER_EMAIL_REQUIRED */

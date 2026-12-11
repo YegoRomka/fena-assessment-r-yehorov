@@ -1,7 +1,8 @@
 import { useTranslation } from 'react-i18next';
 
+import { OrderTotals } from '#modules/orders/components/order-totals/order-totals.tsx';
+
 import type { BasketSummaryState } from '../../basket.types.ts';
-import { BasketTotals } from '../basket-totals/basket-totals.tsx';
 import { Checkout } from '../checkout/checkout.tsx';
 import { CouponSelect } from '../coupon-select/coupon-select.tsx';
 import { useStyles } from './use-basket-summary.styles.ts';
@@ -16,7 +17,7 @@ export function BasketSummary({ totals, isUpdating, coupon, checkout }: BasketSu
         {t('basket.summary.title')}
       </h2>
       <CouponSelect {...coupon} />
-      {totals && <BasketTotals totals={totals} isUpdating={isUpdating} />}
+      {totals && <OrderTotals totals={totals} isUpdating={isUpdating} />}
       <Checkout {...checkout} />
     </aside>
   );

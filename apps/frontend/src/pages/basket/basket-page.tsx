@@ -1,9 +1,11 @@
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
 
+import { PATHS } from '#common/routing/paths.ts';
 import { Button } from '#ui/button/button.ts';
+import { MessagePanel } from '#ui/message-panel/message-panel.tsx';
 
 import { BasketLineList } from './components/basket-line-list/basket-line-list.tsx';
-import { BasketMessage } from './components/basket-message/basket-message.tsx';
 import { BasketSkeleton } from './components/basket-skeleton/basket-skeleton.tsx';
 import { BasketSummary } from './components/basket-summary/basket-summary.tsx';
 import { useStyles } from './use-basket-page.styles.ts';
@@ -18,11 +20,19 @@ export function BasketPage() {
     <div className={styles.root()}>
       <h1 className={styles.title()}>{t('basket.title')}</h1>
       {page.status === 'empty' && (
-        <BasketMessage title={t('basket.empty.title')} description={t('basket.empty.description')} hasShopLink />
+        <MessagePanel
+          title={t('basket.empty.title')}
+          description={t('basket.empty.description')}
+          action={
+            <Link to={PATHS.shop} className={styles.shopLink()}>
+              {t('basket.empty.shop')}
+            </Link>
+          }
+        />
       )}
       {page.status === 'loading' && <BasketSkeleton />}
       {page.status === 'error' && (
-        <BasketMessage
+        <MessagePanel
           tone="danger"
           title={t('basket.error')}
           description={t(page.error.errorCode, { ns: 'errors' })}

@@ -111,6 +111,16 @@ src/
 - A color scheme is a file in `common/styles/themes/{name}.css` with a `[data-theme="{name}"]` block that sets every variable, plus an entry in `common/theme/themes.ts`. The selected scheme is stored by `common/theme/theme.store.ts` and applied to `<html data-theme>`. Only `light` exists.
 - Fonts are system fonts: `font-sans` (Arial) and `font-serif` (Georgia). Text sizes beyond the Tailwind scale: `text-eyebrow`, `text-section`, `text-section-accent`, `text-hero`, `text-hero-mobile`, `text-hero-accent`, `text-hero-accent-mobile`.
 
+## Buttons and actions
+
+One placement of actions across the app:
+
+- A message, prompt, empty or error state is a `MessagePanel` (`ui/message-panel`): title, text, then the action below the text, aligned to the start. Do not build a separate panel with its own layout; do not center or right-align its action.
+- In a side column (basket and order summaries) and in a form, actions are full width and stacked, the main one first.
+- A confirmation dialog (`ui/confirm-dialog`) keeps the HeroUI footer: cancel, then the confirming action, aligned to the end.
+- The main action is `primary`. Other actions of a summary are `outline` on the surface background (`bg-surface`), so they stay visible on a grey panel; on hover their border darkens like a field's, because the default grey hover would match the panel; a destructive one (cancel order, refund) is `outline` in the danger color and asks for confirmation. Secondary actions such as the order statement go below a divider.
+- A link that leads somewhere as the main action of a panel looks like a primary button (`buttonVariants({ variant: 'primary' })`), with the default size; a retry or reset is `secondary`.
+
 ## Responsive layout
 
 - The minimum supported width is 440 px (`min-w-viewport-min` on `body`). On a narrower screen a script in `index.html` sets the viewport to 440 px, so the phone scales the page down instead of scrolling it sideways. Layouts must not break at 440 px.
@@ -136,7 +146,7 @@ src/
 ## Texts
 
 - Every text shown to the user comes from i18next: `src/common/i18n/locales/{language}/{namespace}.json`. Only `en` exists.
-- Namespaces: `common`, `errors` (one message per API `ErrorCode`; the type check fails if a code is missing), `payment-providers` (button labels per provider id).
+- Namespaces: `common`, `errors` (one message per API `ErrorCode`; the type check fails if a code is missing), `payment-providers` (`pay`: button labels, `name`: provider names, per provider id; an unknown provider is shown by its id).
 - Keys are typed: a missing key fails the type check.
 - Money is formatted with `formatMoney` (`common/helpers/format-money.ts`) from minor units; never format amounts by hand.
 

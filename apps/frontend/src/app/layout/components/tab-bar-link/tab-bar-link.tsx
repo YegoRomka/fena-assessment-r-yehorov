@@ -8,14 +8,18 @@ interface TabBarLinkProps {
   end: boolean;
   label: string;
   icon: ReactNode;
+  badge?: ReactNode;
 }
 
-export function TabBarLink({ to, end, label, icon }: TabBarLinkProps) {
+export function TabBarLink({ to, end, label, icon, badge }: TabBarLinkProps) {
   const styles = useStyles();
 
   return (
     <NavLink to={to} end={end} className={styles.root()}>
-      <span className={styles.iconWrapper()}>{icon}</span>
+      <span className={styles.iconWrapper()}>
+        {icon}
+        {badge}
+      </span>
       {label}
     </NavLink>
   );

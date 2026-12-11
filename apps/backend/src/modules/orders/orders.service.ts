@@ -9,10 +9,11 @@ import { Payment } from '#common/entities/payment.entity.js';
 import { DomainError } from '#common/errors/domain-error.js';
 import { getDatabaseNow } from '#common/helpers/database-now.js';
 import { getCurrentVatRate } from '#common/helpers/vat-rate.js';
+import { parseBigint } from '#db/transformers/bigint.transformer.js';
 import { trimEnd } from '#db/transformers/trim-end.transformer.js';
 import { CouponsService } from '#modules/coupons/coupons.service.js';
 import { MessagesService } from '#modules/messages/messages.service.js';
-import { PaymentProviderRegistry } from '#modules/payments/providers/payment-provider-registry.js';
+import { PaymentProviderHealth } from '#modules/payments/providers/payment-provider-health.js';
 import { StockService } from '#modules/stock/stock.service.js';
 
 import {
@@ -39,17 +40,19 @@ import type {
   OrderSummary,
   PreviewOrderBody,
   ReplaceOrderItemsBody,
+  UnpaidOrderCount,
 } from './orders.dto.js';
 
 interface CanceledOrderRow {
   coupon_code: string | null;
+  number: string;
 }
 
 @Injectable()
 export class OrdersService {
   constructor(
     private readonly dataSource: DataSource,
-    private readonly paymentProviders: PaymentProviderRegistry,
+    private readonly paymentProviderHealth: PaymentProviderHealth,
   ) {}
 
   async createOrder(customer: Customer, body: CreateOrderBody): Promise<OrderDetails> {
@@ -165,7 +168,7 @@ export class OrdersService {
         .update(Order)
         .set({ status: OrderStatus.Canceled, updatedAt: getDatabaseNow })
         .where({ id: orderId, customerId: customer.id, status: In(transitionSources(OrderStatus.Canceled)) })
-        .returning(['couponCode'])
+        .returning(['couponCode', 'number'])
         .updateEntity(false)
         .execute();
       const [canceledOrder] = updateResult.raw as CanceledOrderRow[];
@@ -181,7 +184,10 @@ export class OrdersService {
       }
 
       await OrderPaymentsService.schedulePendingPaymentCheck(manager, [orderId]);
-      await MessagesService.requestMessage(manager, buildOrderCanceledMessage(customer.email, orderId));
+      await MessagesService.requestMessage(
+        manager,
+        buildOrderCanceledMessage(customer.email, { id: orderId, number: parseBigint(canceledOrder.number) }),
+      );
     });
 
     return this.getOrderDetails(customer, orderId);
@@ -218,6 +224,14 @@ export class OrdersService {
     };
   }
 
+  async getUnpaidOrderCount(customer: Customer): Promise<UnpaidOrderCount> {
+    const count = await this.dataSource
+      .getRepository(Order)
+      .countBy({ customerId: customer.id, status: OrderStatus.New });
+
+    return { count };
+  }
+
   async getCustomerOrderList(customer: Customer): Promise<OrderSummary[]> {
     const orders = await this.dataSource
       .getRepository(Order)
@@ -230,6 +244,7 @@ export class OrdersService {
 
     return orders.map((order) => ({
       id: order.id,
+      number: order.number,
       status: order.status,
       currency: order.currency,
       totalMinor: calculateOrderTotalMinor(order),
@@ -250,6 +265,8 @@ export class OrdersService {
     }
 
     const payments = await OrderPaymentsService.findPaymentViews(manager, { orderId });
+    const providerNames =
+      order.status === OrderStatus.New ? await this.paymentProviderHealth.getAvailableProviderNames() : [];
     const paymentProviders = toAvailablePaymentProviders(
       {
         status: order.status,
@@ -257,7 +274,7 @@ export class OrdersService {
         totalMinor: calculateOrderTotalMinor(order),
         payments,
       },
-      this.paymentProviders.getProviderNames(),
+      providerNames,
     );
 
     return toOrderDetails(order, payments, paymentProviders);

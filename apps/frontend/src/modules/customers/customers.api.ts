@@ -1,7 +1,6 @@
-import { CUSTOMER_EMAIL_HEADER } from '@orders/shared';
-
 import { httpClient } from '#common/api/http-client.ts';
 import { requireData } from '#common/api/require-data.ts';
+import { toCustomerHeader } from '#common/api/to-customer-header.ts';
 
 export const customersQueryKeys = {
   all: ['customers'] as const,
@@ -10,9 +9,7 @@ export const customersQueryKeys = {
 };
 
 export async function getCurrentCustomer(email: string) {
-  return requireData(
-    await httpClient.GET('/api/customers/me', { params: { header: { [CUSTOMER_EMAIL_HEADER]: email } } }),
-  );
+  return requireData(await httpClient.GET('/api/customers/me', { params: { header: toCustomerHeader(email) } }));
 }
 
 export async function getDevCustomerList() {

@@ -1,0 +1,140 @@
+import { canTransition, OrderStatus, PaymentStatus } from '@orders/shared';
+import type { MouseEvent } from 'react';
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
+
+import { toErrorCode } from '#common/api/to-error-code.ts';
+import { useNow } from '#common/hooks/use-now.ts';
+import { useCustomerSessionStore } from '#modules/customers/customers.store.ts';
+import { toOrderTotalsView } from '#modules/orders/helpers/to-order-totals-view.ts';
+import { toPaymentProviderKey } from '#modules/payments/helpers/to-payment-provider-key.ts';
+
+import { hasPendingRefund } from './helpers/has-pending-refund.ts';
+import { toCouponLineView } from './helpers/to-coupon-line-view.ts';
+import { toOrderHeaderView } from './helpers/to-order-header-view.ts';
+import { toOrderItemLineViews } from './helpers/to-order-item-line-views.ts';
+import { toOrderPageStatus } from './helpers/to-order-page-status.ts';
+import { toPaymentLineViews } from './helpers/to-payment-line-views.ts';
+import { toPaymentNoticeStatus } from './helpers/to-payment-notice-status.ts';
+import { COUNTDOWN_TICK_MS, PAYMENT_ID_PARAM } from './order.constants.ts';
+import type { OrderActionsState, OrderErrorState, OrderSummaryState } from './order.types.ts';
+import {
+  useCancelOrderData,
+  useCancelPaymentData,
+  useCreatePaymentData,
+  useCreateRefundData,
+  useOrderData,
+  useRequestStatementData,
+} from './use-order-page.data.ts';
+
+const FIRST_LOCATION_KEY = 'default';
+
+export function useOrderPage() {
+  const { orderId = '' } = useParams();
+  const [searchParams] = useSearchParams();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const email = useCustomerSessionStore((state) => state.email);
+  const order = useOrderData(email, orderId);
+  const createPayment = useCreatePaymentData(email, orderId);
+  const cancelPayment = useCancelPaymentData(email, orderId);
+  const cancelOrder = useCancelOrderData(email, orderId);
+  const createRefund = useCreateRefundData(email, orderId);
+  const requestStatement = useRequestStatementData(email, orderId);
+  const now = useNow(COUNTDOWN_TICK_MS, Boolean(order.data?.expiresAt));
+
+  const actionMutations = [createPayment, cancelPayment, cancelOrder, createRefund, requestStatement];
+  const failedAction = actionMutations.find((mutation) => mutation.isError);
+  const isBusy = actionMutations.some((mutation) => mutation.isPending) || createPayment.isSuccess;
+  const details = order.data;
+  const pendingPayment = details?.payments.find((payment) => payment.status === PaymentStatus.Pending);
+  const isRefundPending = details ? hasPendingRefund(details) : false;
+
+  const resetActions = () => {
+    actionMutations.forEach((mutation) => mutation.reset());
+  };
+
+  const handlePay = (provider: string) => {
+    resetActions();
+    createPayment.mutate(provider, {
+      onSuccess: ({ checkoutUrl }) => {
+        if (checkoutUrl) {
+          window.location.assign(checkoutUrl);
+        }
+      },
+    });
+  };
+
+  const handleCancelPayment = () => {
+    if (pendingPayment) {
+      resetActions();
+      cancelPayment.mutate(pendingPayment.id);
+    }
+  };
+
+  const handleCancelOrder = () => {
+    resetActions();
+    cancelOrder.mutate();
+  };
+
+  const handleRefund = () => {
+    resetActions();
+    createRefund.mutate();
+  };
+
+  const handleSendStatement = () => {
+    resetActions();
+    requestStatement.mutate();
+  };
+
+  const handleBack = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (location.key !== FIRST_LOCATION_KEY && !searchParams.has(PAYMENT_ID_PARAM)) {
+      event.preventDefault();
+      void navigate(-1);
+    }
+  };
+
+  const handleRetry = () => {
+    void order.refetch();
+  };
+
+  const actions: OrderActionsState = {
+    payOptions: (details?.paymentProviders ?? []).map((provider) => ({
+      provider,
+      providerKey: toPaymentProviderKey(provider),
+      isPending: createPayment.isPending && createPayment.variables === provider,
+      onPay: () => handlePay(provider),
+    })),
+    canCancelPayment: details?.status === OrderStatus.New && pendingPayment !== undefined,
+    isCancelingPayment: cancelPayment.isPending,
+    canCancelOrder: details ? canTransition(details.status, OrderStatus.Canceled) : false,
+    isCancelingOrder: cancelOrder.isPending,
+    canRefund: details ? canTransition(details.status, OrderStatus.Refunded) && !isRefundPending : false,
+    isRefunding: createRefund.isPending,
+    hasPendingRefund: isRefundPending,
+    isSendingStatement: requestStatement.isPending,
+    isStatementSent: requestStatement.isSuccess,
+    isBusy,
+    errorCode: failedAction ? toErrorCode(failedAction.error) : null,
+    onCancelPayment: handleCancelPayment,
+    onCancelOrder: handleCancelOrder,
+    onRefund: handleRefund,
+    onSendStatement: handleSendStatement,
+  };
+
+  const summary: OrderSummaryState | null = details
+    ? { coupon: toCouponLineView(details.coupon), totals: toOrderTotalsView(details), actions }
+    : null;
+
+  const error: OrderErrorState = { errorCode: toErrorCode(order.error), onRetry: handleRetry };
+
+  return {
+    status: toOrderPageStatus(order.isPending, order.isError ? toErrorCode(order.error) : null),
+    header: details ? toOrderHeaderView(details, now) : null,
+    items: details ? toOrderItemLineViews(details) : [],
+    payments: details ? toPaymentLineViews(details.payments) : [],
+    paymentNotice: details && searchParams.has(PAYMENT_ID_PARAM) ? toPaymentNoticeStatus(details) : null,
+    summary,
+    error,
+    onBack: handleBack,
+  };
+}

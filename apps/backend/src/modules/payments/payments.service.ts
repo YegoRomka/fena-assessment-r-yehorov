@@ -20,6 +20,7 @@ import {
 import { PaymentEventsService, type AppliedPayment } from './payment-events.service.js';
 import { PAYMENT_FIRST_CHECK_DELAY_SECONDS } from './payments.constants.js';
 import type { CreateOrderPaymentBody, PaymentCheckout } from './payments.dto.js';
+import { PaymentProviderHealth } from './providers/payment-provider-health.js';
 import { PaymentProviderRegistry } from './providers/payment-provider-registry.js';
 import { PaymentProviderUnavailableError } from './providers/payment-provider.errors.js';
 import type { PaymentProvider, ProviderPayment } from './providers/payment-provider.js';
@@ -35,6 +36,7 @@ export class PaymentsService {
   constructor(
     private readonly dataSource: DataSource,
     private readonly paymentProviders: PaymentProviderRegistry,
+    private readonly paymentProviderHealth: PaymentProviderHealth,
     private readonly paymentEventsService: PaymentEventsService,
   ) {}
 
@@ -43,6 +45,8 @@ export class PaymentsService {
     orderId: string,
     body: CreateOrderPaymentBody,
   ): Promise<PaymentCheckout> {
+    const requestedProvider = this.getRequestedPaymentProvider(body.provider);
+    const isRequestedProviderAvailable = await this.paymentProviderHealth.isAvailable(requestedProvider);
     const payment = await this.dataSource.transaction(async (manager) => {
       const order = await OrderPaymentsService.lockOrderForPayment(manager, orderId, customer.id);
 
@@ -59,8 +63,6 @@ export class PaymentsService {
         return null;
       }
 
-      const requestedProvider = this.getRequestedPaymentProvider(body.provider);
-
       if (order.pendingPayment) {
         if (body.provider !== undefined && order.pendingPayment.provider !== requestedProvider.name) {
           throw new DomainError(ErrorCode.OrderNotPayable, `Order ${orderId} has a payment in progress`, {
@@ -70,6 +72,14 @@ export class PaymentsService {
         }
 
         return order.pendingPayment;
+      }
+
+      if (!isRequestedProviderAvailable) {
+        throw new DomainError(
+          ErrorCode.PaymentProviderUnavailable,
+          `Payment provider ${requestedProvider.name} is unavailable; try again`,
+          { provider: requestedProvider.name },
+        );
       }
 
       const paymentValues = {
@@ -136,9 +146,25 @@ export class PaymentsService {
     }
 
     const paymentProvider = this.paymentProviders.getProviderByName(payment.provider);
-    const providerPayment = await translateProviderErrors(payment, async () =>
-      cancelPaymentAtProvider(paymentProvider, await getOrCreateProviderPaymentId(paymentProvider, payment)),
-    );
+    const providerPayment = await translateProviderErrors(payment, async () => {
+      try {
+        return await cancelPaymentAtProvider(
+          paymentProvider,
+          await getOrCreateProviderPaymentId(paymentProvider, payment),
+        );
+      } catch (error) {
+        if (error instanceof PaymentProviderUnavailableError && payment.providerPaymentId === null) {
+          return null;
+        }
+
+        throw error;
+      }
+    });
+
+    if (providerPayment === null) {
+      return this.cancelUnsentPayment(payment);
+    }
+
     const appliedPayment = await this.applyProviderPayment(payment, providerPayment);
 
     if (appliedPayment.status !== PaymentStatus.Canceled) {
@@ -188,6 +214,28 @@ export class PaymentsService {
     }
 
     await this.applyProviderPayment(payment, providerPayment);
+  }
+
+  private async cancelUnsentPayment(payment: Payment): Promise<PaymentView> {
+    const isCanceled = await this.dataSource.transaction(async (manager) => {
+      await OrderPaymentsService.lockOrder(manager, payment.orderId);
+
+      const updateResult = await manager.update(
+        Payment,
+        { id: payment.id, status: PaymentStatus.Pending, providerPaymentId: IsNull() },
+        { status: PaymentStatus.Canceled, failureReason: 'provider_unavailable', updatedAt: getDatabaseNow },
+      );
+
+      return updateResult.affected === 1;
+    });
+
+    const paymentView = await this.getPaymentView(payment.id);
+
+    if (!isCanceled && paymentView.status !== PaymentStatus.Canceled) {
+      throw getPaymentNotCancelableError(paymentView);
+    }
+
+    return paymentView;
   }
 
   private async markUnsentPaymentFailed(payment: Payment): Promise<void> {

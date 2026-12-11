@@ -8,6 +8,7 @@ import { OrderItem } from '#common/entities/order-item.entity.js';
 import { Order } from '#common/entities/order.entity.js';
 import { getDatabaseNow } from '#common/helpers/database-now.js';
 import { PollingJob } from '#common/jobs/polling-job.js';
+import { parseBigint } from '#db/transformers/bigint.transformer.js';
 import { MessagesService } from '#modules/messages/messages.service.js';
 import { buildOrderExpiredMessage } from '#modules/orders/helpers/order-messages.js';
 import { OrderPaymentsService } from '#modules/orders/order-payments.service.js';
@@ -18,6 +19,7 @@ import { ORDER_EXPIRY_BATCH_SIZE, ORDER_EXPIRY_POLL_INTERVAL_MS } from './order-
 interface ExpiredOrderRow {
   id: string;
   customer_id: string;
+  number: string;
 }
 
 @Injectable()
@@ -64,7 +66,10 @@ export class OrderExpiryJob extends PollingJob {
         const recipient = emailByCustomerId.get(expiredOrder.customer_id);
 
         if (recipient) {
-          await MessagesService.requestMessage(manager, buildOrderExpiredMessage(recipient, expiredOrder.id));
+          await MessagesService.requestMessage(
+            manager,
+            buildOrderExpiredMessage(recipient, { id: expiredOrder.id, number: parseBigint(expiredOrder.number) }),
+          );
         }
       }
 
@@ -91,7 +96,7 @@ export class OrderExpiryJob extends PollingJob {
         expirableStatuses: transitionSources(OrderStatus.Expired),
         paymentWindow: ORDER_PAYMENT_WINDOW_MINUTES,
       })
-      .returning(['id', 'customerId'])
+      .returning(['id', 'customerId', 'number'])
       .updateEntity(false)
       .execute();
 

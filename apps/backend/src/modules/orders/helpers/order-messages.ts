@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { formatMinor, OrderStatus, PaymentStatus, RefundStatus } from '@orders/shared';
+import { formatMinor, formatOrderNumber, OrderStatus, PaymentStatus, RefundStatus } from '@orders/shared';
 
 import { escapeHtml } from '#common/helpers/escape-html.js';
 import type { OrderCurrency } from '#common/types/order-currency.js';
@@ -17,7 +17,13 @@ const MAIL_STYLE = {
   infoLabel: 'padding:4px 16px 4px 0;color:#505d53;white-space:nowrap;vertical-align:top',
   infoValue: 'padding:4px 0',
   heading: 'margin:24px 0 0;font-size:16px',
+  reference: 'margin:24px 0 0;color:#505d53;font-size:12px',
 } as const;
+
+export interface OrderReference {
+  id: string;
+  number: number;
+}
 
 interface MailColumn {
   label: string;
@@ -142,7 +148,8 @@ function renderOrderCoupon(order: OrderDetails): string {
 
 function renderOrderInfo(order: OrderDetails): string {
   const rows: [string, string][] = [
-    ['Order', order.id],
+    ['Order number', formatOrderNumber(order.number)],
+    ['Order ID', order.id],
     ['Status', OrderStatus[order.status]],
     ['Created', formatMailDate(order.createdAt)],
     ['Delivery country', order.deliveryCountry],
@@ -189,86 +196,105 @@ function renderOrderPayments(order: OrderDetails): string {
   );
 }
 
+function renderOrderReference(order: OrderReference): string {
+  return `<p style="${MAIL_STYLE.reference}">Order ID: ${order.id}</p>`;
+}
+
 function renderOrder(order: OrderDetails): string {
   return renderOrderItems(order) + renderOrderCoupon(order);
 }
 
 export function buildOrderCreatedMessage(recipient: string, order: OrderDetails): MessageRequest {
+  const orderNumber = formatOrderNumber(order.number);
   const payBefore = order.expiresAt ? ` Please pay before ${formatMailDate(order.expiresAt)}.` : '';
 
   return {
     recipient,
     idempotencyKey: getOrderCreatedMessageKey(order.id),
-    subject: `Order ${order.id} created`,
-    body: `<p>Your order ${order.id} has been created.${payBefore}</p>${renderOrder(order)}`,
+    subject: `Order ${orderNumber} created`,
+    body: `<p>Your order ${orderNumber} has been created.${payBefore}</p>${renderOrder(order)}${renderOrderReference(order)}`,
   };
 }
 
-export function buildOrderCanceledMessage(recipient: string, orderId: string): MessageRequest {
+export function buildOrderCanceledMessage(recipient: string, order: OrderReference): MessageRequest {
+  const orderNumber = formatOrderNumber(order.number);
+
   return {
     recipient,
-    idempotencyKey: getOrderCanceledMessageKey(orderId),
-    subject: `Order ${orderId} canceled`,
-    body: `<p>Your order ${orderId} has been canceled.</p>`,
+    idempotencyKey: getOrderCanceledMessageKey(order.id),
+    subject: `Order ${orderNumber} canceled`,
+    body: `<p>Your order ${orderNumber} has been canceled.</p>${renderOrderReference(order)}`,
   };
 }
 
-export function buildOrderExpiredMessage(recipient: string, orderId: string): MessageRequest {
+export function buildOrderExpiredMessage(recipient: string, order: OrderReference): MessageRequest {
+  const orderNumber = formatOrderNumber(order.number);
+
   return {
     recipient,
-    idempotencyKey: getOrderExpiredMessageKey(orderId),
-    subject: `Order ${orderId} expired`,
-    body: `<p>Your order ${orderId} has expired because it was not paid in time.</p>`,
+    idempotencyKey: getOrderExpiredMessageKey(order.id),
+    subject: `Order ${orderNumber} expired`,
+    body: `<p>Your order ${orderNumber} has expired because it was not paid in time.</p>${renderOrderReference(order)}`,
   };
 }
 
 export function buildOrderRefundedMessage(
   recipient: string,
-  orderId: string,
+  order: OrderReference,
   refundedMinor: number,
   currency: OrderCurrency,
 ): MessageRequest {
+  const orderNumber = formatOrderNumber(order.number);
+
   return {
     recipient,
-    idempotencyKey: getOrderRefundedMessageKey(orderId),
-    subject: `Order ${orderId} refunded`,
-    body: `<p>Your order ${orderId} has been refunded.</p><p>Refunded: ${formatMinor(refundedMinor, currency)}</p>`,
+    idempotencyKey: getOrderRefundedMessageKey(order.id),
+    subject: `Order ${orderNumber} refunded`,
+    body:
+      `<p>Your order ${orderNumber} has been refunded.</p>` +
+      `<p>Refunded: ${formatMinor(refundedMinor, currency)}</p>${renderOrderReference(order)}`,
   };
 }
 
 export function buildPaymentRefundedMessage(
   recipient: string,
-  orderId: string,
+  order: OrderReference,
   paymentId: string,
   refundedMinor: number,
   currency: OrderCurrency,
 ): MessageRequest {
+  const orderNumber = formatOrderNumber(order.number);
+
   return {
     recipient,
     idempotencyKey: getPaymentRefundedMessageKey(paymentId),
-    subject: `Payment for order ${orderId} refunded`,
+    subject: `Payment for order ${orderNumber} refunded`,
     body:
-      `<p>We received a payment for order ${orderId} that could not be accepted, so it has been refunded.</p>` +
-      `<p>Refunded: ${formatMinor(refundedMinor, currency)}</p>`,
+      `<p>We received a payment for order ${orderNumber} that could not be accepted, so it has been refunded.</p>` +
+      `<p>Refunded: ${formatMinor(refundedMinor, currency)}</p>${renderOrderReference(order)}`,
   };
 }
 
 export function buildOrderPaidMessage(recipient: string, order: OrderDetails): MessageRequest {
+  const orderNumber = formatOrderNumber(order.number);
+
   return {
     recipient,
     idempotencyKey: getOrderPaidMessageKey(order.id),
-    subject: `Order ${order.id} confirmed`,
-    body: `<p>Thank you for your payment. Your order ${order.id} is confirmed.</p>${renderOrder(order)}`,
+    subject: `Order ${orderNumber} confirmed`,
+    body: `<p>Thank you for your payment. Your order ${orderNumber} is confirmed.</p>${renderOrder(order)}${renderOrderReference(order)}`,
   };
 }
 
 export function buildOrderStatementMessage(recipient: string, order: OrderDetails): MessageRequest {
+  const orderNumber = formatOrderNumber(order.number);
+
   return {
     recipient,
     idempotencyKey: getOrderStatementMessageKey(order.id),
-    subject: `Statement for order ${order.id}`,
+    subject: `Statement for order ${orderNumber}`,
     body: [
-      `<p>Here is the statement for your order ${order.id} as of ${formatMailDate(new Date())}.</p>`,
+      `<p>Here is the statement for your order ${orderNumber} as of ${formatMailDate(new Date())}.</p>`,
       renderOrderInfo(order),
       renderHeading('Items'),
       renderOrder(order),

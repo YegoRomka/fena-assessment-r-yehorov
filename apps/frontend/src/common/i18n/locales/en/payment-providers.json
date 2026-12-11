@@ -1,5 +1,12 @@
 {
-  "mock_a": "Pay with Provider A",
-  "mock_b": "Pay with Provider B",
-  "free": "Confirm order"
+  "pay": {
+    "mock_a": "Pay with Provider A",
+    "mock_b": "Pay with Provider B",
+    "free": "Confirm order"
+  },
+  "name": {
+    "mock_a": "Provider A",
+    "mock_b": "Provider B",
+    "free": "No payment needed"
+  }
 }

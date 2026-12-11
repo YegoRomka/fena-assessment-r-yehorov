@@ -25,6 +25,12 @@ Accepted.
 4. The provider is the source of truth for the result. It reaches us by webhook (primary path) or by reconciliation polling (fallback).
 5. A repeated "pay" request is not just rejected: it continues the payment in progress. If the payment never reached the provider or its answer was lost (no provider payment id), the provider call is repeated with the same idempotency key and returns the same provider payment. Otherwise the payment is read from the provider to get the data the client needs again; that data is a secret and is not stored.
 
+### Provider availability
+
+- The API checks a provider before offering it: a cheap authenticated request (`GET /v1/health` at the mock) with a 2 s timeout. The result is cached for 10 seconds in each API instance, so polling order details does not load the provider.
+- Order details list only the providers that answered. Starting a payment with a provider that did not answer is rejected with `PAYMENT_PROVIDER_UNAVAILABLE` before a payment is recorded, so the customer can choose another provider at once.
+- The check can pass and the following call can still fail. A payment that never reached the provider (no provider payment id) and cannot be canceled there because the provider is unreachable is canceled on our side only. This is safe: nobody received the data to complete it, so it can never be paid. The worker still marks such payments failed if the customer leaves them.
+
 ### Webhook handling (synchronous)
 
 - The handler verifies the signature and processes the event in one transaction: record the event (a duplicate event ends the handling with success), update the payment only if it is still in progress, apply the result to the order, commit, answer 2xx.

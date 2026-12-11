@@ -11,11 +11,11 @@ export function AppLayout() {
 
   return (
     <div className={styles.root()}>
-      <AppHeader account={layout.account} />
+      <AppHeader account={layout.account} ordersBadge={layout.badges.orders} />
       <main className={styles.main()}>
         <Outlet />
       </main>
-      {layout.isSignedIn && <TabBar />}
+      {layout.isSignedIn && <TabBar badges={layout.badges} />}
       <ScrollRestoration />
     </div>
   );

@@ -99,6 +99,7 @@ export function toOrderDetails(order: Order, payments: PaymentView[], paymentPro
 
   return {
     id: order.id,
+    number: order.number,
     status: order.status,
     currency: order.currency,
     deliveryCountry: order.deliveryCountry,

@@ -58,6 +58,12 @@ function pick<T extends string>(value: unknown, allowed: readonly T[], fallback:
 
 const routes: Route[] = [
   {
+    method: 'GET',
+    path: /^\/v1\/health$/,
+    api: true,
+    handle: ({ res }) => sendJson(res, 200, { status: 'ok' }),
+  },
+  {
     method: 'POST',
     path: /^\/v1\/payments$/,
     api: true,

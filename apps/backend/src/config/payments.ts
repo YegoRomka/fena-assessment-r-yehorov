@@ -9,6 +9,7 @@ export interface MockPaymentProviderConfig {
   apiKey: string;
   webhookSecret: string;
   timeoutMs: number;
+  healthCheckTimeoutMs: number;
   signatureToleranceSeconds: number;
 }
 
@@ -20,6 +21,7 @@ export function getMockPaymentProviderConfig(name: MockPaymentProviderName): Moc
     apiKey: getRequiredEnv(`${prefix}API_KEY`),
     webhookSecret: getRequiredEnv(`${prefix}WEBHOOK_SECRET`),
     timeoutMs: 10_000,
+    healthCheckTimeoutMs: 2_000,
     signatureToleranceSeconds: 300,
   };
 }

@@ -4,10 +4,10 @@ import { Link } from 'react-router';
 import { PATHS } from '#common/routing/paths.ts';
 import { Button } from '#ui/button/button.ts';
 import { ArrowLeftIcon } from '#ui/icons/icons.tsx';
+import { MessagePanel } from '#ui/message-panel/message-panel.tsx';
 
 import { AddToBasket } from './components/add-to-basket/add-to-basket.tsx';
 import { ProductGallery } from './components/product-gallery/product-gallery.tsx';
-import { ProductMessage } from './components/product-message/product-message.tsx';
 import { ProductSkeleton } from './components/product-skeleton/product-skeleton.tsx';
 import { ProductSummary } from './components/product-summary/product-summary.tsx';
 import { SignInPrompt } from './components/sign-in-prompt/sign-in-prompt.tsx';
@@ -27,11 +27,16 @@ export function ProductPage() {
       </Link>
       {page.status === 'loading' && <ProductSkeleton />}
       {page.status === 'not-found' && (
-        <ProductMessage title={t('product.notFound.title')} description={t('product.notFound.description')} />
+        <MessagePanel
+          titleLevel="h1"
+          title={t('product.notFound.title')}
+          description={t('product.notFound.description')}
+        />
       )}
       {page.status === 'error' && (
-        <ProductMessage
+        <MessagePanel
           tone="danger"
+          titleLevel="h1"
           title={t('product.error')}
           description={t(page.error.errorCode, { ns: 'errors' })}
           action={

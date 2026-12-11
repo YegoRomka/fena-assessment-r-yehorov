@@ -5,6 +5,7 @@ import { Customer } from '#common/entities/customer.entity.js';
 import { Order } from '#common/entities/order.entity.js';
 import { Payment } from '#common/entities/payment.entity.js';
 import { getDatabaseNow } from '#common/helpers/database-now.js';
+import { parseBigint } from '#db/transformers/bigint.transformer.js';
 import { MessagesService } from '#modules/messages/messages.service.js';
 
 import { calculateOrderTotalMinor, toOrderDetails, toPaymentView } from './helpers/order-details.js';
@@ -13,6 +14,7 @@ import {
   buildOrderPaidMessage,
   buildOrderRefundedMessage,
   buildPaymentRefundedMessage,
+  type OrderReference,
 } from './helpers/order-messages.js';
 import { getOrderWithItemsQuery, selectWithinPaymentWindow, type PaymentWindowRow } from './helpers/order-queries.js';
 import type { PaymentView } from './orders.dto.js';
@@ -129,14 +131,11 @@ export class OrderPaymentsService {
       return false;
     }
 
+    const recipient = await OrderPaymentsService.getOrderRecipient(manager, orderId);
+
     await MessagesService.requestMessage(
       manager,
-      buildOrderRefundedMessage(
-        await OrderPaymentsService.getOrderCustomerEmail(manager, orderId),
-        orderId,
-        refundedAmount.amountMinor,
-        refundedAmount.currency,
-      ),
+      buildOrderRefundedMessage(recipient.email, recipient.order, refundedAmount.amountMinor, refundedAmount.currency),
     );
 
     return true;
@@ -147,11 +146,13 @@ export class OrderPaymentsService {
     orderId: string,
     refundedPayment: RefundedPayment,
   ): Promise<void> {
+    const recipient = await OrderPaymentsService.getOrderRecipient(manager, orderId);
+
     await MessagesService.requestMessage(
       manager,
       buildPaymentRefundedMessage(
-        await OrderPaymentsService.getOrderCustomerEmail(manager, orderId),
-        orderId,
+        recipient.email,
+        recipient.order,
         refundedPayment.id,
         refundedPayment.amountMinor,
         refundedPayment.currency,
@@ -180,14 +181,22 @@ export class OrderPaymentsService {
     return payments.map((payment) => toPaymentView(payment, payment.refunds));
   }
 
-  private static async getOrderCustomerEmail(manager: EntityManager, orderId: string): Promise<string> {
-    const customer = await manager
-      .createQueryBuilder(Customer, 'c')
-      .select('c.email')
-      .innerJoin(Order, 'o', 'o.customerId = c.id')
+  private static async getOrderRecipient(
+    manager: EntityManager,
+    orderId: string,
+  ): Promise<{ email: string; order: OrderReference }> {
+    const row = await manager
+      .createQueryBuilder(Order, 'o')
+      .select('o.number', 'number')
+      .addSelect('c.email', 'email')
+      .innerJoin(Customer, 'c', 'c.id = o.customerId')
       .where('o.id = :orderId', { orderId })
-      .getOneOrFail();
+      .getRawOne<{ number: string; email: string }>();
 
-    return customer.email;
+    if (!row) {
+      throw new Error(`Order ${orderId} not found`);
+    }
+
+    return { email: row.email, order: { id: orderId, number: parseBigint(row.number) } };
   }
 }

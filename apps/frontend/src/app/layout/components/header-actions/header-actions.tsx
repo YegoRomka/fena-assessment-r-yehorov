@@ -3,6 +3,7 @@ import { Link, NavLink } from 'react-router';
 
 import { PATHS } from '#common/routing/paths.ts';
 import { GuestRegionSelect } from '#modules/customers/components/guest-region-select/guest-region-select.tsx';
+import { CountBadge } from '#ui/count-badge/count-badge.tsx';
 import { AccountIcon, BasketIcon } from '#ui/icons/icons.tsx';
 
 import type { AccountState } from '../../app-layout.types.ts';
@@ -40,6 +41,7 @@ export function HeaderActions({ account }: HeaderActionsProps) {
       <NavLink to={PATHS.basket} className={styles.basketLink()}>
         <BasketIcon />
         {t('navigation.basket')}
+        {account.basketBadge && <CountBadge {...account.basketBadge} />}
       </NavLink>
       <AccountMenu account={account} />
     </div>

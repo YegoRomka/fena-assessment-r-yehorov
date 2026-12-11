@@ -195,6 +195,9 @@ export class OrderSummary {
   @ApiProperty({ format: 'uuid' })
   id!: string;
 
+  @ApiProperty({ example: 100_000_245, description: 'Readable order number; shown to the customer' })
+  number!: number;
+
   @ApiProperty({ enum: OrderStatus, enumName: 'OrderStatus' })
   status!: OrderStatus;
 
@@ -216,9 +219,17 @@ export class OrderSummary {
   createdAt!: Date;
 }
 
+export class UnpaidOrderCount {
+  @ApiProperty({ description: 'Orders of the customer that await payment (status new)', example: 1 })
+  count!: number;
+}
+
 export class OrderDetails {
   @ApiProperty({ format: 'uuid' })
   id!: string;
+
+  @ApiProperty({ example: 100_000_245, description: 'Readable order number; shown to the customer' })
+  number!: number;
 
   @ApiProperty({ enum: OrderStatus, enumName: 'OrderStatus' })
   status!: OrderStatus;

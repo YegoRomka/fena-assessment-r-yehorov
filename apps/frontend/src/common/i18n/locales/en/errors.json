@@ -15,7 +15,7 @@
   "PAYMENT_NOT_FOUND": "We could not find this payment.",
   "PAYMENT_NOT_CANCELABLE": "This payment can no longer be canceled.",
   "REFUND_IN_PROGRESS": "A refund for this order is already in progress.",
-  "PAYMENT_PROVIDER_UNAVAILABLE": "The payment service is not available right now. Try again in a moment.",
+  "PAYMENT_PROVIDER_UNAVAILABLE": "This payment provider is not available right now. Try again in a moment or choose another one.",
   "INVALID_WEBHOOK_SIGNATURE": "Something went wrong. Try again later.",
   "NOT_FOUND": "We could not find what you were looking for.",
   "INTERNAL_ERROR": "Something went wrong on our side. Try again later."

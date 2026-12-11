@@ -17,6 +17,7 @@ import { UpdateRefundsDueIndex1796913861001 } from './179691386101-update-refund
 import { UpdateOrdersTables1796916376000 } from './179691637600-update-orders-tables.js';
 import { CreatePgTrgmExtension1796919129000 } from './179691912900-create-pg-trgm-extension.js';
 import { CreateProductsNameSearchIndex1796919129001 } from './179691912901-create-products-name-search-index.js';
+import { UpdateOrdersNumber1796947922000 } from './179694792200-update-orders-number.js';
 
 export const MIGRATIONS = [
   CreateCustomersTables1796832621000,
@@ -38,4 +39,5 @@ export const MIGRATIONS = [
   UpdateOrdersTables1796916376000,
   CreatePgTrgmExtension1796919129000,
   CreateProductsNameSearchIndex1796919129001,
+  UpdateOrdersNumber1796947922000,
 ];

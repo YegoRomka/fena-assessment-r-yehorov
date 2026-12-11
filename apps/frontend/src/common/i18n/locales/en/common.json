@@ -7,7 +7,11 @@
     "orders": "Orders",
     "basket": "Basket",
     "account": "Account",
-    "signIn": "Sign in"
+    "signIn": "Sign in",
+    "basketCount_one": "{{count}} item",
+    "basketCount_other": "{{count}} items",
+    "unpaidOrderCount_one": "{{count}} order awaiting payment",
+    "unpaidOrderCount_other": "{{count}} orders awaiting payment"
   },
   "notFound": {
     "title": "Page not found",
@@ -89,12 +93,7 @@
       "empty": "You have no coupons to use."
     },
     "summary": {
-      "title": "Order summary",
-      "subtotal": "Subtotal, excluding VAT",
-      "discount": "Coupon discount",
-      "discountAmount": "−{{amount}}",
-      "vat": "VAT {{rate}}%",
-      "total": "Total to pay"
+      "title": "Order summary"
     },
     "checkout": {
       "placeOrder": "Place order",
@@ -103,7 +102,23 @@
     }
   },
   "orders": {
-    "title": "Orders"
+    "title": "Orders",
+    "number": "Order {{number}}",
+    "minutesLeft_one": "{{count}} minute left to pay",
+    "minutesLeft_other": "{{count}} minutes left to pay",
+    "error": "Orders could not be loaded",
+    "retry": "Try again",
+    "empty": {
+      "title": "No orders yet",
+      "description": "Orders you place will appear here.",
+      "shop": "Go to the shop"
+    },
+    "basketReminder": {
+      "title_one": "You have {{count}} item in your basket",
+      "title_other": "You have {{count}} items in your basket",
+      "description": "Place the order to pay for it.",
+      "link": "Go to basket"
+    }
   },
   "product": {
     "back": "Back to the shop",
@@ -125,5 +140,102 @@
     "availableQuantity_other": "{{count}} available",
     "availableQuantity_zero": "Out of stock",
     "basketFull": "All available units are already in your basket."
+  },
+  "orderTotals": {
+    "subtotal": "Subtotal, excluding VAT",
+    "discount": "Coupon discount",
+    "discountAmount": "−{{amount}}",
+    "vat": "VAT {{rate}}%",
+    "total": "Total to pay"
+  },
+  "orderStatus": {
+    "new": "Awaiting payment",
+    "paid": "Paid",
+    "canceled": "Canceled",
+    "expired": "Expired",
+    "refunded": "Refunded"
+  },
+  "order": {
+    "back": "All orders",
+    "title": "Order {{number}}",
+    "createdAt": "Placed on {{date}}",
+    "countdown": "Pay within {{time}}, or the order expires.",
+    "notFound": {
+      "title": "Order not found",
+      "description": "It does not exist or belongs to another customer."
+    },
+    "error": "The order could not be loaded",
+    "retry": "Try again",
+    "items": {
+      "title": "Items",
+      "quantity": "{{quantity}} × {{price}}, VAT included",
+      "discount": "Coupon saves {{amount}} before VAT"
+    },
+    "summary": {
+      "title": "Summary",
+      "allCoupon": "Coupon {{code}}: {{percentage}}% off everything",
+      "categoryCoupon": "Coupon {{code}}: {{percentage}}% off {{category}}"
+    },
+    "payments": {
+      "title": "Payments",
+      "empty": "No payments yet."
+    },
+    "paymentNotice": {
+      "checking": {
+        "title": "Checking your payment",
+        "description": "The payment provider has not confirmed it yet. This page updates by itself."
+      },
+      "succeeded": {
+        "title": "Payment received",
+        "description": "Thank you. A confirmation email is on its way."
+      },
+      "failed": {
+        "title": "Payment failed",
+        "description": "No money was taken. You can try again or choose another provider."
+      },
+      "canceled": {
+        "title": "Payment canceled",
+        "description": "You can pay again while the order is awaiting payment."
+      }
+    },
+    "actions": {
+      "payWith": "Pay with {{provider}}",
+      "cancelPayment": "Cancel payment",
+      "cancelOrder": "Cancel order",
+      "cancelOrderTitle": "Cancel this order?",
+      "cancelOrderDescription": "The products go back on sale and a coupon used in this order is returned to you.",
+      "cancelOrderConfirm": "Cancel order",
+      "refund": "Request a refund",
+      "refundTitle": "Refund this order?",
+      "refundDescription": "The full amount is returned to your payment method. The order becomes refunded once the provider confirms it.",
+      "refundConfirm": "Request refund",
+      "keep": "Keep order",
+      "refundPending": "A refund is in progress. The order becomes refunded once the provider confirms it.",
+      "sendStatement": "Email me the order statement",
+      "statementSent": "The statement is on its way to your email."
+    }
+  },
+  "paymentStatus": {
+    "pending": "In progress",
+    "succeeded": "Succeeded",
+    "failed": "Failed",
+    "canceled": "Canceled"
+  },
+  "refundStatus": {
+    "pending": "Refund in progress",
+    "succeeded": "Refunded",
+    "failed": "Refund failed"
+  },
+  "refundReason": {
+    "customer_request": "requested by you",
+    "order_expired": "order expired before payment",
+    "order_canceled": "order canceled",
+    "duplicate_payment": "duplicate payment"
+  },
+  "failureReason": {
+    "card_declined": "The card was declined.",
+    "provider_unavailable": "The payment provider could not be reached.",
+    "refund_declined": "The provider declined the refund.",
+    "other": "The provider did not complete it."
   }
 }

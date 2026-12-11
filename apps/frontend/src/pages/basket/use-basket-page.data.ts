@@ -49,8 +49,12 @@ export function useCreateOrderData(email: string | null) {
 
       return createOrder(email, body);
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ordersQueryKeys.all });
+    onSuccess: (order) => {
+      if (email) {
+        queryClient.setQueryData(ordersQueryKeys.detail(email, order.id), order);
+      }
+
+      void queryClient.invalidateQueries({ queryKey: ordersQueryKeys.lists() });
       void queryClient.invalidateQueries({ queryKey: couponsQueryKeys.all });
       void queryClient.invalidateQueries({ queryKey: productsQueryKeys.all });
     },

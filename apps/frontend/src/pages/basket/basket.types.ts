@@ -1,8 +1,8 @@
 import type { ErrorCode } from '@orders/shared';
 
 import type { OrderPreview } from '#common/api/api-types.ts';
+import type { CouponSelectState } from '#modules/coupons/coupons.types.ts';
 import type { OrderTotalsView } from '#modules/orders/orders.types.ts';
-import type { SelectOption } from '#ui/select/select.tsx';
 
 export type BasketPageStatus = 'empty' | 'loading' | 'error' | 'ready';
 
@@ -37,14 +37,6 @@ export interface BasketLineState extends BasketLineView {
   onRemove: () => void;
 }
 
-export interface CouponState {
-  value: string;
-  options: SelectOption<string>[];
-  hasCoupons: boolean;
-  errorCode: ErrorCode | null;
-  onChange: (value: string) => void;
-}
-
 export interface CheckoutState {
   canPlaceOrder: boolean;
   hasUnavailableItems: boolean;
@@ -56,7 +48,7 @@ export interface CheckoutState {
 export interface BasketSummaryState {
   totals: OrderTotalsView | null;
   isUpdating: boolean;
-  coupon: CouponState;
+  coupon: CouponSelectState;
   checkout: CheckoutState;
 }
 

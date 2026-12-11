@@ -1,9 +1,13 @@
 import { canTransition, OrderStatus, PaymentStatus } from '@orders/shared';
 import type { MouseEvent } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 
 import { toErrorCode } from '#common/api/to-error-code.ts';
 import { useNow } from '#common/hooks/use-now.ts';
+import { NO_COUPON } from '#modules/coupons/coupons.constants.ts';
+import { toCouponCode } from '#modules/coupons/helpers/to-coupon-code.ts';
+import { toCouponOptions } from '#modules/coupons/helpers/to-coupon-options.ts';
 import { useCustomerSessionStore } from '#modules/customers/customers.store.ts';
 import { toOrderTotalsView } from '#modules/orders/helpers/to-order-totals-view.ts';
 import { toPaymentProviderKey } from '#modules/payments/helpers/to-payment-provider-key.ts';
@@ -16,11 +20,14 @@ import { toOrderItemLineViews } from './helpers/to-order-item-line-views.ts';
 import { toOrderPageStatus } from './helpers/to-order-page-status.ts';
 import { toPaymentLineViews } from './helpers/to-payment-line-views.ts';
 import { toPaymentNoticeStatus } from './helpers/to-payment-notice-status.ts';
+import { toSelectableCoupons } from './helpers/to-selectable-coupons.ts';
 import { COUNTDOWN_TICK_MS, PAYMENT_ID_PARAM } from './order.constants.ts';
 import type { OrderActionsState, OrderErrorState, OrderSummaryState } from './order.types.ts';
 import {
+  useAvailableCouponListData,
   useCancelOrderData,
   useCancelPaymentData,
+  useChangeCouponData,
   useCreatePaymentData,
   useCreateRefundData,
   useOrderData,
@@ -30,6 +37,7 @@ import {
 const FIRST_LOCATION_KEY = 'default';
 
 export function useOrderPage() {
+  const { t } = useTranslation();
   const { orderId = '' } = useParams();
   const [searchParams] = useSearchParams();
   const location = useLocation();
@@ -41,18 +49,23 @@ export function useOrderPage() {
   const cancelOrder = useCancelOrderData(email, orderId);
   const createRefund = useCreateRefundData(email, orderId);
   const requestStatement = useRequestStatementData(email, orderId);
+  const changeCoupon = useChangeCouponData(email, orderId);
   const now = useNow(COUNTDOWN_TICK_MS, Boolean(order.data?.expiresAt));
 
-  const actionMutations = [createPayment, cancelPayment, cancelOrder, createRefund, requestStatement];
-  const failedAction = actionMutations.find((mutation) => mutation.isError);
-  const isBusy = actionMutations.some((mutation) => mutation.isPending) || createPayment.isSuccess;
   const details = order.data;
   const pendingPayment = details?.payments.find((payment) => payment.status === PaymentStatus.Pending);
   const isRefundPending = details ? hasPendingRefund(details) : false;
   const isWindowOver = details ? isPaymentWindowOver(details, now) : false;
+  const canChangeCoupon = details?.status === OrderStatus.New && pendingPayment === undefined && !isWindowOver;
+  const coupons = useAvailableCouponListData(email, canChangeCoupon);
+
+  const actionMutations = [createPayment, cancelPayment, cancelOrder, createRefund, requestStatement];
+  const mutations = [...actionMutations, changeCoupon];
+  const failedAction = actionMutations.find((mutation) => mutation.isError);
+  const isBusy = mutations.some((mutation) => mutation.isPending) || createPayment.isSuccess;
 
   const resetActions = () => {
-    actionMutations.forEach((mutation) => mutation.reset());
+    mutations.forEach((mutation) => mutation.reset());
   };
 
   const handlePay = (provider: string) => {
@@ -86,6 +99,15 @@ export function useOrderPage() {
   const handleSendStatement = () => {
     resetActions();
     requestStatement.mutate();
+  };
+
+  const handleCouponChange = (value: string) => {
+    const couponCode = toCouponCode(value);
+
+    if (couponCode !== (details?.coupon?.code ?? null)) {
+      resetActions();
+      changeCoupon.mutate(couponCode);
+    }
   };
 
   const handleBack = (event: MouseEvent<HTMLAnchorElement>) => {
@@ -123,8 +145,25 @@ export function useOrderPage() {
     onSendStatement: handleSendStatement,
   };
 
+  const selectableCoupons = details ? toSelectableCoupons(details.coupon, coupons.data ?? []) : [];
+  const selectedCouponCode = changeCoupon.isPending ? changeCoupon.variables : (details?.coupon?.code ?? null);
+
   const summary: OrderSummaryState | null = details
-    ? { coupon: toCouponLineView(details.coupon), totals: toOrderTotalsView(details), actions }
+    ? {
+        coupon: toCouponLineView(details.coupon),
+        couponSelect: canChangeCoupon
+          ? {
+              value: selectedCouponCode ?? NO_COUPON,
+              options: toCouponOptions(selectableCoupons, t),
+              hasCoupons: selectableCoupons.length > 0,
+              isDisabled: isBusy,
+              errorCode: changeCoupon.isError ? toErrorCode(changeCoupon.error) : null,
+              onChange: handleCouponChange,
+            }
+          : null,
+        totals: toOrderTotalsView(details),
+        actions,
+      }
     : null;
 
   const error: OrderErrorState = { errorCode: toErrorCode(order.error), onRetry: handleRetry };

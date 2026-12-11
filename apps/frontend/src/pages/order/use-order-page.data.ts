@@ -1,7 +1,14 @@
 import { skipToken, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import type { OrderDetails } from '#common/api/api-types.ts';
-import { cancelOrder, getOrder, ordersQueryKeys, requestOrderStatement } from '#modules/orders/orders.api.ts';
+import { couponsQueryKeys, getAvailableCouponList } from '#modules/coupons/coupons.api.ts';
+import {
+  cancelOrder,
+  changeOrderCoupon,
+  getOrder,
+  ordersQueryKeys,
+  requestOrderStatement,
+} from '#modules/orders/orders.api.ts';
 import { cancelOrderPayment, createOrderPayment, createOrderRefund } from '#modules/payments/payments.api.ts';
 import { productsQueryKeys } from '#modules/products/products.api.ts';
 
@@ -27,6 +34,9 @@ function useOrderInvalidation(email: string | null, orderId: string) {
       void queryClient.invalidateQueries({ queryKey: ordersQueryKeys.detail(email ?? '', orderId) });
       void queryClient.invalidateQueries({ queryKey: ordersQueryKeys.lists() });
     },
+    invalidateCoupons: () => {
+      void queryClient.invalidateQueries({ queryKey: couponsQueryKeys.all });
+    },
     invalidateProducts: () => {
       void queryClient.invalidateQueries({ queryKey: productsQueryKeys.all });
     },
@@ -38,6 +48,24 @@ export function useOrderData(email: string | null, orderId: string) {
     queryKey: ordersQueryKeys.detail(email ?? '', orderId),
     queryFn: email ? () => getOrder(email, orderId) : skipToken,
     refetchInterval: (query) => toOrderPollInterval(query.state.data, Date.now()),
+  });
+}
+
+export function useAvailableCouponListData(email: string | null, isEnabled: boolean) {
+  return useQuery({
+    queryKey: couponsQueryKeys.availableList(email ?? ''),
+    queryFn: email && isEnabled ? () => getAvailableCouponList(email) : skipToken,
+  });
+}
+
+export function useChangeCouponData(email: string | null, orderId: string) {
+  const { setOrder, invalidateOrder, invalidateCoupons } = useOrderInvalidation(email, orderId);
+
+  return useMutation({
+    mutationFn: (couponCode: string | null) => changeOrderCoupon(requireEmail(email), orderId, { couponCode }),
+    onSuccess: setOrder,
+    onError: invalidateOrder,
+    onSettled: invalidateCoupons,
   });
 }
 

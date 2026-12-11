@@ -85,13 +85,6 @@
         "out": "Out of stock. Remove it to place the order."
       }
     },
-    "coupon": {
-      "label": "Coupon",
-      "none": "No coupon",
-      "allOption": "{{code}}: {{percentage}}% off everything",
-      "categoryOption": "{{code}}: {{percentage}}% off {{category}}",
-      "empty": "You have no coupons to use."
-    },
     "summary": {
       "title": "Order summary"
     },
@@ -100,6 +93,13 @@
       "unavailableItems": "Remove or change the items that cannot be ordered to continue.",
       "note": "Prices and stock are checked again when you place the order. You have 10 minutes to pay for it."
     }
+  },
+  "coupon": {
+    "label": "Coupon",
+    "none": "No coupon",
+    "allOption": "{{code}}: {{percentage}}% off everything",
+    "categoryOption": "{{code}}: {{percentage}}% off {{category}}",
+    "empty": "You have no coupons to use."
   },
   "orders": {
     "title": "Orders",

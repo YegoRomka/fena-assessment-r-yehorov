@@ -34,7 +34,7 @@ import { toAvailablePaymentProviders } from './helpers/order-payment-providers.j
 import { getOrderWithItemsQuery, selectWithinPaymentWindow } from './helpers/order-queries.js';
 import { OrderPaymentsService } from './order-payments.service.js';
 import type {
-  ApplyOrderCouponBody,
+  ChangeOrderCouponBody,
   CreateOrderBody,
   OrderDetails,
   OrderPreview,
@@ -85,7 +85,7 @@ export class OrdersService {
     return this.getOrderDetails(customer, orderId);
   }
 
-  async applyOrderCoupon(customer: Customer, orderId: string, body: ApplyOrderCouponBody): Promise<OrderDetails> {
+  async changeOrderCoupon(customer: Customer, orderId: string, body: ChangeOrderCouponBody): Promise<OrderDetails> {
     await this.dataSource.transaction(async (manager) => {
       const order = await OrdersService.lockOrderForEdit(manager, customer.id, orderId);
 
@@ -93,7 +93,7 @@ export class OrdersService {
         return;
       }
 
-      const coupon = await CouponsService.redeemCoupon(manager, customer.id, body.couponCode);
+      const coupon = body.couponCode ? await CouponsService.redeemCoupon(manager, customer.id, body.couponCode) : null;
 
       if (order.couponCode !== null) {
         await CouponsService.releaseCoupon(manager, customer.id, order.couponCode);
@@ -103,30 +103,11 @@ export class OrdersService {
         Order,
         { id: orderId },
         {
-          couponCode: coupon.code,
-          couponCategory: coupon.category,
-          couponDiscountPercentage: coupon.discountPercentage,
+          couponCode: coupon?.code ?? null,
+          couponCategory: coupon?.category ?? null,
+          couponDiscountPercentage: coupon?.discountPercentage ?? null,
           updatedAt: getDatabaseNow,
         },
-      );
-    });
-
-    return this.getOrderDetails(customer, orderId);
-  }
-
-  async removeOrderCoupon(customer: Customer, orderId: string): Promise<OrderDetails> {
-    await this.dataSource.transaction(async (manager) => {
-      const order = await OrdersService.lockOrderForEdit(manager, customer.id, orderId);
-
-      if (order.couponCode === null) {
-        return;
-      }
-
-      await CouponsService.releaseCoupon(manager, customer.id, order.couponCode);
-      await manager.update(
-        Order,
-        { id: orderId },
-        { couponCode: null, couponCategory: null, couponDiscountPercentage: null, updatedAt: getDatabaseNow },
       );
     });
 
@@ -258,7 +239,7 @@ export class OrdersService {
     await MessagesService.requestMessage(this.dataSource.manager, buildOrderStatementMessage(customer.email, order));
   }
 
-  private static async lockCustomerOrder(manager: EntityManager, customerId: string, orderId: string): Promise<Order> {
+  private static async lockOrderForEdit(manager: EntityManager, customerId: string, orderId: string): Promise<Order> {
     const order = await manager.findOne(Order, {
       where: { id: orderId, customerId },
       lock: { mode: 'pessimistic_write' },
@@ -267,12 +248,6 @@ export class OrdersService {
     if (!order) {
       throw getOrderNotFoundError(orderId);
     }
-
-    return order;
-  }
-
-  private static async lockOrderForEdit(manager: EntityManager, customerId: string, orderId: string): Promise<Order> {
-    const order = await OrdersService.lockCustomerOrder(manager, customerId, orderId);
 
     if (order.status !== OrderStatus.New) {
       throw new DomainError(ErrorCode.OrderNotEditable, `Order ${orderId} can no longer be changed`, {

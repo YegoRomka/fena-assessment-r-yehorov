@@ -1,6 +1,7 @@
 import type { ErrorCode, OrderStatus } from '@orders/shared';
 
 import type { RefundView } from '#common/api/api-types.ts';
+import type { CouponSelectState } from '#modules/coupons/coupons.types.ts';
 import type { OrderTotalsView } from '#modules/orders/orders.types.ts';
 import type {
   FailureReasonKey,
@@ -84,6 +85,7 @@ export interface OrderActionsState {
 
 export interface OrderSummaryState {
   coupon: OrderCouponLineView | null;
+  couponSelect: CouponSelectState | null;
   totals: OrderTotalsView;
   actions: OrderActionsState;
 }

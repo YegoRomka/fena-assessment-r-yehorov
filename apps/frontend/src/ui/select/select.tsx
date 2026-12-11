@@ -16,6 +16,7 @@ interface SelectProps<K extends string> {
   icon?: ReactNode;
   options: readonly SelectOption<K>[];
   value: K;
+  isDisabled?: boolean;
   onChange: (value: K) => void;
   className?: string;
 }
@@ -26,6 +27,7 @@ export function Select<K extends string>({
   icon,
   options,
   value,
+  isDisabled,
   onChange,
   className,
 }: SelectProps<K>) {
@@ -36,6 +38,7 @@ export function Select<K extends string>({
     <HeroSelect
       aria-label={isLabelHidden ? label : undefined}
       value={value}
+      isDisabled={isDisabled}
       onChange={handleChange}
       className={className}
     >

@@ -49,7 +49,7 @@ They describe business rules and requirements, not implementation. Names, number
 - The expiry job checks every 10 seconds and expires up to 100 orders per check in each replica. Several replicas take different orders.
 - An expired order cannot become paid. On expiry, the open payment is canceled at the provider. A payment that still succeeds after expiry is refunded automatically and the customer is notified.
 - Items of an order cannot be changed after creation; the brief does not ask for it. To change them, the customer cancels the order (its coupon is returned) and creates a new one.
-- The coupon of a new order can be applied, replaced or removed until it is paid, canceled or expired. A replaced or removed coupon is returned to the customer. This is available in the API only; the frontend chooses the coupon in the basket.
+- The coupon of a new order can be applied, replaced or removed until it is paid, canceled or expired. A replaced or removed coupon is returned to the customer. The frontend offers this on the order page: the customer picks another of their unused coupons or no coupon.
 - The coupon of a new order cannot be changed while a payment is in progress, because the amount sent to the provider would no longer match the order. The customer cancels the payment first.
 - A change does not extend the expiry time: it is still counted from creation.
 - No message is sent on a change, because the status does not change.

@@ -1,10 +1,10 @@
 import { useTranslation } from 'react-i18next';
 
+import { CouponSelect } from '#modules/coupons/components/coupon-select/coupon-select.tsx';
 import { OrderTotals } from '#modules/orders/components/order-totals/order-totals.tsx';
 
 import type { BasketSummaryState } from '../../basket.types.ts';
 import { Checkout } from '../checkout/checkout.tsx';
-import { CouponSelect } from '../coupon-select/coupon-select.tsx';
 import { useStyles } from './use-basket-summary.styles.ts';
 
 export function BasketSummary({ totals, isUpdating, coupon, checkout }: BasketSummaryState) {

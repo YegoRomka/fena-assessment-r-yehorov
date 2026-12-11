@@ -7,15 +7,16 @@ import { toOrderPath } from '#common/routing/helpers/to-order-path.ts';
 import { MIN_ITEM_QUANTITY } from '#modules/basket/basket.constants.ts';
 import { useBasketCoupon, useBasketItems, useBasketStore } from '#modules/basket/basket.store.ts';
 import { toMaxItemQuantity } from '#modules/basket/helpers/to-max-item-quantity.ts';
+import { NO_COUPON } from '#modules/coupons/coupons.constants.ts';
+import { toCouponCode } from '#modules/coupons/helpers/to-coupon-code.ts';
+import { toCouponOptions } from '#modules/coupons/helpers/to-coupon-options.ts';
 import { useCustomerSessionStore } from '#modules/customers/customers.store.ts';
 import { toOrderTotalsView } from '#modules/orders/helpers/to-order-totals-view.ts';
 
-import { NO_COUPON, PREVIEW_DEBOUNCE_MS } from './basket.constants.ts';
+import { PREVIEW_DEBOUNCE_MS } from './basket.constants.ts';
 import type { BasketErrorState, BasketLineState, BasketSummaryState } from './basket.types.ts';
 import { toBasketLineViews } from './helpers/to-basket-line-views.ts';
 import { toBasketPageStatus } from './helpers/to-basket-page-status.ts';
-import { toCouponCode } from './helpers/to-coupon-code.ts';
-import { toCouponOptions } from './helpers/to-coupon-options.ts';
 import { toOrderItemInputs } from './helpers/to-order-item-inputs.ts';
 import { useAvailableCouponListData, useBasketPreviewData, useCreateOrderData } from './use-basket-page.data.ts';
 
@@ -58,7 +59,7 @@ export function useBasketPage() {
   const handleCouponChange = (value: string) => {
     if (email) {
       createOrder.reset();
-      setCoupon(email, toCouponCode(value) ?? null);
+      setCoupon(email, toCouponCode(value));
     }
   };
 

@@ -188,9 +188,9 @@ export interface paths {
       cookie?: never;
     };
     get?: never;
-    put: operations['OrdersController_applyOrderCoupon'];
+    put: operations['OrdersController_changeOrderCoupon'];
     post?: never;
-    delete: operations['OrdersController_removeOrderCoupon'];
+    delete?: never;
     options?: never;
     head?: never;
     patch?: never;
@@ -737,9 +737,12 @@ export interface components {
        */
       count: number;
     };
-    ApplyOrderCouponBody: {
-      /** @example ALLITEMS10 */
-      couponCode: string;
+    ChangeOrderCouponBody: {
+      /**
+       * @description Coupon to apply; null removes the coupon
+       * @example ALLITEMS10
+       */
+      couponCode: string | null;
     };
     CreateOrderPaymentBody: {
       /**
@@ -1311,7 +1314,7 @@ export interface operations {
       };
     };
   };
-  OrdersController_applyOrderCoupon: {
+  OrdersController_changeOrderCoupon: {
     parameters: {
       query?: never;
       header: {
@@ -1325,11 +1328,11 @@ export interface operations {
     };
     requestBody: {
       content: {
-        'application/json': components['schemas']['ApplyOrderCouponBody'];
+        'application/json': components['schemas']['ChangeOrderCouponBody'];
       };
     };
     responses: {
-      /** @description Applies or replaces the coupon; the previous one is returned */
+      /** @description Applies, replaces or removes (couponCode null) the coupon; the previous one is returned */
       200: {
         headers: {
           [name: string]: unknown;
@@ -1357,58 +1360,6 @@ export interface operations {
         };
       };
       /** @description ORDER_NOT_EDITABLE, COUPON_ALREADY_USED */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ErrorResponseDto'];
-        };
-      };
-    };
-  };
-  OrdersController_removeOrderCoupon: {
-    parameters: {
-      query?: never;
-      header: {
-        /** @description Customer email */
-        'x-customer-email': string;
-      };
-      path: {
-        orderId: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Removes the coupon and returns it to the customer */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['OrderDetails'];
-        };
-      };
-      /** @description VALIDATION_FAILED, CUSTOMER_EMAIL_REQUIRED */
-      400: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ErrorResponseDto'];
-        };
-      };
-      /** @description CUSTOMER_NOT_FOUND and resource not found codes */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ErrorResponseDto'];
-        };
-      };
-      /** @description ORDER_NOT_EDITABLE */
       409: {
         headers: {
           [name: string]: unknown;

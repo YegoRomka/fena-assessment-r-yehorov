@@ -158,7 +158,7 @@ Every rejection leaves no trace: coupons unchanged.
 | K1 | Apply a coupon | ALLITEMS10 | Coupon used; discount recomputed |
 | K2 | Replace the coupon | FURNITUR20 → ALLITEMS10 | New coupon used; previous coupon returned |
 | K3 | Apply the coupon already on the order | same code | No change |
-| K4 | Remove the coupon | DELETE | Coupon returned; no discount; repeated removal changes nothing |
+| K4 | Remove the coupon | `couponCode: null` | Coupon returned; no discount; repeated removal changes nothing |
 | K5 | Change the coupon of an order that is not new | canceled, paid, expired | Rejected |
 | K6 | Expiry time after a coupon change | any change | Still 10 minutes from creation |
 | K7 | Coupon change and cancel at the same moment | | One waits for the other; coupons consistent |

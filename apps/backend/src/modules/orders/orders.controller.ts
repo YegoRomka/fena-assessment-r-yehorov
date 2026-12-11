@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Post, Put } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Post, Put } from '@nestjs/common';
 import {
   ApiAcceptedResponse,
   ApiConflictResponse,
@@ -14,7 +14,7 @@ import { ErrorResponseDto } from '#common/errors/error-response.dto.js';
 import { ApiCustomerHeader, CurrentCustomer } from '#modules/customers/current-customer.decorator.js';
 
 import {
-  ApplyOrderCouponBody,
+  ChangeOrderCouponBody,
   CreateOrderBody,
   OrderDetails,
   OrderPreview,
@@ -69,21 +69,17 @@ export class OrdersController {
   }
 
   @Put(':orderId/coupon')
-  @ApiOkResponse({ type: OrderDetails, description: 'Applies or replaces the coupon; the previous one is returned' })
+  @ApiOkResponse({
+    type: OrderDetails,
+    description: 'Applies, replaces or removes (couponCode null) the coupon; the previous one is returned',
+  })
   @ApiConflictResponse({ type: ErrorResponseDto, description: 'ORDER_NOT_EDITABLE, COUPON_ALREADY_USED' })
-  applyOrderCoupon(
+  changeOrderCoupon(
     @CurrentCustomer() customer: Customer,
     @OrderIdParam() orderId: string,
-    @Body() body: ApplyOrderCouponBody,
+    @Body() body: ChangeOrderCouponBody,
   ): Promise<OrderDetails> {
-    return this.ordersService.applyOrderCoupon(customer, orderId, body);
-  }
-
-  @Delete(':orderId/coupon')
-  @ApiOkResponse({ type: OrderDetails, description: 'Removes the coupon and returns it to the customer' })
-  @ApiConflictResponse({ type: ErrorResponseDto, description: 'ORDER_NOT_EDITABLE' })
-  removeOrderCoupon(@CurrentCustomer() customer: Customer, @OrderIdParam() orderId: string): Promise<OrderDetails> {
-    return this.ordersService.removeOrderCoupon(customer, orderId);
+    return this.ordersService.changeOrderCoupon(customer, orderId, body);
   }
 
   @Post(':orderId/cancel')

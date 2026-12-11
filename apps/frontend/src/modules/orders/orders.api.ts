@@ -1,4 +1,10 @@
-import type { CreateOrderBody, OrderDetails, OrderSummary, PreviewOrderBody } from '#common/api/api-types.ts';
+import type {
+  ChangeOrderCouponBody,
+  CreateOrderBody,
+  OrderDetails,
+  OrderSummary,
+  PreviewOrderBody,
+} from '#common/api/api-types.ts';
 import { httpClient } from '#common/api/http-client.ts';
 import { requireData } from '#common/api/require-data.ts';
 import { toCustomerHeader } from '#common/api/to-customer-header.ts';
@@ -38,6 +44,19 @@ export async function getOrder(email: string, orderId: string): Promise<OrderDet
   return requireData(
     await httpClient.GET('/api/orders/{orderId}', {
       params: { header: toCustomerHeader(email), path: { orderId } },
+    }),
+  );
+}
+
+export async function changeOrderCoupon(
+  email: string,
+  orderId: string,
+  body: ChangeOrderCouponBody,
+): Promise<OrderDetails> {
+  return requireData(
+    await httpClient.PUT('/api/orders/{orderId}/coupon', {
+      params: { header: toCustomerHeader(email), path: { orderId } },
+      body,
     }),
   );
 }

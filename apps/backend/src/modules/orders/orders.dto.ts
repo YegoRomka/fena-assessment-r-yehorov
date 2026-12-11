@@ -13,6 +13,7 @@ import {
   Max,
   MaxLength,
   Min,
+  ValidateIf,
   ValidateNested,
 } from 'class-validator';
 
@@ -61,12 +62,19 @@ export class CreateOrderBody {
 
 export class PreviewOrderBody extends CreateOrderBody {}
 
-export class ApplyOrderCouponBody {
-  @ApiProperty({ example: 'ALLITEMS10', maxLength: COUPON_CODE_LENGTH })
+export class ChangeOrderCouponBody {
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    example: 'ALLITEMS10',
+    maxLength: COUPON_CODE_LENGTH,
+    description: 'Coupon to apply; null removes the coupon',
+  })
+  @ValidateIf((body: ChangeOrderCouponBody) => body.couponCode !== null)
   @IsString()
   @IsNotEmpty()
   @MaxLength(COUPON_CODE_LENGTH)
-  couponCode!: string;
+  couponCode!: string | null;
 }
 
 export class OrderItemView {

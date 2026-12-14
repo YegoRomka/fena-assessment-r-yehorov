@@ -20,7 +20,7 @@ Use PostgreSQL 19.
 
 - Transactions across several tables work out of the box. MongoDB multi-document transactions require a replica set or a sharded cluster.
 - Conditional `UPDATE ... WHERE` and `FOR UPDATE SKIP LOCKED` are first-class and well documented.
-- Foreign keys, unique and partial unique indexes enforce structural rules (for example "at most one succeeded payment per order"). Business rules are enforced in the service code; `CHECK` constraints are not used.
+- Foreign keys, unique and partial unique indexes enforce structural rules (for example "at most one payment in progress per order"). Business rules are enforced in the service code; `CHECK` constraints are not used.
 - `JSONB` covers raw provider payloads without a separate document store.
 
 ## Alternatives considered

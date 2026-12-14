@@ -12,7 +12,7 @@ Accepted.
 ## Decision
 - The Orders application is a modular monolith built from one codebase and run as two kinds of processes:
   - API: any number of instances, handles orders, payments and refunds in parallel.
-  - Worker: background work that must not depend on incoming requests (order expiry, sending messages, payment reconciliation).
+  - Worker: background work that must not depend on incoming requests (order expiry, sending messages, payment and refund reconciliation).
 - Inside the monolith, payments and messages are separate modules with their own interfaces. They can be extracted into services later if their load needs to be scaled separately.
 - The database is shared with the existing customer and product modules, whether they are part of this monolith or separate services.
 - Access to tables of other modules (customers, products, coupons) is isolated in a few dedicated places, one per concern (for example catalogue, stock, coupons). Order logic does not query those tables directly.
@@ -37,7 +37,7 @@ Accepted.
   - handling of unknown outcomes (timeouts), and reservation TTLs on the stock side;
   - an outbox of events in each extracted service and a message transport for it (for example RabbitMQ or Kafka).
 
-## Scaling the worker (production, not implemented)
-A single worker replica is a single point of failure: while it is down, expiry, messages and reconciliation stop. In production:
-- First step: run several worker replicas that select batches with `FOR UPDATE SKIP LOCKED`. Each replica takes rows not locked by others, so load is spread and a failed replica simply stops taking work. No coordination between replicas is needed.
-- Next step, if ordering per aggregate or contention becomes a problem: each replica owns a partition of the work by aggregate key (for example the order id), similar to partitions in a Kafka consumer group. When a replica fails, its partitions are reassigned to the remaining replicas until it comes back (membership through heartbeats or leases).
+## Scaling the worker
+A single worker replica would be a single point of failure: while it is down, expiry, messages and reconciliation stop.
+- Implemented: several worker replicas run together. Expiry and messages select batches with `FOR UPDATE SKIP LOCKED`; payment and refund checks take rows with a lease. Each replica takes rows not taken by others, so load is spread and a failed replica simply stops taking work. No coordination between replicas is needed. Each job can run as its own deployment (`WORKER_JOBS`).
+- Not implemented, if ordering per aggregate or contention becomes a problem: each replica owns a partition of the work by aggregate key (for example the order id), similar to partitions in a Kafka consumer group. When a replica fails, its partitions are reassigned to the remaining replicas until it comes back (membership through heartbeats or leases).

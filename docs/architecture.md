@@ -58,7 +58,7 @@ flowchart TB
   OR -->|"redeem, release"| CO
   OR -->|"request message"| ME
   OR -->|"provider names"| PA
-  PA -->|"lockOrder, markPaid, markRefunded,<br/>expireIfDue, payment refunded message"| OR
+  PA -->|"lockOrder, markOrderPaid, markOrderRefunded,<br/>expireOrderIfDue, payment refunded message"| OR
   OR -->|"payment views, pending payment"| PA
 ```
 
@@ -181,7 +181,7 @@ flowchart LR
 | Step | What moves | What changes |
 |---|---|---|
 | 1. Notifications | `messages` and the mail sender | The message is no longer in the caller's transaction. Orders and payments write events to their own outbox; the service builds or receives the content and keeps its idempotency by key (ADR 0006). |
-| 2. Payments | `payments`, `refunds`, provider events, webhooks, checks | Payments publishes "payment succeeded" and "refund succeeded" through its outbox; orders consumes them with the same idempotent `markPaid` and `markRefunded`. Orders publishes "order canceled or expired"; payments cancels the open payment. The shared order lock disappears: an order can expire between the payment and the event, which the automatic refund already covers (ADR 0004). Orders keeps its own copy of "payment in progress" for the coupon rule, or asks payments. |
+| 2. Payments | `payments`, `refunds`, provider events, webhooks, checks | Payments publishes "payment succeeded" and "refund succeeded" through its outbox; orders consumes them with the same idempotent `markOrderPaid` and `markOrderRefunded`. Orders publishes "order canceled or expired"; payments cancels the open payment. The shared order lock disappears: an order can expire between the payment and the event, which the automatic refund already covers (ADR 0004). Orders keeps its own copy of "payment in progress" for the coupon rule, or asks payments. |
 | 3. Catalogue, stock, coupons | Already owned by other teams; only the access changes | Order creation stops being one transaction: a saga with compensations (release stock, restore coupon), the order id as the idempotency key of every call, reservation timeouts on the stock side (ADR 0003). |
 
-What each service then needs: its own database, an outbox and a consumer with deduplication by event id, and its own health checks and alerts. The rules that are already idempotent (`markPaid`, `markRefunded`, provider calls with idempotency keys, message keys) carry over unchanged; the work is in the transport and in the cases that a shared transaction covers today.
+What each service then needs: its own database, an outbox and a consumer with deduplication by event id, and its own health checks and alerts. The rules that are already idempotent (`markOrderPaid`, `markOrderRefunded`, provider calls with idempotency keys, message keys) carry over unchanged; the work is in the transport and in the cases that a shared transaction covers today.

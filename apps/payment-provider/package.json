@@ -6,6 +6,6 @@
     "dev": "node --watch src/main.ts",
     "start": "node dist/main.js",
     "build": "tsc -p tsconfig.json",
-    "test": "echo \"tests not yet written\""
+    "test": "echo \"no tests: the mock is replaced by a real provider (docs/tests.md)\""
   }
 }

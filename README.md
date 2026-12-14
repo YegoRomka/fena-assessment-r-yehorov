@@ -57,7 +57,7 @@ Run each process separately, with rebuild on change:
 
 ## Mock providers
 
-- **Payment mock.** A Stripe-like API with a checkout page and signed webhooks, retried for up to 15 minutes. The admin page at `/admin` resends events and switches failure modes: dropped webhooks, errors or lost responses on creation, failing cancel or refunds, a different charged amount. State is in memory.
+- **Payment mock.** A Stripe-like API with a checkout page and signed webhooks, retried 5 times over about 22 minutes. The admin page at `/admin` resends events and switches failure modes: dropped webhooks, errors or lost responses on creation, failing cancel or refunds, a different charged amount. State is in memory.
 - **Mail mock.** `POST /v1/messages` is idempotent by `Idempotency-Key`. Accepted messages are written as HTML to `MAIL_MOCK_OUTBOX_DIR`. The admin page at `/admin` switches failure modes: `temporary` (503), `permanent` (422) and `lost_response`.
 
 ## API conventions
@@ -103,7 +103,10 @@ flowchart LR
   W["ECS: Workers"] --> DB[("RDS PostgreSQL, Multi-AZ")]
   API --> DB
   W --> EXT["External providers: payment, email"]
+  API -->|"create, cancel, refund"| EXT
 ```
+
+Responsibilities of each component, what is implemented and what is simulated, data flows and the worker: [docs/architecture.md](docs/architecture.md).
 
 ## Known limitations
 
@@ -119,7 +122,7 @@ flowchart LR
 - **Authentication** in place of the email header, with rate limits on statements and message resends.
 - **Monitoring and alerts:** message queue lag, automatic refunds that need manual handling, payment amount mismatches, a worker heartbeat.
 - **Known risks to close:** an on-hold status for amount mismatches, stored order amounts ([docs/assumptions.md](docs/assumptions.md)); retention of provider payloads and old messages ([ADR 0004](docs/decisions/0004-payments.md), [ADR 0006](docs/decisions/0006-notifications.md)).
-- **Confirm with the business** the open assumptions: VAT rates and rounding, coupon rules, the meaning of selling out of stock.
+- **Confirm with the business** the open assumptions: rounding and coupon rules.
 
 ## AI-assisted development
 

@@ -7,7 +7,7 @@ export abstract class PollingJob implements OnApplicationBootstrap, BeforeApplic
   protected abstract readonly pollIntervalMs: number;
   private nextBatchTimer: NodeJS.Timeout | null = null;
   private runningBatch: Promise<void> | null = null;
-  private isStopped = false;
+  protected isStopped = false;
 
   protected abstract runBatch(): Promise<void>;
 

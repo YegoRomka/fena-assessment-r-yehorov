@@ -118,7 +118,7 @@ flowchart LR
 - **Infrastructure.** As in the diagram above: several API tasks behind a load balancer, worker jobs scaled separately, managed PostgreSQL with backups.
 - **Authentication** in place of the email header, with rate limits on statements and message resends.
 - **Monitoring and alerts:** message queue lag, automatic refunds that need manual handling, payment amount mismatches, a worker heartbeat.
-- **Known risks to close:** messages sent outside the batch transaction, an on-hold status for amount mismatches, stored order amounts, retention of personal data. All are listed in [docs/assumptions.md](docs/assumptions.md).
+- **Known risks to close:** an on-hold status for amount mismatches, stored order amounts ([docs/assumptions.md](docs/assumptions.md)); retention of provider payloads and old messages ([ADR 0004](docs/decisions/0004-payments.md), [ADR 0006](docs/decisions/0006-notifications.md)).
 - **Confirm with the business** the open assumptions: VAT rates and rounding, coupon rules, the meaning of selling out of stock.
 
 ## AI-assisted development

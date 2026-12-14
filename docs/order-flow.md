@@ -2,7 +2,7 @@
 
 How an order moves from creation to its final status, what can happen at each step and what every transition does. The source for the tests (`tests.md`): every edge is a positive case, every forbidden edge and every failure point is a negative case.
 
-Timings are the current values: payment window 10 minutes, expiry, payment and refund checks every 10 seconds, messages every 60 seconds. An order past its 10 minutes is expired by whoever touches it first: the expiry job, an API request or a provider result.
+Timings are the current values: payment window 10 minutes, expiry, payment and refund checks every 10 seconds, messages every 30 seconds. An order past its 10 minutes is expired by whoever touches it first: the expiry job, an API request or a provider result.
 
 ## 1. Order
 

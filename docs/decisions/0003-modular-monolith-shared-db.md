@@ -39,5 +39,5 @@ Accepted.
 
 ## Scaling the worker
 A single worker replica would be a single point of failure: while it is down, expiry, messages and reconciliation stop.
-- Implemented: several worker replicas run together. Expiry and messages select batches with `FOR UPDATE SKIP LOCKED`; payment and refund checks take rows with a lease. Each replica takes rows not taken by others, so load is spread and a failed replica simply stops taking work. No coordination between replicas is needed. Each job can run as its own deployment (`WORKER_JOBS`).
+- Implemented: several worker replicas run together. Expiry selects batches with `FOR UPDATE SKIP LOCKED`; payment and refund checks and messages take rows with a lease. Each replica takes rows not taken by others, so load is spread and a failed replica simply stops taking work. No coordination between replicas is needed. Each job can run as its own deployment (`WORKER_JOBS`).
 - Not implemented, if ordering per aggregate or contention becomes a problem: each replica owns a partition of the work by aggregate key (for example the order id), similar to partitions in a Kafka consumer group. When a replica fails, its partitions are reassigned to the remaining replicas until it comes back (membership through heartbeats or leases).

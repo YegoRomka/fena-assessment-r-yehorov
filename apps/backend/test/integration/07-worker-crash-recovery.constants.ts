@@ -16,7 +16,7 @@ export const POSTPONE_SECONDS = 3_600;
 
 export const BATCH_ROW_COUNT = 3;
 
-export const SENDS_BEFORE_CRASH = 1;
+export const STORED_RESULTS_BEFORE_CRASH = 1;
 
 export const BATCH_MESSAGE_SUBJECT = 'Crash recovery';
 

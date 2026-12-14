@@ -8,23 +8,25 @@ export class CrashingMailProvider extends MailProvider {
 
   constructor(
     private readonly mailProvider: MailProvider,
-    private readonly crashAfterSends: number,
+    private readonly storedResultsBeforeCrash: number,
   ) {
     super();
   }
 
   async sendMail(mail: OutgoingMail): Promise<MailSendResult> {
-    if (this.sentCount >= this.crashAfterSends) {
-      return {
-        ok: false,
-        permanent: false,
-        reason: UNSTORABLE_FAILURE_REASON as MessageFailureReason,
-        error: CRASH_ERROR,
-      };
-    }
+    const sendResult = await this.mailProvider.sendMail(mail);
 
     this.sentCount += 1;
 
-    return this.mailProvider.sendMail(mail);
+    if (this.sentCount <= this.storedResultsBeforeCrash) {
+      return sendResult;
+    }
+
+    return {
+      ok: false,
+      permanent: false,
+      reason: UNSTORABLE_FAILURE_REASON as MessageFailureReason,
+      error: CRASH_ERROR,
+    };
   }
 }

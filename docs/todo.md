@@ -13,13 +13,9 @@ To do when the mock payment and mail providers are replaced by real integrations
 
 ## Known gaps
 
-### Messages job transaction
-
-The messages job keeps a batch of up to 100 messages locked in one transaction while it sends them one by one over HTTP; a slow mail provider keeps the transaction and a database connection open for minutes. Take messages with a lease, as payments do, and send them outside the transaction (risk in `docs/assumptions.md`, Notifications).
-
 ### Messages worker throughput
 
-One worker sends at most 100 messages a minute. Add an alert on queue lag and a way to catch up; see the risk in `docs/assumptions.md` (Notifications).
+One replica sends messages one by one, so its throughput is bounded by the mail provider latency. Add an alert on queue lag and a way to catch up (more replicas, parallel sends); see the risk in `docs/assumptions.md` (Notifications).
 
 ### Catalogue search load
 

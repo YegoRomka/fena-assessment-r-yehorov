@@ -135,15 +135,15 @@ flowchart LR
   PR -->|"get status / cancel"| P
   RR -->|"lease"| D
   RR -->|"create refund / get status"| P
-  MS -->|"lock batch"| D
+  MS -->|"lease"| D
   MS -->|"send"| M
 ```
 
 Polling intervals, batch sizes, leases and retry delays are constants in the code, chosen so that the behaviour is easy to observe and test locally. In production they come from configuration, are tuned per job without a release, and react to monitoring: queue lag, provider latency and error rates drive the batch size, the polling rate and the number of replicas (autoscaling on queue depth).
 
 - Each job is selected by `WORKER_JOBS` and can run as its own deployment with its own number of replicas.
-- Replicas take different rows: expiry and messages with `FOR UPDATE SKIP LOCKED`, payment and refund checks with a lease (the next attempt time moved forward), so their provider calls run outside a database lock. The messages job still sends inside its batch transaction; this is a known gap ([todo](todo.md#messages-job-transaction)).
-- A crashed replica leaves no work behind: an expiry rolls back, a lease runs out, a message stays pending.
+- Replicas take different rows: expiry with `FOR UPDATE SKIP LOCKED` in its transaction; payment and refund checks and messages with a lease (the next attempt time moved forward, taken with `SKIP LOCKED` in a short transaction), so their provider calls run outside any database lock.
+- A crashed replica leaves no work behind: an expiry rolls back, a lease runs out and the row is taken again; a message already accepted by the provider is not duplicated, because it is sent again with the same idempotency key.
 - Expiry does not depend on the worker alone: any request that touches an order past its 10 minutes expires it first.
 
 ## 5. Splitting into services

@@ -11,6 +11,7 @@ import { Payment } from '#common/entities/payment.entity.js';
 import { Product } from '#common/entities/product.entity.js';
 import { Refund } from '#common/entities/refund.entity.js';
 import { MessageStatus } from '#common/enums/message-status.js';
+import { MESSAGES_LEASE_SECONDS } from '#modules/messages/jobs/message-sending.constants.js';
 import { MessageSendingJob } from '#modules/messages/jobs/message-sending.job.js';
 import { MessagesService } from '#modules/messages/messages.service.js';
 import { MockMailProvider } from '#modules/messages/providers/mock-mail.provider.js';
@@ -29,8 +30,10 @@ import { sendSignedPaymentEvent } from '../support/api/payment-webhooks.js';
 import { startTestApp } from '../support/app/test-app.js';
 import type { TestApp } from '../support/app/test-app.types.js';
 import {
+  findSecondsUntilMessageAttempt,
   findSecondsUntilNextAttempt,
   findSecondsUntilRefundAttempt,
+  makeMessageDue,
   makePaymentDue,
   makeRefundDue,
   moveOrderPastPaymentWindow,
@@ -51,7 +54,7 @@ import {
   POSTPONE_SECONDS,
   PRODUCT_ID,
   PROVIDER,
-  SENDS_BEFORE_CRASH,
+  STORED_RESULTS_BEFORE_CRASH,
 } from './07-worker-crash-recovery.constants.js';
 
 describe('07 worker crash recovery', () => {
@@ -175,7 +178,7 @@ describe('07 worker crash recovery', () => {
     assert.equal(await countMessages(getOrderRefundedMessageKey(orderId)), 1);
   });
 
-  it('4. a message batch that fails after sending one message is rolled back and sent once later', async () => {
+  it('4. a message whose result was not stored is sent again after the lease, once at the provider', async () => {
     await postponeDueRows(testApp.dataSource, Message, POSTPONE_SECONDS);
 
     const idempotencyKeys = Array.from(
@@ -194,27 +197,43 @@ describe('07 worker crash recovery', () => {
 
     const crashingJob = new MessageSendingJob(
       testApp.dataSource,
-      new CrashingMailProvider(new MockMailProvider(), SENDS_BEFORE_CRASH),
+      new CrashingMailProvider(new MockMailProvider(), STORED_RESULTS_BEFORE_CRASH),
     );
 
-    await assert.rejects(crashingJob.dispatchPendingMessages());
+    await crashingJob.dispatchPendingMessages();
 
     const findBatch = (): Promise<Message[]> =>
       testApp.dataSource.getRepository(Message).findBy({ idempotencyKey: In(idempotencyKeys) });
+    const unstoredMessages = (await findBatch()).filter((message) => message.status === MessageStatus.Pending);
 
-    for (const message of await findBatch()) {
-      assert.equal(message.status, MessageStatus.Pending);
-      assert.equal(message.attempts, 0);
+    assert.equal(unstoredMessages.length, BATCH_ROW_COUNT - STORED_RESULTS_BEFORE_CRASH);
+
+    for (const message of unstoredMessages) {
+      assert.equal(message.attempts, 1);
+      assertLeasedFor(await findSecondsUntilMessageAttempt(testApp.dataSource, message.id), MESSAGES_LEASE_SECONDS);
     }
 
-    assert.equal(testApp.mailProvider.mails.length, SENDS_BEFORE_CRASH);
+    assert.equal(testApp.mailProvider.mails.length, BATCH_ROW_COUNT);
+
+    await testApp.messageSendingJob.dispatchPendingMessages();
+
+    for (const message of unstoredMessages) {
+      assert.equal(
+        (await testApp.dataSource.getRepository(Message).findOneByOrFail({ id: message.id })).status,
+        MessageStatus.Pending,
+      );
+      await makeMessageDue(testApp.dataSource, message.id);
+    }
 
     await testApp.messageSendingJob.dispatchPendingMessages();
 
     for (const message of await findBatch()) {
       assert.equal(message.status, MessageStatus.Sent);
-      assert.equal(message.attempts, 1);
       assert.equal(testApp.mailProvider.findMailsByKey(message.id).length, 1);
+    }
+
+    for (const message of unstoredMessages) {
+      assert.equal((await testApp.dataSource.getRepository(Message).findOneByOrFail({ id: message.id })).attempts, 2);
     }
 
     assert.equal(testApp.mailProvider.mails.length, BATCH_ROW_COUNT);
